@@ -1,0 +1,178 @@
+--!strict
+-- Noms, textes et recettes affichés dans les menus.
+-- Les identifiants sont ceux de assets/arsenal et assets/insectes. Les recettes et le butin sont
+-- une première proposition : c'est ici qu'on règle l'équilibrage.
+export type Recette = { id: string, nom: string, image: string, texte: string, cout: { [string]: number }, donne: number, objet: boolean? }
+export type Famille = { id: string, nom: string, icone: string, liste: { Recette } }
+
+local D = {}
+
+D.objets = {
+	bois = { nom = "Bois", texte = "Coupe les arbres de la map." },
+	pierre = { nom = "Pierre", texte = "Casse les rochers avec une pioche." },
+	feuille = { nom = "Feuille", texte = "Secoue les buissons." },
+	corde = { nom = "Corde", texte = "Tire sur les lianes." },
+	carapace = { nom = "Carapace", texte = "Tombe des scarabées et des fourmis." },
+	dard = { nom = "Dard", texte = "Tombe des frelons." },
+	aile = { nom = "Aile", texte = "Tombe des insectes volants." },
+	lueur = { nom = "Lueur", texte = "Tombe des lucioles." },
+	planche = { nom = "Planche", texte = "Du bois scié, solide et droit." },
+	pierretaillee = { nom = "Pierre taillée", texte = "La base des murs solides." },
+	toile = { nom = "Toile de pétales", texte = "Légère mais très résistante." },
+	essence = { nom = "Essence de sakura", texte = "La magie du grand arbre." },
+} :: { [string]: { nom: string, texte: string } }
+
+D.ordre = { "bois", "pierre", "feuille", "corde", "carapace", "dard", "aile", "lueur", "planche", "pierretaillee", "toile", "essence" }
+D.base = { "bois", "pierre", "feuille", "corde" }
+
+local function r(id: string, nom: string, texte: string, cout: { [string]: number }): Recette
+	return { id = id, nom = nom, image = "ars_" .. id, texte = texte, cout = cout, donne = 1 }
+end
+local function m(id: string, donne: number, cout: { [string]: number }): Recette
+	local o = D.objets[id]
+	return { id = id, nom = o.nom, image = "obj_" .. id, texte = o.texte, cout = cout, donne = donne, objet = true }
+end
+
+D.familles = {
+	{ id = "materiaux", nom = "Matériaux", icone = "obj_planche", liste = {
+		m("planche", 2, { bois = 3 }),
+		m("pierretaillee", 2, { pierre = 3 }),
+		m("toile", 1, { feuille = 4, corde = 1 }),
+		m("essence", 1, { lueur = 2, aile = 1 }),
+	} },
+	{ id = "armes", nom = "Armes", icone = "ic_epee", liste = {
+		r("EpeePetale", "Épée pétale", "Une lame rose, rapide et légère.", { planche = 2, pierre = 4 }),
+		r("EpeeGrandSakura", "Épée du sakura", "Forgée avec la magie de l'arbre.", { planche = 4, essence = 2 }),
+		r("HachePierre", "Hache de pierre", "Coupe le bois plus vite.", { bois = 4, pierre = 3 }),
+		r("HacheCristal", "Hache de cristal", "Un seul coup par arbre.", { planche = 3, essence = 1 }),
+		r("PiochePierre", "Pioche de pierre", "Casse les rochers.", { bois = 4, pierre = 3 }),
+		r("PiocheJade", "Pioche de jade", "Les rochers n'ont qu'à bien se tenir.", { planche = 3, carapace = 2 }),
+		r("MasseTronc", "Masse tronc", "Lente, mais elle fait très mal.", { bois = 12, corde = 2 }),
+		r("MasseBraise", "Masse de braise", "Elle brûle ce qu'elle écrase.", { planche = 6, lueur = 3 }),
+		r("LanceBambou", "Lance bambou", "Touche de loin, en ligne droite.", { bois = 6, corde = 1 }),
+		r("LanceFrelon", "Lance frelon", "Un dard au bout d'une lance.", { planche = 3, dard = 3 }),
+		r("FauxMante", "Faux de mante", "Fauche plusieurs insectes d'un coup.", { planche = 3, carapace = 3 }),
+		r("FauxOrchidee", "Faux orchidée", "Large, élégante, redoutable.", { planche = 4, essence = 2 }),
+		r("DagueDard", "Dagues dard", "Deux dagues, deux fois plus de coups.", { dard = 2, corde = 2 }),
+		r("DagueVenin", "Dagues venin", "Le poison finit le travail.", { dard = 4, essence = 1 }),
+		r("BouclierScarabee", "Bouclier scarabée", "Bloque les coups de face.", { carapace = 4, corde = 2 }),
+		r("BouclierCristal", "Bouclier cristal", "Presque incassable.", { carapace = 6, essence = 2 }),
+		r("SceptreFleur", "Sceptre fleur", "Lance des sorts de pétales.", { planche = 3, toile = 2 }),
+		r("SceptreCristal", "Sceptre cristal", "Des sorts plus grands et plus forts.", { planche = 4, essence = 3 }),
+		r("ArcBranche", "Arc branche", "Simple et précis.", { bois = 6, corde = 3 }),
+		r("ArcFleuri", "Arc fleuri", "Ses flèches laissent des pétales.", { planche = 4, toile = 2 }),
+		r("ArbaleteBambou", "Arbalète bambou", "Perce les grosses carapaces.", { planche = 4, corde = 4 }),
+		r("ArbaleteViolette", "Arbalète violette", "Recharge en un clin d'oeil.", { planche = 5, dard = 3 }),
+		r("FrondeFourche", "Fronde", "Des cailloux, encore des cailloux.", { bois = 3, corde = 2 }),
+		r("FrondeDoree", "Fronde dorée", "Ses cailloux rebondissent.", { planche = 2, lueur = 2 }),
+		r("CanonGraines", "Canon à graines", "Une grosse graine qui explose.", { planche = 5, feuille = 8 }),
+		r("CanonBraise", "Canon braise", "Une graine en feu, c'est mieux.", { planche = 6, lueur = 4 }),
+		r("BombeLuciole", "Bombe luciole", "Éblouit tout un groupe.", { lueur = 2, corde = 1 }),
+		r("BombeToxique", "Bombe toxique", "Un nuage qui ronge.", { lueur = 2, dard = 2 }),
+		r("FouetLiane", "Fouet liane", "Attrape les insectes volants.", { corde = 6, feuille = 4 }),
+		r("FouetRose", "Fouet rose", "Des épines partout.", { corde = 8, toile = 1 }),
+		r("EventailPetale", "Éventail pétale", "Repousse d'un coup de vent.", { bois = 3, toile = 2 }),
+		r("EventailTempete", "Éventail tempête", "Une vraie tornade de pétales.", { toile = 4, essence = 2 }),
+	} },
+	{ id = "murs", nom = "Murs", icone = "ic_mur", liste = {} },
+	{ id = "tourelles", nom = "Tourelles", icone = "ars_Tournesol", liste = {
+		r("Baliste", "Baliste", "Un carreau énorme, très loin.", { planche = 8, corde = 6 }),
+		r("BalisteRoyale", "Baliste royale", "Traverse plusieurs insectes.", { planche = 12, dard = 5 }),
+		r("Catapulte", "Catapulte", "Des rochers sur les groupes.", { planche = 8, pierre = 12 }),
+		r("CatapulteBraise", "Catapulte braise", "Des rochers en feu.", { planche = 10, lueur = 6 }),
+		r("Tournesol", "Tournesol", "Un rayon de soleil brûlant.", { feuille = 16, lueur = 2 }),
+		r("TournesolRose", "Tournesol rose", "Son rayon touche aussi la nuit.", { feuille = 20, essence = 2 }),
+		r("MortierChampignon", "Mortier champignon", "Des spores qui explosent.", { bois = 10, feuille = 12 }),
+		r("MortierLunaire", "Mortier lunaire", "Des spores qui ralentissent.", { planche = 8, essence = 2 }),
+		r("CracheGraines", "Crache-graines", "Trois graines à la suite.", { feuille = 14, corde = 3 }),
+		r("CracheOrchidee", "Crache-orchidée", "Trois graines empoisonnées.", { feuille = 18, dard = 4 }),
+		r("TotemLucioles", "Totem lucioles", "Éclaire et attaque.", { planche = 4, lueur = 4 }),
+		r("TotemToxique", "Totem toxique", "Ses lucioles empoisonnent.", { planche = 5, lueur = 6 }),
+		r("Ruche", "Ruche", "Les abeilles sont avec nous.", { bois = 12, feuille = 10 }),
+		r("RucheRoyale", "Ruche royale", "Toute une armée d'abeilles.", { planche = 8, dard = 6 }),
+		r("CristalSakura", "Cristal sakura", "Un éclair qui saute de cible.", { pierretaillee = 6, essence = 2 }),
+		r("CristalGivre", "Cristal givre", "Gèle les insectes.", { pierretaillee = 8, essence = 3 }),
+		r("Dionee", "Dionée", "Elle croque ce qui passe.", { feuille = 20, carapace = 2 }),
+		r("DioneeVorace", "Dionée vorace", "Elle a encore plus faim.", { feuille = 26, carapace = 5 }),
+		r("MoulinPetales", "Moulin à pétales", "Repousse avec le vent.", { planche = 6, toile = 3 }),
+		r("MoulinTempete", "Moulin tempête", "Personne ne tient debout.", { planche = 8, toile = 5 }),
+		r("LotusSoigneur", "Lotus soigneur", "Soigne l'arbre et les murs.", { toile = 3, essence = 2 }),
+		r("LotusSacre", "Lotus sacré", "Un soin bien plus puissant.", { toile = 5, essence = 5 }),
+		r("PommeDePin", "Pomme de pin", "Six écailles en rafale.", { bois = 14, corde = 4 }),
+		r("PommeDeBraise", "Pomme de braise", "Six écailles brûlantes.", { planche = 8, lueur = 5 }),
+	} },
+	{ id = "pieges", nom = "Pièges", icone = "ars_PicsBambou", liste = {
+		r("PicsBambou", "Pics bambou", "Ils sortent sous les pattes.", { bois = 8 }),
+		r("PicsViolets", "Pics violets", "Trempés dans le venin.", { bois = 10, dard = 2 }),
+		r("MachoireVerte", "Mâchoire verte", "Clac ! Elle se referme.", { feuille = 10, carapace = 1 }),
+		r("MachoireViolette", "Mâchoire violette", "Clac ! En plus fort.", { feuille = 12, carapace = 3 }),
+		r("Ronces", "Ronces", "Ralentissent tout le monde.", { feuille = 8, corde = 3 }),
+		r("RoncesRoses", "Ronces roses", "Ralentissent et piquent.", { feuille = 12, toile = 1 }),
+		r("TroncBalancier", "Tronc balancier", "Il balaie tout le chemin.", { bois = 16, corde = 6 }),
+		r("TroncBraise", "Tronc de braise", "Pareil, mais en feu.", { planche = 8, lueur = 3 }),
+		r("ChampignonRebond", "Champi rebond", "Renvoie les insectes en l'air.", { feuille = 12 }),
+		r("RebondLunaire", "Rebond lunaire", "Encore plus haut.", { feuille = 14, essence = 1 }),
+		r("FlaqueMiel", "Flaque de miel", "Ça colle, ça colle.", { feuille = 6, lueur = 1 }),
+		r("FlaqueSeve", "Flaque de sève", "Ça colle et ça soigne l'arbre.", { feuille = 8, essence = 1 }),
+	} },
+} :: { Famille }
+
+-- Les murs existent tous en trois matières
+do
+	local pieces = {
+		{ "Mur", "Mur", "Le classique.", 1 }, { "Muret", "Muret", "On tire par-dessus.", 0.5 },
+		{ "Meurtriere", "Meurtrière", "Un volet pour viser à l'abri.", 1.25 }, { "MurPorte", "Mur avec porte", "Pour entrer et sortir.", 1.25 },
+		{ "Portail", "Grand portail", "Une entrée de temple.", 3 }, { "Pilier", "Pilier", "Pour les coins.", 0.5 },
+		{ "Rempart", "Rempart", "On marche dessus.", 1.75 }, { "Escalier", "Escalier", "Pour monter au rempart.", 1 },
+		{ "Socle", "Socle", "Surélève une tourelle.", 1 },
+	} :: { { any } }
+	local matieres = {
+		{ "Bois", "bois", "bois", 8 }, { "Pierre", "pierre", "pierretaillee", 6 }, { "Sakura", "sakura", "planche", 6 },
+	} :: { { any } }
+	for _, p in pieces do
+		for _, mat in matieres do
+			local cout: { [string]: number } = { [mat[3]] = math.ceil(mat[4] * p[4]) }
+			if mat[1] == "Sakura" then
+				cout.essence = math.ceil(p[4])
+			end
+			table.insert(D.familles[3].liste, r(p[1] .. mat[1], p[2] .. " " .. mat[2], p[3], cout))
+		end
+	end
+end
+
+D.recettes = {} :: { [string]: Recette }
+for _, f in D.familles do
+	for _, x in f.liste do
+		D.recettes[x.id] = x
+	end
+end
+
+-- Image et nom d'un objet du sac, qu'il soit une ressource ou un objet fabriqué
+function D.fiche(id: string): (string, string, string)
+	local o = D.objets[id]
+	if o then
+		return "obj_" .. id, o.nom, o.texte
+	end
+	local x = D.recettes[id]
+	if x then
+		return x.image, x.nom, x.texte
+	end
+	return "ic_sac", id, ""
+end
+
+D.insectes = {
+	{ id = "Fourmi", nom = "Fourmi", vole = false, texte = "Petite, mais jamais seule.", butin = { "carapace" } },
+	{ id = "FourmiBraise", nom = "Fourmi braise", vole = false, fort = true, texte = "Elle brûle le bois des murs.", butin = { "carapace", "lueur" } },
+	{ id = "Scarabee", nom = "Scarabée", vole = false, texte = "Blindé, il fonce sur les murs.", butin = { "carapace" } },
+	{ id = "ScarabeeCristal", nom = "Scarabée cristal", vole = false, fort = true, texte = "Sa carapace renvoie les coups.", butin = { "carapace", "essence" } },
+	{ id = "Frelon", nom = "Frelon", vole = true, texte = "Il passe au-dessus de tes murs.", butin = { "dard", "aile" } },
+	{ id = "FrelonRoyal", nom = "Frelon royal", vole = true, fort = true, texte = "Il commande les autres frelons.", butin = { "dard", "aile" } },
+	{ id = "Mante", nom = "Mante", vole = false, texte = "Deux coups de faux très rapides.", butin = { "carapace" } },
+	{ id = "ManteOrchidee", nom = "Mante orchidée", vole = false, fort = true, texte = "Cachée dans les fleurs.", butin = { "carapace", "essence" } },
+	{ id = "Luciole", nom = "Luciole", vole = true, texte = "Si elle brille fort, recule !", butin = { "lueur", "aile" } },
+	{ id = "LucioleToxique", nom = "Luciole toxique", vole = true, fort = true, texte = "Elle laisse un nuage toxique.", butin = { "lueur", "aile" } },
+	{ id = "Phalene", nom = "Phalène géante", vole = true, boss = true, texte = "Ses ailes cachent la lune.", butin = { "aile", "essence" } },
+	{ id = "PhaleneSang", nom = "Phalène de sang", vole = true, boss = true, fort = true, texte = "Quand la lune devient rouge...", butin = { "aile", "essence" } },
+} :: { { id: string, nom: string, vole: boolean, fort: boolean?, boss: boolean?, texte: string, butin: { string } } }
+
+return D
