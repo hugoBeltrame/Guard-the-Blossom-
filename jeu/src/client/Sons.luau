@@ -43,47 +43,56 @@ end
 ------------------------------------------------------------ musique
 local FONDU = 2.5
 local enCours: string? = nil
-local lecteurs: { [string]: Sound } = {}
+local lecteur: Sound? = nil
+local reprise: { [string]: number } = {} -- où chaque musique s'était arrêtée
 
--- `unique` : la musique se joue une seule fois (victoire, défaite)
+local function fondre(s: Sound, volume: number, duree: number)
+	TweenService:Create(s, TweenInfo.new(duree, Enum.EasingStyle.Sine), { Volume = volume }):Play()
+end
+
+local function lancer(nom: string, a: Audios.Audio, position: number, duree: number)
+	local s = creer(a, gMusique)
+	s.Name, s.Volume = nom, 0
+	s.Parent = SoundService
+	s:Play()
+	s.TimePosition = position
+	fondre(s, a[2], duree)
+	lecteur = s
+end
+
+local function eteindre()
+	local s = lecteur
+	if s then
+		fondre(s, 0, FONDU)
+		Debris:AddItem(s, FONDU + 0.1)
+		lecteur = nil
+	end
+end
+
+-- `unique` : la musique se joue une seule fois, depuis le début (victoire, défaite)
 function Sons.musique(nom: string?, unique: boolean?)
-	if nom == enCours then
+	if nom ~= enCours then
+		if enCours and lecteur then
+			reprise[enCours] = lecteur.TimePosition
+		end
+		eteindre()
+		enCours = nom
+		local a = if nom then Audios.musiques[nom] else nil
+		if nom and existe(a) then
+			local audio = a :: Audios.Audio
+			lancer(nom, audio, if unique then audio[3] or 0 else reprise[nom] or audio[3] or 0, if unique then 0.3 else FONDU)
+		end
 		return
 	end
-	local avant = enCours and lecteurs[enCours]
-	enCours = nom
-	if avant then
-		TweenService:Create(avant, TweenInfo.new(FONDU), { Volume = 0 }):Play()
-		task.delay(FONDU, function()
-			if enCours == nil or lecteurs[enCours] ~= avant then
-				avant:Pause()
-			end
-		end)
-	end
-	local a = if nom then Audios.musiques[nom] else nil
-	if not nom or not existe(a) then
-		return
-	end
-	local audio = a :: Audios.Audio
-	local s = lecteurs[nom]
-	if not s then
-		s = creer(audio, gMusique)
-		s.Name = nom
-		s.Parent = SoundService
-		lecteurs[nom] = s
-	end
-	s.Looped = not unique
-	s.Volume = 0
-	if unique then
-		s.TimePosition = audio[3] or 0
-		s:Play()
-	else
-		s:Resume() -- reprend où elle en était : on n'entend pas toujours le même début
-		if not s.IsPlaying then
-			s:Play()
+	-- ces musiques finissent par un fondu : on relance le début avant, pour ne jamais laisser de blanc
+	local s = lecteur
+	if s and nom and not unique and s.TimeLength > 0 then
+		local audio = Audios.musiques[nom]
+		if s.TimePosition > s.TimeLength - (audio[4] or 0) - FONDU then
+			eteindre()
+			lancer(nom, audio, audio[3] or 0, FONDU)
 		end
 	end
-	TweenService:Create(s, TweenInfo.new(if unique then 0.4 else FONDU), { Volume = audio[2] }):Play()
 end
 
 ------------------------------------------------------------ ambiances
