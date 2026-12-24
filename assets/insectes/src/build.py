@@ -11,9 +11,9 @@ from pathlib import Path
 import bpy
 import numpy as np
 
-import animations as A
+import catalogue as A
 import scene
-from especes import ESPECES
+from catalogue import ESPECES
 
 RACINE = Path(__file__).resolve().parent.parent
 BOUCLES = ("Repos", "Marche")
@@ -120,8 +120,8 @@ def construire(espece):
         infos[a] = {"duree_s": round(n / 30, 3), "boucle": a in BOUCLES}
     infos["Attaque"]["impacts_s"] = [round(i * A.DUREES[espece]["Attaque"] / 30, 3) for i in A.IMPACTS[espece]]
     if espece in A.PAS:
-        pas, appui = A.PAS[espece]
-        infos["Marche"]["vitesse_studs_s"] = round(pas * ins.taille / (appui * A.DUREES[espece]["Marche"] / 30), 2)
+        pas, appui, nombre = A.PAS[espece]
+        infos["Marche"]["vitesse_studs_s"] = round(nombre * pas * ins.taille / (appui * A.DUREES[espece]["Marche"] / 30), 2)
     fiche = {"variante": nom_elite, "vole": espece not in A.PAS, "os": len(ins.os), "modeles": {}, "animations": infos}
     for o in (base, elite):
         co = np.array([v.co for v in o.data.vertices])
