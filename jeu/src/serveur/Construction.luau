@@ -11,19 +11,21 @@ local Insectes = require(script.Parent.Insectes)
 local Inventaire = require(script.Parent.Inventaire)
 local Monde = require(script.Parent.Monde)
 
-local Construction = {}
+local Construction = { faits = { murs = 0, tourelles = 0, pieges = 0, ameliorations = 0 } :: { [string]: number } }
 
 export type Piece = {
 	id: string, fiche: Catalogue.Fiche,
 	bloc: BasePart, -- collision, et repère pour le dessin côté client
 	pos: Vector3, pv: number, max: number,
-	cases: { string },
+	places: { string }, -- places prises sur la grille (voir Grille.places)
+	cases: { string }, -- cases touchées, pour arrêter les insectes
 	tourelle: E.Tourelle?, piege: E.Piege?,
 	pret: number, usages: number, ouverte: boolean,
 	etourdie: number,
 }
 local pieces: { Piece } = {}
-local cases: { [string]: { Piece } } = {} -- du bas vers le haut
+local places: { [string]: { Piece } } = {} -- du bas vers le haut
+local voisines: { [string]: { Piece } } = {} -- pièces qui touchent chaque case
 
 local dossier = Instance.new("Folder")
 dossier.Name = "Constructions"
@@ -32,7 +34,7 @@ dossier.Parent = workspace
 local PLAT = Vector3.new(1, 0, 1)
 
 local function occupe(cle: string): string?
-	local l = cases[cle]
+	local l = places[cle]
 	return if l and #l > 0 then l[#l].fiche.objet else nil
 end
 
@@ -55,7 +57,8 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 		return nil
 	end
 	local fiche = Catalogue[id]
-	if not fiche or fiche.famille == "armes" or fiche.famille == "insectes" or i % 1 ~= 0 or k % 1 ~= 0 or tour % 1 ~= 0 then
+	-- on pose toujours la version de base ; les autres s'obtiennent en améliorant
+	if not fiche or fiche.rang ~= 1 or fiche.famille == "armes" or fiche.famille == "insectes" or i % 1 ~= 0 or k % 1 ~= 0 or tour % 1 ~= 0 then
 		return nil
 	end
 	if #pieces >= E.MAX_PIECES then
@@ -63,7 +66,8 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	end
 	local c = j.Character
 	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local x, z = Grille.centre(i, k)
+	tour %= 4
+	local x, z = i * E.CASE, k * E.CASE
 	if not r or ((r.Position - Vector3.new(x, 0, z)) * PLAT).Magnitude > 60 then
 		return "Trop loin de toi"
 	end
@@ -72,7 +76,6 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 			return "Laisse la place de passer ici"
 		end
 	end
-	tour %= 4
 	local y, raison = Grille.libre(id, i, k, tour, occupe)
 	if not y then
 		return raison
@@ -85,26 +88,31 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	local bloc: BasePart = if fiche.objet == "Escalier" then Instance.new("WedgePart") else Instance.new("Part")
 	bloc.Name = id
 	bloc.Anchored, bloc.Transparency, bloc.CanTouch, bloc.CastShadow = true, 1, false, false
-	bloc.CanCollide, bloc.CanQuery = taille ~= nil, taille ~= nil
+	bloc.CanCollide = taille ~= nil
 	bloc.Size = taille or Vector3.new(7, 0.4, 7)
-	local pied = Grille.cadre(i, k, y, tour)
+	local pied = Grille.cadre(id, i, k, y, tour)
 	bloc.CFrame = pied * CFrame.new(0, bloc.Size.Y / 2, 0)
 	bloc:SetAttribute("Modele", id)
 	bloc:SetAttribute("Pied", pied)
 	bloc:SetAttribute("Pv", 1)
 	local pv = vieDe(fiche)
+	local demi = if tour % 2 == 0 then bloc.Size / 2 else Vector3.new(bloc.Size.Z, bloc.Size.Y, bloc.Size.X) / 2
 	local p: Piece = {
-		id = id, fiche = fiche, bloc = bloc, pos = pied.Position, pv = pv, max = pv, cases = {},
+		id = id, fiche = fiche, bloc = bloc, pos = pied.Position, pv = pv, max = pv, places = {}, cases = Grille.autour(bloc.Position, demi.X, demi.Z),
 		tourelle = if fiche.famille == "tourelles" then E.tourelles[id] else nil,
 		piege = if fiche.famille == "pieges" then E.pieges[id] else nil,
 		pret = os.clock() + 1.5, usages = 0, ouverte = false, etourdie = 0,
 	}
-	for _, q in Grille.cases(id, i, k, tour) do
-		local cle = Grille.cle(q[1], q[2])
-		table.insert(p.cases, cle)
-		cases[cle] = cases[cle] or {}
-		table.insert(cases[cle], p)
+	for _, q in Grille.places(id, i, k, tour) do
+		table.insert(p.places, q.cle)
+		places[q.cle] = places[q.cle] or {}
+		table.insert(places[q.cle], p)
 	end
+	for _, cle in p.cases do
+		voisines[cle] = voisines[cle] or {}
+		table.insert(voisines[cle], p)
+	end
+	bloc:SetAttribute("Places", table.concat(p.places, ";"))
 	-- personne ne reste coincé dans le mur
 	if taille then
 		for _, autre in Players:GetPlayers() do
@@ -121,6 +129,42 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	bloc.Parent = dossier
 	table.insert(pieces, p)
 	Inventaire.bilan.construits += 1
+	Construction.faits[fiche.famille] += 1
+	return nil
+end
+
+-- Passe une construction à sa version suivante, sur place
+function Construction.ameliorer(j: Player, bloc: any): string?
+	local p: Piece? = nil
+	for _, q in pieces do
+		if q.bloc == bloc then
+			p = q
+		end
+	end
+	if not p then
+		return nil
+	end
+	local c = j.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r or ((r.Position - p.pos) * PLAT).Magnitude > 60 then
+		return "Trop loin de toi"
+	end
+	local suite = p.fiche.modeles[p.fiche.rang + 1]
+	if not suite then
+		return "Déjà au maximum"
+	end
+	if not Inventaire.payer(suite, true) then
+		return "Jette plus de ressources dans le trou"
+	end
+	p.id, p.fiche = suite, Catalogue[suite]
+	p.tourelle, p.piege = E.tourelles[suite], E.pieges[suite]
+	-- améliorer répare aussi la pièce
+	p.max = vieDe(p.fiche)
+	p.pv, p.usages = p.max, 0
+	p.bloc.Name = suite
+	p.bloc:SetAttribute("Pv", 1)
+	p.bloc:SetAttribute("Modele", suite)
+	Construction.faits.ameliorations += 1
 	return nil
 end
 
@@ -131,7 +175,14 @@ local function enlever(p: Piece)
 	end
 	table.remove(pieces, i)
 	for _, cle in p.cases do
-		local l = cases[cle]
+		local l = voisines[cle]
+		local k = l and table.find(l, p)
+		if k then
+			table.remove(l, k)
+		end
+	end
+	for _, cle in p.places do
+		local l = places[cle]
 		local k = l and table.find(l, p)
 		if k then
 			-- ce qui était posé dessus tombe avec
@@ -187,7 +238,7 @@ function Construction.obstacle(pos: Vector3, dir: Vector3, long: number): Piece?
 	for pas = 1, long, 2 do
 		local q = pos + dir * pas
 		local i, k = Grille.case(q)
-		local l = cases[Grille.cle(i, k)]
+		local l = voisines[i .. "," .. k]
 		if l then
 			for _, p in l do
 				if not p.piege and math.abs(p.pos.Y - pos.Y) < 9 then
@@ -216,7 +267,7 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 			end
 			local v = if cible.mort then Insectes.proche(p.pos, t.portee, t.sol) else cible
 			if t.genre == "vent" then
-				Reseau.effet("Onde", p.pos + Vector3.new(0, 1, 0), t.portee, t.couleur)
+				Reseau.effet("Onde", p.pos + Vector3.new(0, 1, 0), t.portee, t.couleur, "souffle")
 				for _, x in table.clone(Insectes.vivants) do
 					local e = (x.pos - p.pos) * PLAT
 					if e.Magnitude < t.portee then
@@ -305,7 +356,7 @@ function Construction.tic(nuit: boolean)
 				p.pret = t + tour.pause
 				etat(p, "Tir")
 				Arbre.soigner(tour.degats)
-				Reseau.effet("Onde", p.pos + Vector3.new(0, 1, 0), tour.portee * 0.5, tour.couleur)
+				Reseau.effet("Onde", p.pos + Vector3.new(0, 1, 0), tour.portee * 0.5, tour.couleur, "soin")
 				for _, q in pieces do
 					if q ~= p and q.pv < q.max and (q.pos - p.pos).Magnitude < tour.portee then
 						q.pv = math.min(q.max, q.pv + tour.degats)
@@ -360,7 +411,11 @@ end
 
 function Construction.vider()
 	table.clear(pieces)
-	table.clear(cases)
+	table.clear(places)
+	table.clear(voisines)
+	for k in Construction.faits do
+		Construction.faits[k] = 0
+	end
 	dossier:ClearAllChildren()
 end
 

@@ -21,42 +21,90 @@ function Grille.sol(x: number, z: number): number?
 	return if r then r.Position.Y else nil
 end
 
+-- La case qui contient un point
 function Grille.case(p: Vector3): (number, number)
 	return math.floor(p.X / CASE), math.floor(p.Z / CASE)
 end
 
-function Grille.cle(i: number, j: number): string
-	return i .. "," .. j
+-- Où se pose une pièce :
+--   "bord"  : murs et portes, sur le bord d'une case. Deux murs à angle droit se rejoignent au coin.
+--   "coin"  : piliers, à la rencontre des bords.
+--   "case"  : tourelles, pièges, socles et escaliers, au milieu d'une case.
+local BORDS = { Mur = true, Muret = true, Meurtriere = true, MurPorte = true, Portail = true, Rempart = true } :: { [string]: boolean }
+function Grille.genre(id: string): "bord" | "coin" | "case"
+	local objet = Catalogue[id].objet
+	return if BORDS[objet] then "bord" elseif objet == "Pilier" then "coin" else "case"
 end
 
--- Cases occupées par une pièce : une seule, ou trois en ligne pour le portail
-function Grille.cases(id: string, i: number, j: number, tour: number): { { number } }
-	if Catalogue[id].objet ~= "Portail" then
-		return { { i, j } }
+export type Place = { cle: string, x: number, z: number }
+
+-- Les places prises par une pièce : une seule, ou trois en ligne pour le portail.
+-- Un bord de tour pair suit l'axe X (le côté -Z de la case i, j) ; de tour impair, il suit l'axe Z (son côté -X).
+function Grille.places(id: string, i: number, j: number, tour: number): { Place }
+	local genre = Grille.genre(id)
+	if genre == "case" then
+		return { { cle = `s,{i},{j}`, x = (i + 0.5) * CASE, z = (j + 0.5) * CASE } }
+	elseif genre == "coin" then
+		return { { cle = `c,{i},{j}`, x = i * CASE, z = j * CASE } }
 	end
-	if tour % 2 == 0 then
-		return { { i - 1, j }, { i, j }, { i + 1, j } }
+	local droit = tour % 2 == 0
+	local res: { Place } = {}
+	for n = if Catalogue[id].objet == "Portail" then -1 else 0, if Catalogue[id].objet == "Portail" then 1 else 0 do
+		if droit then
+			table.insert(res, { cle = `x,{i + n},{j}`, x = (i + n + 0.5) * CASE, z = j * CASE })
+		else
+			table.insert(res, { cle = `z,{i},{j + n}`, x = i * CASE, z = (j + n + 0.5) * CASE })
+		end
 	end
-	return { { i, j - 1 }, { i, j }, { i, j + 1 } }
+	return res
 end
 
-function Grille.centre(i: number, j: number): (number, number)
-	return (i + 0.5) * CASE, (j + 0.5) * CASE
+-- La place la plus proche d'un point du sol. `pivot` est le nombre de quarts de tour demandés par le joueur.
+function Grille.viser(id: string, p: Vector3, pivot: number): (number, number, number)
+	local genre = Grille.genre(id)
+	local i, j = Grille.case(p)
+	if genre == "case" then
+		return i, j, pivot % 4
+	elseif genre == "coin" then
+		return math.round(p.X / CASE), math.round(p.Z / CASE), pivot % 4
+	end
+	-- le bord le plus proche décide du sens ; R retourne la pièce
+	local u, v = p.X / CASE - i, p.Z / CASE - j
+	local face = pivot % 2 * 2
+	if math.min(v, 1 - v) <= math.min(u, 1 - u) then
+		return i, if v < 0.5 then j else j + 1, face
+	end
+	return if u < 0.5 then i else i + 1, j, 1 + face
+end
+
+-- Hauteur du sol sous une place. Un mur au bord d'une marche part du bas.
+function Grille.hauteur(genre: string, place: Place, tour: number): number?
+	if genre ~= "bord" then
+		return Grille.sol(place.x, place.z)
+	end
+	local dx, dz = if tour % 2 == 0 then 0 else 1.6, if tour % 2 == 0 then 1.6 else 0
+	local bas: number? = nil
+	for s = -1, 1, 2 do
+		local h = Grille.sol(place.x + dx * s, place.z + dz * s)
+		if h and h > -0.5 then
+			bas = math.min(bas or h, h)
+		end
+	end
+	return bas
 end
 
 -- Peut-on construire ici ? Renvoie la hauteur, ou nil et la raison.
 function Grille.libre(id: string, i: number, j: number, tour: number, occupe: (string) -> string?): (number?, string?)
 	local y: number? = nil
-	local tourelle = Catalogue[id].famille == "tourelles"
-	for _, c in Grille.cases(id, i, j, tour) do
-		local x, z = Grille.centre(c[1], c[2])
-		local d = math.sqrt(x * x + z * z)
+	local tourelle, genre = Catalogue[id].famille == "tourelles", Grille.genre(id)
+	for _, place in Grille.places(id, i, j, tour) do
+		local d = math.sqrt(place.x * place.x + place.z * place.z)
 		if d < E.ZONE_MIN then
 			return nil, "Trop près de l'arbre"
 		elseif d > E.ZONE_MAX then
 			return nil, "Trop loin de l'arbre"
 		end
-		local dessous = occupe(Grille.cle(c[1], c[2]))
+		local dessous = occupe(place.cle)
 		local plus = 0
 		if dessous then
 			if not (tourelle and dessous == "Socle") then
@@ -64,7 +112,7 @@ function Grille.libre(id: string, i: number, j: number, tour: number, occupe: (s
 			end
 			plus = E.collisions.Socle.Y
 		end
-		local h = Grille.sol(x, z)
+		local h = Grille.hauteur(genre, place, tour)
 		if not h or h < -0.5 then
 			return nil, "Impossible de construire dans l'eau"
 		end
@@ -76,9 +124,21 @@ function Grille.libre(id: string, i: number, j: number, tour: number, occupe: (s
 	return y, nil
 end
 
-function Grille.cadre(i: number, j: number, y: number, tour: number): CFrame
-	local x, z = Grille.centre(i, j)
-	return CFrame.new(x, y, z) * CFrame.Angles(0, tour * math.pi / 2, 0)
+function Grille.cadre(id: string, i: number, j: number, y: number, tour: number): CFrame
+	local places = Grille.places(id, i, j, tour)
+	local milieu = places[(#places + 1) // 2]
+	return CFrame.new(milieu.x, y, milieu.z) * CFrame.Angles(0, tour * math.pi / 2, 0)
+end
+
+-- Les cases touchées par une boîte, pour savoir ce qui barre la route aux insectes
+function Grille.autour(p: Vector3, demiX: number, demiZ: number): { string }
+	local res = {}
+	for i = math.floor((p.X - demiX) / CASE), math.floor((p.X + demiX) / CASE) do
+		for j = math.floor((p.Z - demiZ) / CASE), math.floor((p.Z + demiZ) / CASE) do
+			table.insert(res, i .. "," .. j)
+		end
+	end
+	return res
 end
 
 return Grille

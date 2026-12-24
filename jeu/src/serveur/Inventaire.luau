@@ -119,29 +119,58 @@ function Inventaire.jeter(j: Player, id: any, n: any)
 	end
 end
 
--- Paie une construction avec le contenu du trou
-function Inventaire.payer(id: string): boolean
+-- Tout ce qui sert à construire part dans le trou d'un coup ; les armes restent dans le sac
+function Inventaire.toutJeter(j: Player)
+	local f = fiches[j]
+	if not f then
+		return
+	end
+	for id in Donnees.objets do
+		local n = f.sac[id]
+		if n and n > 0 then
+			Inventaire.trou[id] = (Inventaire.trou[id] or 0) + n
+			f.sac[id] = nil :: any
+		end
+	end
+	envoyer(j)
+	Reseau.tous("Etat", "trou", Inventaire.trou)
+end
+
+-- Remplit le trou (cadeau du tuto)
+function Inventaire.offrir(quoi: { [string]: number })
+	for id, n in quoi do
+		Inventaire.trou[id] = (Inventaire.trou[id] or 0) + n
+	end
+	Reseau.tous("Etat", "trou", Inventaire.trou)
+end
+
+-- Paie une construction, ou son amélioration, avec le contenu du trou
+function Inventaire.payer(id: string, amelioration: boolean?): boolean
 	local r = Donnees.recettes[id]
 	if not r then
 		return false
 	end
-	for m, n in r.cout do
+	local cout: { [string]: number } = if amelioration then Donnees.coutAmelioration(id) else r.cout
+	for m, n in cout do
 		if (Inventaire.trou[m] or 0) < n then
 			return false
 		end
 	end
-	for m, n in r.cout do
+	for m, n in cout do
 		Inventaire.trou[m] -= n
 	end
 	Reseau.tous("Etat", "trou", Inventaire.trou)
 	return true
 end
 
-function Inventaire.commencer(j: Player)
+-- `vide` : sans les premières ressources
+function Inventaire.commencer(j: Player, vide: boolean?)
 	local f: Fiche = { sac = {}, barre = {}, choix = 1 }
 	fiches[j] = f
 	for id, n in E.DEPART :: { [string]: number } do
-		f.sac[id] = n
+		if not vide or E.armes[id] then
+			f.sac[id] = n
+		end
 	end
 	for _, id in { "HachePierre", "PiochePierre" } do
 		if f.sac[id] then

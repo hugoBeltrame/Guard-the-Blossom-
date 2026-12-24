@@ -162,6 +162,20 @@ return function(parent: Frame, menus: any)
 		titreJour.poser((if Etat.v.nuit then "NUIT " else "JOUR ") .. Etat.v.jour)
 		infoNuit.Visible = Etat.v.nuit
 	end
+	-- le jour, un bouton pour lancer la nuit sans attendre
+	local toucheNuit = menus.touche("nuit")
+	local passer = UI.bouton(cad, if toucheNuit then `NUIT ({toucheNuit})` else "NUIT", lc / 2 - 40, 47, 80, 16, function()
+		Api.actions.PasserJour:emettre()
+	end, { style = "violet", icone = "lune", z = 6, petales = false })
+	local function passerChange()
+		local v = Etat.v.votes
+		passer.cadre.Visible = not Etat.v.nuit and (Etat.v.tuto == nil or Etat.v.tuto.nuit == true)
+		passer.texte(if v then `NUIT {v.pour}/{v.total}` elseif toucheNuit then `NUIT ({toucheNuit})` else "NUIT")
+	end
+	for _, cle in { "nuit", "votes", "tuto" } do
+		Etat.quand(cadre, cle, passerChange)
+	end
+	passerChange()
 	local function insectesChange(n: number, avant: number?)
 		reste.poser(n .. "/" .. Etat.v.insectesTotal)
 		if avant and n < avant then
@@ -257,6 +271,36 @@ return function(parent: Frame, menus: any)
 	Etat.quand(cadre, "choix", choixChange)
 	remplir()
 	choixChange(Etat.v.choix)
+
+	------------------------------------------------------------ tuto
+	local guide = UI.cadre(cadre, vl / 2, mh + 66, 280, 58, nil, 6)
+	guide.AnchorPoint = Vector2.new(0.5, 0)
+	guide.Visible = false
+	local etape = 0
+	local function tutoChange()
+		local e = Etat.v.tuto
+		guide.Visible = e ~= nil
+		if not e then
+			return
+		end
+		guide:ClearAllChildren()
+		UI.encart(guide, 0, 0, 280, 58, 1)
+		UI.texte(guide, e.titre, 10, 7, C.or_, 8, "gauche", 6)
+		UI.texte(guide, `{e.n}/{e.total}`, 270, 8, C.mauve, 6, "droite", 6)
+		UI.paragraphe(UI.cadre(guide, 0, 0, 280, 58, nil, 6), e.texte, 10, 20, 260, C.blanc, 6, "gauche", true)
+		if e.compte then
+			UI.texte(guide, e.compte, 10, 46, Color3.fromHex("#b8ff7a"), 8, "gauche", 6)
+		end
+		UI.bouton(guide, "PASSER", 214, 42, 58, 12, function()
+			Api.actions.PasserTuto:emettre()
+		end, { style = "violet", taille = 6, z = 7, petales = false })
+		if e.n ~= etape then
+			etape = e.n
+			Anim.surgir(guide, 0)
+		end
+	end
+	Etat.quand(cadre, "tuto", tutoChange)
+	tutoChange()
 
 	------------------------------------------------------------ boutons
 	local liste = {

@@ -28,6 +28,8 @@ return {
 		trou = Enum.KeyCode.G,
 		pause = Enum.KeyCode.P,
 		tourner = Enum.KeyCode.R,
+		ameliorer = Enum.KeyCode.V, -- dans le mode construction
+		nuit = Enum.KeyCode.N, -- passe le jour
 	} :: { [string]: Enum.KeyCode },
 
 	joueursMin = 1,

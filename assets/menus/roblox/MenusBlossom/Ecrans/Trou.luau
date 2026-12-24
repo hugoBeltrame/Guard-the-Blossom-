@@ -13,7 +13,6 @@ return function(parent: Frame, menus: any)
 	local p = UI.panneau(parent, menus.vl, menus.vh, 384, 208, "LE TROU DES RACINES")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
-	local quantite = 1
 
 	UI.texte(c, "Ton sac", 72, 34, C.rosePale, 8, "milieu")
 	UI.texte(c, "Dans le trou", 312, 34, C.rosePale, 8, "milieu")
@@ -42,15 +41,20 @@ return function(parent: Frame, menus: any)
 	local COTE = 32
 	local gauche: { [string]: any } = {}
 	local droite: { [string]: any } = {}
-	local boutons: { any } = {}
 
-	local function jeter(id: string, x: number, y: number)
-		local n = math.min(quantite, Etat.compte(id))
+	-- jette tout ce qu'on a de cette ressource ; `ensemble` : le serveur a déjà reçu la demande
+	local function jeter(id: string, x: number, y: number, ensemble: boolean?)
+		local n = Etat.compte(id)
 		if n <= 0 then
+			if ensemble then
+				return
+			end
 			Anim.secouer(gauche[id].case.bouton, 2, 0.25)
 			return
 		end
-		Api.actions.Jeter:emettre(id, n)
+		if not ensemble then
+			Api.actions.Jeter:emettre(id, n)
+		end
 		for i = 1, math.min(n, 6) do
 			local im = UI.imageC(c, "obj_" .. id, x, y, 12)
 			local delai = (i - 1) * 0.07
@@ -89,21 +93,23 @@ return function(parent: Frame, menus: any)
 		Anim.surgir(b, 0.5 + (col + lig) * 0.04)
 	end
 
-	for i, q in { 1, 10 } do
-		boutons[i] = UI.bouton(c, "x" .. q, 154 + (i - 1) * 40, 172, 36, 16, function()
-			quantite = q
-			for j, b in boutons do
-				b.style(if j == i then "or_" else "violet")
-			end
-		end, { style = if i == 1 then "or_" else "violet" })
-	end
+	local tout = UI.bouton(c, "TOUT POSER", tx - 62, 168, 124, 24, function()
+		for _, id in Donnees.ordre do
+			local b = gauche[id].case.bouton
+			jeter(id, b.Position.X.Offset, b.Position.Y.Offset, true)
+		end
+		Api.actions.ToutJeter:emettre()
+	end, { style = "vert", icone = "ic_trou", reflet = true, z = 8 })
 
 	local function actualiser()
+		local reste = 0
 		for id, g in gauche do
 			local n = Etat.compte(id)
+			reste += n
 			g.tx.poser(tostring(n))
 			g.tx.couleur(if n > 0 then C.blanc else C.gris)
 		end
+		tout.actif(reste > 0)
 		for id, d in droite do
 			local n = Etat.v.trou[id] or 0
 			d.im.ImageTransparency = if n > 0 then 0 else 0.7

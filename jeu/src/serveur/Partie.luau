@@ -11,10 +11,12 @@ local Insectes = require(script.Parent.Insectes)
 local Inventaire = require(script.Parent.Inventaire)
 local Monde = require(script.Parent.Monde)
 
-local Partie = { active = false, finie = false }
+local Partie = { active = false, finie = false, tuto = false }
 local numero = 0 -- change à chaque partie, pour arrêter l'ancienne
 local v = { jour = 1, nuit = false, temps = 0, insectes = 0, insectesTotal = 0 } :: { [string]: any }
 local votes: { [Player]: boolean } = {}
+local presses: { [Player]: boolean } = {} -- ceux qui veulent passer le jour
+local saute = false
 
 local butins = Instance.new("Folder")
 butins.Name = "Butin"
@@ -81,22 +83,50 @@ local function jour(moi: number, n: number): boolean
 	dire("jour", n)
 	dire("nuit", false)
 	dire("temps", 0)
+	table.clear(presses)
+	saute = false
+	dire("votes", nil)
 	workspace:SetAttribute("Nuit", false)
 	Reseau.tous("Annonce", "jour", n)
 	local duree = if n == 1 then E.PREMIER_JOUR else E.JOUR
 	local debut = os.clock()
-	while os.clock() - debut < duree do
-		task.wait(1)
+	local seconde = 0
+	while os.clock() - debut < duree and not saute do
+		task.wait(0.2)
 		if moi ~= numero then
 			return false
 		end
-		dire("temps", math.min(1, (os.clock() - debut) / duree))
+		if math.floor(os.clock() - debut) > seconde then
+			seconde += 1
+			dire("temps", math.min(1, (os.clock() - debut) / duree))
+		end
 	end
 	return true
 end
 
-local function nuit(moi: number, n: number): boolean
-	local plan = E.nuits[n]
+-- Un joueur veut la nuit tout de suite ; à plusieurs, il en faut plus de la moitié
+function Partie.passerJour(j: Player)
+	if not Partie.active or Partie.finie or Partie.tuto or v.nuit then
+		return
+	end
+	presses[j] = true
+	local pour, total = 0, #Players:GetPlayers()
+	for q in presses do
+		if q.Parent then
+			pour += 1
+		end
+	end
+	if pour * 2 > total then
+		saute = true
+	else
+		dire("votes", { pour = pour, total = math.floor(total / 2) + 1 })
+		Reseau.tous("Message", j.DisplayName .. " veut passer à la nuit")
+	end
+end
+
+type Plan = { terriers: number, duree: number, liste: { { any } } }
+local function nuit(moi: number, n: number, special: Plan?): boolean
+	local plan = special or E.nuits[n]
 	local joueurs = math.max(1, #Players:GetPlayers())
 	local force = E.solidite(n, joueurs)
 	local file: { string } = {}
@@ -161,10 +191,13 @@ local function nuit(moi: number, n: number): boolean
 	return moi == numero
 end
 
-function Partie.lancer()
+-- `guide` : la partie du tuto (voir Tuto.luau) remplace les dix nuits
+function Partie.lancer(guide: ((number) -> ())?)
 	numero += 1
 	local moi = numero
-	Partie.active, Partie.finie = true, false
+	Partie.active, Partie.finie, Partie.tuto = true, false, guide ~= nil
+	Monde.ouvrir(true)
+	v.jour, v.nuit, v.temps, v.insectes, v.insectesTotal = 1, false, 0, 0, 0
 	Insectes.vider()
 	Construction.vider()
 	butins:ClearAllChildren()
@@ -174,6 +207,10 @@ function Partie.lancer()
 	for _, j in Players:GetPlayers() do
 		Partie.accueillir(j)
 		task.spawn(j.LoadCharacterAsync, j)
+	end
+	if guide then
+		task.spawn(guide, moi)
+		return
 	end
 	task.spawn(function()
 		task.wait(3)
@@ -197,7 +234,8 @@ end
 
 function Partie.arreter()
 	numero += 1
-	Partie.active, Partie.finie = false, false
+	Partie.active, Partie.finie, Partie.tuto = false, false, false
+	Monde.ouvrir(false)
 	Insectes.vider()
 	Construction.vider()
 	butins:ClearAllChildren()
@@ -210,7 +248,7 @@ end
 -- Un joueur entre dans la partie, au début ou en cours de route
 function Partie.accueillir(j: Player)
 	if not Inventaire.a(j) then
-		Inventaire.commencer(j)
+		Inventaire.commencer(j, Partie.tuto)
 	end
 	for cle, valeur in v do
 		Reseau.a(j, "Etat", cle, valeur)
@@ -218,6 +256,13 @@ function Partie.accueillir(j: Player)
 	Reseau.a(j, "Etat", "vie", Arbre.pv / Arbre.max)
 	Reseau.a(j, "Partie")
 end
+
+-- Pour le tuto : le serveur est-il toujours dans la même partie ?
+function Partie.encore(moi: number): boolean
+	return moi == numero
+end
+Partie.dire = dire
+Partie.nuit = nuit
 
 -- Tout le monde veut rejouer, ou bien un joueur le veut depuis 15 secondes
 function Partie.rejouer(j: Player)
@@ -248,7 +293,9 @@ function Partie.rejouer(j: Player)
 end
 
 Arbre.mort = function()
-	if Partie.active and not Partie.finie then
+	if Partie.tuto then
+		Arbre.neuf() -- on ne perd pas pendant le tuto
+	elseif Partie.active and not Partie.finie then
 		finir(false)
 	end
 end

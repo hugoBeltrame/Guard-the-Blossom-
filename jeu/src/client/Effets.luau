@@ -75,9 +75,8 @@ local ACTIONS = {
 		cube(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * rayon * 1.8, Transparency = 1 })
 		Effets.eclats(pos + Vector3.new(0, 1, 0), c, 10, 34, true)
 	end,
-	Onde = function(pos: Vector3, rayon: number, couleur: string?)
-		local soin = couleur ~= nil and Color3.fromHex(couleur).R > 0.9 and Color3.fromHex(couleur).B > 0.7
-		Sons.jouer(if couleur == nil then "onde" elseif soin then "soin" else "souffle", pos, 1, if couleur == nil then 180 else 90)
+	Onde = function(pos: Vector3, rayon: number, couleur: string?, bruit: string?)
+		Sons.jouer(bruit or "onde", pos, 1, if bruit then 90 else 180)
 		local p = bloc(Vector3.new(0.4, 2, 2), pos, Color3.fromHex(couleur or "#ff7a2a"), true)
 		p.Shape = Enum.PartType.Cylinder
 		p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)

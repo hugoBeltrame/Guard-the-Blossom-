@@ -688,7 +688,8 @@ def tout():
     for p in sorted((ICI.parent / "sprites" / "insectes").glob("*.png")):
         D["ins_" + p.stem] = net(np.array(Image.open(p).convert("RGBA").resize((48, 48), Image.BOX)))
     # les insectes qui marchent ont les pattes au bas de l'image, au même niveau sur les 6 poses
-    for n in ("Fourmi", "FourmiBraise", "Scarabee", "ScarabeeCristal", "Mante", "ManteOrchidee"):
+    volants = ("Frelon", "Luciole", "Phalene", "Libellule", "Moustique", "Reine")
+    for n in sorted({c[4:-2] for c in D if c.startswith("ins_") and not c[4:].startswith(volants)}):
         poses = [D[f"ins_{n}_{i}"] for i in range(6)]
         vide = min(47 - np.where(t[..., 3].any(1))[0].max() for t in poses)
         for i, t in enumerate(poses):

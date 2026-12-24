@@ -14,6 +14,7 @@ local Api: any = require(Menus:WaitForChild("Api"))
 local Armes = require(script.Armes)
 local Constructions = require(script.Constructions)
 local Decor = require(script.Decor)
+local Guide = require(script.Guide)
 local Insectes = require(script.Insectes)
 local Message = require(script.Message)
 local Modeles = require(script.Modeles)
@@ -28,6 +29,9 @@ local fini: string? = nil
 ------------------------------------------------------------ serveur -> menus
 Reseau.quand("Etat", function(cle: string, valeur: any)
 	Api.changer(cle, valeur)
+	if cle == "tuto" then
+		Guide.montrer(if valeur then valeur.but else nil)
+	end
 	if cle == "depart" and valeur then
 		Sons.jouer(if valeur > 1 then "compte" else "depart")
 	end
@@ -42,6 +46,9 @@ Reseau.quand("Annonce", function(genre: string, n: any)
 	Sons.attenuer(2.5)
 end)
 Reseau.quand("Message", Message)
+Reseau.quand("Bravo", function()
+	Sons.jouer("fabriquer")
+end)
 Reseau.quand("Ouvrir", function(nom: string)
 	if Api.base() == nil then
 		Api.ouvrir(nom)
@@ -72,21 +79,23 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "ChoisirCase", "Fabriquer", "Jeter", "Rejouer", "RetourLobby" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "PasserTuto", "Rejouer", "RetourLobby" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)
 end
-a.Poser:quand(function()
-	local raison = Constructions.poser()
+local function construire()
+	local raison = Constructions.agir()
 	if raison then
 		Message(raison)
 		Sons.jouer("impossible")
 	end
-end)
-a.Jeter:quand(function()
-	Sons.jouer("jeter")
-end)
+end
+for _, nom in { "Jeter", "ToutJeter" } do
+	a[nom]:quand(function()
+		Sons.jouer("jeter")
+	end)
+end
 a.Tourner:quand(Constructions.pivoter)
 
 -- La table et le trou ne marchent que de près
@@ -181,7 +190,7 @@ UserInputService.InputBegan:Connect(function(input, pris)
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		if construit then
-			a.Poser:emettre()
+			construire()
 		else
 			maintenu = true
 			frapper()
@@ -193,8 +202,17 @@ UserInputService.InputEnded:Connect(function(input)
 		maintenu = false
 	end
 end)
-UserInputService.TouchTapInWorld:Connect(function(_, pris)
-	if not pris and not construit then
+local doigt: Vector2? = nil -- dernier endroit touché, pour l'aperçu sur téléphone
+UserInputService.TouchTapInWorld:Connect(function(ou, pris)
+	if pris then
+		return
+	end
+	if construit then
+		-- on touche une case : la pièce s'y pose
+		doigt = ou + game:GetService("GuiService"):GetGuiInset()
+		Constructions.viser(0, (doigt :: Vector2).X, (doigt :: Vector2).Y)
+		construire()
+	else
 		frapper()
 	end
 end)
@@ -209,10 +227,22 @@ RunService.PreRender:Connect(function(dt)
 		frapper()
 	end
 	construit = enJeu and Api.calque() == "construction"
-	Constructions.mode(construit, if construit then Api.etat.piece else nil)
+	Constructions.mode(construit, if construit then Api.etat.piece else nil, if construit then Api.etat.outil else nil)
 	if construit then
-		Constructions.viser(dt, cam.ViewportSize.X / 2, cam.ViewportSize.Y * 0.42)
+		-- la pièce suit la souris ; au doigt, elle reste où l'on a touché ; à la manette, au centre
+		local p = cam.ViewportSize / 2
+		if UserInputService.MouseEnabled then
+			p = UserInputService:GetMouseLocation()
+		elseif doigt then
+			p = doigt :: Vector2
+		end
+		Constructions.viser(dt, p.X, p.Y)
+		local _, cible = Constructions.cible()
+		if cible ~= Api.etat.cible then
+			Api.changer("cible", cible)
+		end
 	end
+	Guide.avancer(horloge)
 	Insectes.avancer(dt, cam.CFrame)
 	Constructions.avancer(dt, cam.CFrame)
 	Armes.avancer(dt)

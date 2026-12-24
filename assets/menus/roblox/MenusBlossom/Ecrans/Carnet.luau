@@ -100,9 +100,9 @@ return function(parent: Frame, menus: any)
 			UI.texte(liste, "BOSS", 1 + x * (COTE + 2) + COTE / 2, 4 + y * (COTE + 14) + COTE, hex("#ff8a8a"), 6, "milieu")
 		end
 		cases[i] = k
-		Anim.surgir(k.bouton, 0.45 + (x + y) * 0.05)
+		Anim.surgir(k.bouton, 0.45 + (x + math.min(y, 4)) * 0.05)
 	end
-	hauteur(3 * (COTE + 14) + 2)
+	hauteur(math.ceil(#Donnees.insectes / 4) * (COTE + 14) + 2)
 	montrer(1)
 	return p.fermer
 end

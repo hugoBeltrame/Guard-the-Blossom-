@@ -30,7 +30,7 @@ def espece(nom):
         rig.animation_data.action_slot = act.slots[0]
     debut, fin = act.frame_range
     temps = [debut + (fin - debut) * i / IMAGES for i in range(IMAGES)]
-    modeles = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig]
+    modeles = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig and not o.name.endswith("Furie")]
     scene.decor(2).hide_render = True
 
     a, h = math.radians(38), math.radians(20)
@@ -66,5 +66,5 @@ def espece(nom):
 
 if __name__ == "__main__":
     SORTIE.mkdir(parents=True, exist_ok=True)
-    for n in sys.argv[1:] or ("Fourmi", "Scarabee", "Frelon", "Mante", "Luciole", "Phalene"):
+    for n in sys.argv[1:] or sorted(p.stem for p in (RACINE / "insectes" / "blend").glob("*.blend")):
         espece(n)

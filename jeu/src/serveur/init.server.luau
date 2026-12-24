@@ -1,5 +1,6 @@
 --!strict
 -- Démarre le serveur : la même place sert de lobby (serveur public) et de partie (serveur privé réservé).
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,14 +12,20 @@ local Combat = require(script.Combat)
 local Construction = require(script.Construction)
 local Inventaire = require(script.Inventaire)
 local Lobby = require(script.Lobby)
+local Memoire = require(script.Memoire)
 local Monde = require(script.Monde)
 local Partie = require(script.Partie)
+local Tuto = require(script.Tuto)
 
 local prive = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 local prets: { [Player]: boolean } = {}
 
 Players.RespawnTime = 6
-Monde.construire()
+-- le serveur public ne sert que de lobby : la map n'y est pas ; dans Studio, tout est au même endroit
+if prive or RunService:IsStudio() then
+	Monde.construire()
+	Monde.ouvrir(prive)
+end
 workspace:SetAttribute("Nuit", false)
 workspace:SetAttribute("Vie", 1)
 
@@ -46,6 +53,7 @@ Players.PlayerRemoving:Connect(function(j)
 	Lobby.oublier(j)
 	Inventaire.oublier(j)
 	Combat.oublier(j)
+	Memoire.oublier(j)
 	prets[j] = nil
 end)
 
@@ -85,6 +93,9 @@ Reseau.quand("Pret", limiter(2, function(j)
 	else
 		Reseau.a(j, "Lobby", prive)
 	end
+	if not prive then
+		Reseau.a(j, "Etat", "tutoFait", Memoire.tutoFait(j))
+	end
 end))
 Reseau.quand("CreerGroupe", limiter(4, Lobby.creer))
 Reseau.quand("QuitterGroupe", limiter(4, Lobby.quitter))
@@ -108,6 +119,31 @@ Reseau.quand("Jeter", limiter(20, enJeu(function(j, id, n)
 		Reseau.a(j, "Message", "Va au trou près de l'arbre")
 	end
 end)))
+Reseau.quand("ToutJeter", limiter(4, enJeu(function(j)
+	if pres(j, Monde.trou) then
+		Inventaire.toutJeter(j)
+	else
+		Reseau.a(j, "Message", "Va au trou près de l'arbre")
+	end
+end)))
+Reseau.quand("Ameliorer", limiter(8, enJeu(function(j, bloc)
+	local raison = Construction.ameliorer(j, bloc)
+	if raison then
+		Reseau.a(j, "Message", raison)
+	end
+end)))
+Reseau.quand("PasserJour", limiter(3, enJeu(function(j)
+	if Partie.tuto then
+		Tuto.demanderNuit()
+	else
+		Partie.passerJour(j)
+	end
+end)))
+Reseau.quand("PasserTuto", limiter(2, function()
+	if Partie.tuto then
+		Tuto.passer()
+	end
+end))
 Reseau.quand("Poser", limiter(8, enJeu(function(j, id, i, k, tour)
 	local raison = Construction.poser(j, id, i, k, tour)
 	if raison then
@@ -117,9 +153,11 @@ end)))
 Reseau.quand("Rejouer", limiter(2, function(j)
 	Partie.rejouer(j)
 end))
-Reseau.quand("RetourLobby", limiter(2, function(j)
+local function rentrer(j: Player)
 	if prive then
-		local ok, erreur = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, { j })
+		local ok, erreur = pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, { j })
+		end)
 		if not ok then
 			warn("Retour au lobby impossible : " .. tostring(erreur))
 			Reseau.a(j, "Message", "Le retour a raté, réessaie !")
@@ -129,6 +167,35 @@ Reseau.quand("RetourLobby", limiter(2, function(j)
 		Partie.arreter()
 		Lobby.ouvrir()
 		Reseau.tous("Lobby", false)
+		for _, q in Players:GetPlayers() do
+			Reseau.a(q, "Etat", "tutoFait", Memoire.tutoFait(q))
+			task.spawn(q.LoadCharacterAsync, q)
+		end
+	end
+end
+Reseau.quand("RetourLobby", limiter(2, rentrer))
+Tuto.fin = rentrer
+
+-- Le tuto se joue seul, sur son propre serveur
+Reseau.quand("FaireTuto", limiter(1, function(j)
+	if prive or Partie.active then
+		return
+	end
+	Lobby.oublier(j)
+	if RunService:IsStudio() then
+		Lobby.fermer()
+		Partie.lancer(Tuto.derouler)
+		return
+	end
+	local ok, erreur = pcall(function()
+		local options = Instance.new("TeleportOptions")
+		options.ReservedServerId = HttpService:GenerateGUID(false)
+		options:SetTeleportData({ joueurs = 1, tuto = true })
+		TeleportService:TeleportAsync(game.PlaceId, { j }, options)
+	end)
+	if not ok then
+		warn("Départ du tuto impossible : " .. tostring(erreur))
+		Reseau.a(j, "Message", "Le départ a raté, réessaie !")
 	end
 end))
 
@@ -136,7 +203,7 @@ end))
 if prive then
 	task.spawn(function()
 		-- on attend tout le groupe, 40 secondes au plus
-		local debut, attendus = os.clock(), 1
+		local debut, attendus, guide = os.clock(), 1, false
 		while os.clock() - debut < 40 do
 			local n = 0
 			for j in prets do
@@ -144,6 +211,7 @@ if prive then
 				local info = j:GetJoinData().TeleportData
 				if type(info) == "table" and type((info :: any).joueurs) == "number" then
 					attendus = (info :: any).joueurs
+					guide = (info :: any).tuto == true
 				end
 			end
 			if n > 0 and n >= attendus then
@@ -151,7 +219,7 @@ if prive then
 			end
 			task.wait(0.5)
 		end
-		Partie.lancer()
+		Partie.lancer(if guide then Tuto.derouler else nil)
 	end)
 else
 	Lobby.surPlace = function()

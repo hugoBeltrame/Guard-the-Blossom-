@@ -22,9 +22,10 @@ local function groupe(nom: string): SoundGroup
 end
 local gMusique, gEffets = groupe("Musique"), groupe("Effets")
 
+local GENERAL = 0.4 -- volume de tout le jeu
 -- Les deux curseurs du menu Réglages
 function Sons.volumes(musique: number, effets: number)
-	gMusique.Volume, gEffets.Volume = musique, effets
+	gMusique.Volume, gEffets.Volume = musique * GENERAL, effets * GENERAL
 end
 
 local function creer(a: Audios.Audio, dans: SoundGroup): Sound

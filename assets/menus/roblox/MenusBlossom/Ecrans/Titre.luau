@@ -4,6 +4,7 @@ local UserInputService = game:GetService("UserInputService")
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Dessins = require(M.Dessins)
+local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local Scene = require(M.Scene)
 local UI = require(M.UI)
@@ -90,7 +91,15 @@ return function(parent: Frame, menus: any, arg: any)
 	end)
 
 	local choix = {
-		{ "JOUER", "rose", "ic_fleche", function() menus.lobby() end },
+		{ "JOUER", "rose", "ic_fleche", function()
+			-- la première fois, on propose d'apprendre à jouer
+			if Etat.v.tutoFait == false then
+				menus.ouvrir("tuto")
+			else
+				menus.lobby()
+			end
+		end },
+		{ "TUTO", "or_", "ic_coche", function() menus.ouvrir("tuto") end },
 		{ "ARSENAL", "violet", "ic_epee", function() menus.ouvrir("atelier", "voir") end },
 		{ "INSECTES", "violet", "ic_insecte", function() menus.ouvrir("carnet") end },
 		{ "RÉGLAGES", "violet", "ic_rouage", function() menus.ouvrir("reglages") end },
@@ -98,7 +107,7 @@ return function(parent: Frame, menus: any, arg: any)
 	local y = 120
 	for i, c in choix do
 		local grand = i == 1
-		local l, h = if grand then 150 else 126, if grand then 30 else 22
+		local l, h = if grand then 150 else 126, if grand then 28 else 19
 		local x = x0 + 107 - l / 2
 		local b = UI.bouton(cadre, c[1], -l - 20, y, l, h, c[4], { style = c[2], icone = c[3], taille = if grand then 16 else 8, reflet = grand, z = 12 })
 		Anim.vers(b.cadre, 0.5, { Position = UDim2.fromOffset(x, y) }, Anim.elan, apres + 0.2 + i * 0.09)
@@ -110,7 +119,7 @@ return function(parent: Frame, menus: any, arg: any)
 				return false
 			end)
 		end
-		y += h + (if grand then 11 else 9)
+		y += h + (if grand then 8 else 6)
 	end
 
 	-- quelques insectes traversent le bas de l'écran

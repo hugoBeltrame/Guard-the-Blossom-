@@ -125,12 +125,14 @@ function Demo.lancer()
 		trou[id] = (trou[id] or 0) + n
 		Etat.changer("trou", trou)
 	end)
-	a.Poser:quand(function(id: string)
-		local trou = table.clone(Etat.v.trou)
-		for m, n in Donnees.recettes[id].cout do
-			trou[m] = (trou[m] or 0) - n
+	a.ToutJeter:quand(function()
+		local trou, sac = table.clone(Etat.v.trou), table.clone(Etat.v.sac)
+		for _, id in Donnees.ordre do
+			trou[id] = (trou[id] or 0) + (sac[id] or 0)
+			sac[id] = nil :: any
 		end
 		Etat.changer("trou", trou)
+		Etat.changer("sac", sac)
 	end)
 	a.Rejouer:quand(function()
 		Api.partie()

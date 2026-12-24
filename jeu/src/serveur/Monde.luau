@@ -65,7 +65,16 @@ function Monde.construire()
 	depart.Position = Vector3.new(0, 16.2, 46)
 	depart.Anchored, depart.CanCollide, depart.Transparency = true, false, 1
 	depart.Duration = 0
+	depart.Enabled = false
 	depart.Parent = workspace
+end
+
+-- On arrive sur la map pendant une partie, et dans le lobby le reste du temps
+function Monde.ouvrir(partie: boolean)
+	local depart = workspace:FindFirstChild("Depart") :: SpawnLocation?
+	if depart then
+		depart.Enabled = partie
+	end
 end
 
 local function montrer(n: Noeud, visible: boolean)

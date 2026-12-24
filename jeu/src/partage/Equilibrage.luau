@@ -3,10 +3,10 @@
 local E = {}
 
 E.JOUR = 180 -- secondes pour récolter et construire
-E.PREMIER_JOUR = 240
+E.PREMIER_JOUR = 210
 E.NUITS = 10 -- nuits à tenir pour gagner
-E.ARBRE = 3000 -- vie du grand sakura
-E.SOIN_MATIN = 0.12 -- part de sa vie que l'arbre retrouve chaque matin
+E.ARBRE = 4000 -- vie du grand sakura
+E.SOIN_MATIN = 0.25 -- part de sa vie que l'arbre retrouve chaque matin
 E.REPARE_MATIN = 0.5 -- part des dégâts réparée sur les constructions
 E.JOUEUR_PV = 100
 E.DEPART = { HachePierre = 1, PiochePierre = 1, bois = 10, pierre = 6 }
@@ -17,7 +17,7 @@ function E.nombre(joueurs: number): number
 	return 0.7 + 0.3 * joueurs
 end
 function E.solidite(nuit: number, joueurs: number): number
-	return (1 + 0.16 * (nuit - 1)) * (0.85 + 0.15 * joueurs)
+	return (1 + 0.03 * (nuit - 1)) * (0.85 + 0.15 * joueurs)
 end
 
 ------------------------------------------------------------ récolte
@@ -114,29 +114,29 @@ export type Tourelle = {
 }
 E.tourelles = {
 	Baliste = { genre = "tir", pv = 320, degats = 95, portee = 85, pause = 3.2, vitesse = 160, perce = 1, couleur = "#e2b07a" },
-	BalisteRoyale = { genre = "tir", pv = 480, degats = 140, portee = 100, pause = 2.8, vitesse = 190, perce = 4, couleur = "#ffd84a" },
+	BalisteRoyale = { genre = "tir", pv = 480, degats = 182, portee = 100, pause = 2.8, vitesse = 190, perce = 4, couleur = "#ffd84a" },
 	Catapulte = { genre = "zone", pv = 340, degats = 75, portee = 90, pause = 4.5, vitesse = 45, zone = 11, sol = true, couleur = "#8f88a8" },
-	CatapulteBraise = { genre = "zone", pv = 460, degats = 95, portee = 95, pause = 4.2, vitesse = 48, zone = 13, sol = true, effet = "feu", couleur = "#ff7a2a" },
+	CatapulteBraise = { genre = "zone", pv = 460, degats = 124, portee = 95, pause = 4.2, vitesse = 48, zone = 13, sol = true, effet = "feu", couleur = "#ff7a2a" },
 	Tournesol = { genre = "rayon", pv = 260, degats = 34, portee = 55, pause = 1.8, effet = "feu", couleur = "#ffd84a" },
-	TournesolRose = { genre = "rayon", pv = 380, degats = 58, portee = 62, pause = 1.6, effet = "feu", couleur = "#ff8cf0" },
+	TournesolRose = { genre = "rayon", pv = 380, degats = 75, portee = 62, pause = 1.6, effet = "feu", couleur = "#ff8cf0" },
 	MortierChampignon = { genre = "zone", pv = 320, degats = 55, portee = 75, pause = 3.4, vitesse = 42, zone = 10, sol = true, couleur = "#e23b3b" },
-	MortierLunaire = { genre = "zone", pv = 440, degats = 75, portee = 82, pause = 3.2, vitesse = 45, zone = 12, sol = true, effet = "gel", couleur = "#c07bff" },
+	MortierLunaire = { genre = "zone", pv = 440, degats = 98, portee = 82, pause = 3.2, vitesse = 45, zone = 12, sol = true, effet = "gel", couleur = "#c07bff" },
 	CracheGraines = { genre = "tir", pv = 260, degats = 16, portee = 55, pause = 1.6, vitesse = 110, couleur = "#7ad13a" },
-	CracheOrchidee = { genre = "tir", pv = 380, degats = 22, portee = 60, pause = 1.5, vitesse = 120, effet = "poison", couleur = "#c07bff" },
+	CracheOrchidee = { genre = "tir", pv = 380, degats = 29, portee = 60, pause = 1.5, vitesse = 120, effet = "poison", couleur = "#c07bff" },
 	TotemLucioles = { genre = "tir", pv = 300, degats = 32, portee = 50, pause = 1.7, vitesse = 70, couleur = "#ffd84a" },
-	TotemToxique = { genre = "tir", pv = 420, degats = 40, portee = 55, pause = 1.6, vitesse = 75, effet = "poison", couleur = "#a8ff4a" },
+	TotemToxique = { genre = "tir", pv = 420, degats = 52, portee = 55, pause = 1.6, vitesse = 75, effet = "poison", couleur = "#a8ff4a" },
 	Ruche = { genre = "tir", pv = 340, degats = 38, portee = 60, pause = 1.9, vitesse = 60, couleur = "#ffb01f" },
-	RucheRoyale = { genre = "tir", pv = 480, degats = 62, portee = 68, pause = 1.7, vitesse = 65, perce = 2, couleur = "#f6b93b" },
+	RucheRoyale = { genre = "tir", pv = 480, degats = 81, portee = 68, pause = 1.7, vitesse = 65, perce = 2, couleur = "#f6b93b" },
 	CristalSakura = { genre = "chaine", pv = 360, degats = 42, portee = 58, pause = 2.2, sauts = 4, couleur = "#ff8cf0" },
-	CristalGivre = { genre = "chaine", pv = 480, degats = 46, portee = 62, pause = 2.4, sauts = 4, effet = "gel", couleur = "#6ff2ff" },
+	CristalGivre = { genre = "chaine", pv = 480, degats = 60, portee = 62, pause = 2.4, sauts = 4, effet = "gel", couleur = "#6ff2ff" },
 	Dionee = { genre = "croque", pv = 460, degats = 130, portee = 13, pause = 2.6, sol = true },
-	DioneeVorace = { genre = "croque", pv = 680, degats = 240, portee = 15, pause = 2.4, sol = true },
+	DioneeVorace = { genre = "croque", pv = 680, degats = 312, portee = 15, pause = 2.4, sol = true },
 	MoulinPetales = { genre = "vent", pv = 340, degats = 10, portee = 34, pause = 3, recul = 14, couleur = "#ff9fe0" },
-	MoulinTempete = { genre = "vent", pv = 480, degats = 22, portee = 42, pause = 2.8, recul = 22, couleur = "#ffd0f3" },
+	MoulinTempete = { genre = "vent", pv = 480, degats = 29, portee = 42, pause = 2.8, recul = 22, couleur = "#ffd0f3" },
 	LotusSoigneur = { genre = "soin", pv = 280, degats = 22, portee = 60, pause = 4, couleur = "#ff9fe0" },
-	LotusSacre = { genre = "soin", pv = 420, degats = 50, portee = 75, pause = 4, couleur = "#ffd84a" },
+	LotusSacre = { genre = "soin", pv = 420, degats = 65, portee = 75, pause = 4, couleur = "#ffd84a" },
 	PommeDePin = { genre = "tir", pv = 320, degats = 15, portee = 60, pause = 2.4, vitesse = 130, couleur = "#8c4f2b" },
-	PommeDeBraise = { genre = "tir", pv = 440, degats = 22, portee = 66, pause = 2.3, vitesse = 140, effet = "feu", couleur = "#ff7a2a" },
+	PommeDeBraise = { genre = "tir", pv = 440, degats = 29, portee = 66, pause = 2.3, vitesse = 140, effet = "feu", couleur = "#ff7a2a" },
 } :: { [string]: Tourelle }
 
 export type Piege = { degats: number, pause: number, usages: number, effet: string?, recul: number?, soin: number? }
@@ -172,7 +172,7 @@ E.insectes = {
 	Coccinelle = { pv = 80, degats = 10, allure = 10, butin = { { "carapace", 1, 0.6 } } },
 	Frelon = { pv = 55, degats = 11, allure = 14, chasse = 24, butin = { { "dard", 1, 0.6 }, { "aile", 1, 0.5 } } },
 	Scarabee = { pv = 260, degats = 24, allure = 8, butin = { { "carapace", 2, 1 } } },
-	Luciole = { pv = 50, degats = 70, allure = 11, explose = 12, butin = { { "lueur", 2, 0.9 }, { "aile", 1, 0.4 } } },
+	Luciole = { pv = 50, degats = 55, allure = 11, explose = 12, butin = { { "lueur", 2, 0.9 }, { "aile", 1, 0.4 } } },
 	Araignee = { pv = 130, degats = 15, allure = 13, chasse = 20, butin = { { "corde", 2, 0.7 }, { "carapace", 1, 0.4 } } },
 	Moustique = { pv = 45, degats = 7, allure = 17, chasse = 45, butin = { { "aile", 1, 0.6 }, { "dard", 1, 0.3 } } },
 	Sauterelle = { pv = 110, degats = 16, allure = 17, butin = { { "corde", 1, 0.5 }, { "carapace", 1, 0.5 } } },
@@ -180,16 +180,16 @@ E.insectes = {
 	Libellule = { pv = 95, degats = 16, allure = 20, butin = { { "aile", 2, 0.8 } } },
 	Scorpion = { pv = 290, degats = 20, allure = 10, chasse = 18, effet = "poison", butin = { { "dard", 2, 0.8 }, { "carapace", 1, 0.8 } } },
 	Bombardier = { pv = 170, degats = 24, allure = 10, tir = 32, butin = { { "lueur", 1, 0.8 }, { "carapace", 1, 0.6 } } },
-	Bousier = { pv = 420, degats = 45, allure = 10, butin = { { "carapace", 2, 1 }, { "pierre", 6, 0.8 } } },
-	MillePattes = { pv = 480, degats = 26, allure = 14, butin = { { "carapace", 3, 1 }, { "corde", 2, 0.7 } } },
-	Phalene = { pv = 2200, degats = 60, allure = 11, butin = { { "aile", 6, 1 }, { "essence", 3, 1 } } },
-	Tisseuse = { pv = 4200, degats = 70, allure = 13, butin = { { "corde", 14, 1 }, { "essence", 4, 1 }, { "toile", 4, 1 } } },
-	Shogun = { pv = 5600, degats = 85, allure = 13, butin = { { "carapace", 10, 1 }, { "essence", 5, 1 } } },
-	Reine = { pv = 6200, degats = 80, allure = 12, butin = { { "dard", 12, 1 }, { "lueur", 8, 1 }, { "essence", 6, 1 } } },
-	VerLotus = { pv = 7500, degats = 110, allure = 10, butin = { { "essence", 8, 1 }, { "feuille", 30, 1 } } },
-	Colosse = { pv = 11000, degats = 150, allure = 9, butin = { { "carapace", 20, 1 }, { "essence", 12, 1 } } },
+	Bousier = { pv = 400, degats = 38, allure = 10, butin = { { "carapace", 2, 1 }, { "pierre", 6, 0.8 } } },
+	MillePattes = { pv = 430, degats = 26, allure = 14, butin = { { "carapace", 3, 1 }, { "corde", 2, 0.7 } } },
+	Phalene = { pv = 1900, degats = 45, allure = 11, butin = { { "aile", 6, 1 }, { "essence", 3, 1 } } },
+	Tisseuse = { pv = 3600, degats = 60, allure = 13, butin = { { "corde", 14, 1 }, { "essence", 4, 1 }, { "toile", 4, 1 } } },
+	Shogun = { pv = 5000, degats = 70, allure = 13, butin = { { "carapace", 10, 1 }, { "essence", 5, 1 } } },
+	Reine = { pv = 4200, degats = 45, allure = 12, butin = { { "dard", 12, 1 }, { "lueur", 8, 1 }, { "essence", 6, 1 } } },
+	VerLotus = { pv = 7000, degats = 85, allure = 10, butin = { { "essence", 8, 1 }, { "feuille", 30, 1 } } },
+	Colosse = { pv = 8500, degats = 95, allure = 9, butin = { { "carapace", 20, 1 }, { "essence", 12, 1 } } },
 } :: { [string]: Insecte }
-E.ELITE = { pv = 2.2, degats = 1.6, allure = 1.1, butin = 2 } -- les variantes, par rapport à l'insecte de base
+E.ELITE = { pv = 2, degats = 1.4, allure = 1.1, butin = 2 } -- les variantes, par rapport à l'insecte de base
 E.FURIE = { degats = 1.35, allure = 1.25 } -- les boss sous la moitié de leur vie
 
 E.noms = {
@@ -199,16 +199,16 @@ E.noms = {
 
 -- Chaque nuit : { modèle, nombre }. De nouvelles espèces ou variantes à chaque fois.
 E.nuits = {
-	{ terriers = 1, duree = 25, liste = { { "Fourmi", 8 }, { "Chenille", 2 } } },
-	{ terriers = 2, duree = 35, liste = { { "Fourmi", 9 }, { "Coccinelle", 4 }, { "Frelon", 3 } } },
-	{ terriers = 2, duree = 40, liste = { { "Fourmi", 8 }, { "Scarabee", 3 }, { "Luciole", 3 }, { "Frelon", 4 } } },
-	{ terriers = 3, duree = 45, liste = { { "FourmiBraise", 6 }, { "Araignee", 6 }, { "Moustique", 5 }, { "Chenille", 4 }, { "Phalene", 1 } } },
-	{ terriers = 3, duree = 45, liste = { { "Araignee", 6 }, { "Sauterelle", 6 }, { "CoccinelleDoree", 4 }, { "Luciole", 4 }, { "Tisseuse", 1 } } },
-	{ terriers = 4, duree = 50, liste = { { "Mante", 6 }, { "Libellule", 6 }, { "ChenilleEpineuse", 5 }, { "ScarabeeCristal", 3 }, { "FrelonRoyal", 4 } } },
-	{ terriers = 4, duree = 55, liste = { { "Scorpion", 5 }, { "Bombardier", 5 }, { "AraigneeVeuve", 5 }, { "MoustiqueToxique", 6 }, { "Shogun", 1 } } },
-	{ terriers = 5, duree = 55, liste = { { "Bousier", 5 }, { "ManteOrchidee", 5 }, { "SauterelleCriquet", 6 }, { "LucioleToxique", 5 }, { "Frelon", 6 }, { "Reine", 1 } } },
-	{ terriers = 6, duree = 60, liste = { { "MillePattes", 5 }, { "ScorpionJade", 5 }, { "LibelluleFeu", 7 }, { "BombardierAcide", 5 }, { "VerLotus", 1 } } },
-	{ terriers = 6, duree = 70, liste = { { "MillePattesSpectral", 4 }, { "BousierMagma", 5 }, { "ManteOrchidee", 6 }, { "FourmiBraise", 14 }, { "PhaleneSang", 1 }, { "Colosse", 1 } } },
+	{ terriers = 1, duree = 25, liste = { { "Fourmi", 9 }, { "Chenille", 3 } } },
+	{ terriers = 2, duree = 35, liste = { { "Fourmi", 13 }, { "Coccinelle", 6 }, { "Frelon", 5 } } },
+	{ terriers = 2, duree = 42, liste = { { "Fourmi", 11 }, { "Scarabee", 7 }, { "Luciole", 5 }, { "Frelon", 6 } } },
+	{ terriers = 3, duree = 48, liste = { { "FourmiBraise", 6 }, { "Araignee", 6 }, { "Moustique", 5 }, { "Chenille", 5 }, { "Phalene", 1 } } },
+	{ terriers = 3, duree = 50, liste = { { "Araignee", 7 }, { "Sauterelle", 7 }, { "CoccinelleDoree", 5 }, { "Luciole", 5 }, { "Tisseuse", 1 } } },
+	{ terriers = 4, duree = 55, liste = { { "Mante", 7 }, { "Libellule", 6 }, { "ChenilleEpineuse", 6 }, { "ScarabeeCristal", 4 }, { "FrelonRoyal", 5 } } },
+	{ terriers = 4, duree = 60, liste = { { "Scorpion", 5 }, { "Bombardier", 5 }, { "AraigneeVeuve", 5 }, { "MoustiqueToxique", 6 }, { "Shogun", 1 } } },
+	{ terriers = 5, duree = 62, liste = { { "Bousier", 5 }, { "ManteOrchidee", 5 }, { "SauterelleCriquet", 6 }, { "LucioleToxique", 4 }, { "Frelon", 5 }, { "Reine", 1 } } },
+	{ terriers = 6, duree = 65, liste = { { "MillePattes", 4 }, { "ScorpionJade", 4 }, { "LibelluleFeu", 5 }, { "BombardierAcide", 4 }, { "VerLotus", 1 } } },
+	{ terriers = 6, duree = 75, liste = { { "MillePattesSpectral", 3 }, { "BousierMagma", 3 }, { "ManteOrchidee", 4 }, { "FourmiBraise", 10 }, { "PhaleneSang", 1 }, { "Colosse", 1 } } },
 } :: { { terriers: number, duree: number, liste: { { any } } } }
 
 E.MAX_INSECTES = 45 -- vivants en même temps ; les autres attendent dans les terriers

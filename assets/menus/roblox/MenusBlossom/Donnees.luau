@@ -1,7 +1,7 @@
 --!strict
 -- Noms, textes et recettes affichés dans les menus.
 -- Les identifiants sont ceux de assets/arsenal et assets/insectes. Les recettes et le butin sont
--- une première proposition : c'est ici qu'on règle l'équilibrage.
+-- à régler ici ; la vie, les dégâts et les nuits sont dans jeu/src/partage/Equilibrage.luau.
 export type Recette = { id: string, nom: string, image: string, texte: string, cout: { [string]: number }, donne: number, objet: boolean? }
 export type Famille = { id: string, nom: string, icone: string, liste: { Recette } }
 
@@ -147,6 +147,34 @@ for _, f in D.familles do
 	end
 end
 
+-- Les murs, tourelles et pièges se posent en version de base, puis s'améliorent sur place
+D.suite = {} :: { [string]: string } -- version suivante
+D.construire = {} :: { Famille } -- ce que montre le mode construction
+for n = 3, 5 do
+	local f = D.familles[n]
+	local rangs = if f.id == "murs" then 3 else 2
+	local bases: { Recette } = {}
+	for i, x in f.liste do
+		if i % rangs == 1 then
+			table.insert(bases, x)
+		end
+		if i % rangs ~= 0 then
+			D.suite[x.id] = f.liste[i + 1].id
+		end
+	end
+	table.insert(D.construire, { id = f.id, nom = f.nom, icone = f.icone, liste = bases })
+end
+
+-- Améliorer coûte moins cher que la recette complète : la version de base est déjà payée
+D.PART_AMELIORATION = 0.7
+function D.coutAmelioration(id: string): { [string]: number }
+	local cout: { [string]: number } = {}
+	for m, n in D.recettes[id].cout do
+		cout[m] = math.ceil(n * D.PART_AMELIORATION)
+	end
+	return cout
+end
+
 -- Image et nom d'un objet du sac, qu'il soit une ressource ou un objet fabriqué
 function D.fiche(id: string): (string, string, string)
 	local o = D.objets[id]
@@ -160,19 +188,45 @@ function D.fiche(id: string): (string, string, string)
 	return "ic_sac", id, ""
 end
 
+-- Dans l'ordre des nuits : l'insecte de base puis sa version forte, et les boss à la fin
 D.insectes = {
 	{ id = "Fourmi", nom = "Fourmi", vole = false, texte = "Petite, mais jamais seule.", butin = { "carapace" } },
-	{ id = "FourmiBraise", nom = "Fourmi braise", vole = false, fort = true, texte = "Elle brûle le bois des murs.", butin = { "carapace", "lueur" } },
-	{ id = "Scarabee", nom = "Scarabée", vole = false, texte = "Blindé, il fonce sur les murs.", butin = { "carapace" } },
-	{ id = "ScarabeeCristal", nom = "Scarabée cristal", vole = false, fort = true, texte = "Sa carapace renvoie les coups.", butin = { "carapace", "essence" } },
+	{ id = "FourmiBraise", nom = "Fourmi braise", vole = false, fort = true, texte = "Plus solide, et toujours en bande.", butin = { "carapace" } },
+	{ id = "Chenille", nom = "Chenille", vole = false, texte = "Lente et dodue, elle encaisse bien.", butin = { "toile", "feuille" } },
+	{ id = "ChenilleEpineuse", nom = "Chenille épineuse", vole = false, fort = true, texte = "Hérissée de piquants, elle avance sans peur.", butin = { "toile", "feuille" } },
+	{ id = "Coccinelle", nom = "Coccinelle", vole = false, texte = "Mignonne, jusqu'à ce qu'elle morde.", butin = { "carapace" } },
+	{ id = "CoccinelleDoree", nom = "Coccinelle dorée", vole = false, fort = true, texte = "Sa coque dorée arrête bien des coups.", butin = { "carapace" } },
 	{ id = "Frelon", nom = "Frelon", vole = true, texte = "Il passe au-dessus de tes murs.", butin = { "dard", "aile" } },
-	{ id = "FrelonRoyal", nom = "Frelon royal", vole = true, fort = true, texte = "Il commande les autres frelons.", butin = { "dard", "aile" } },
-	{ id = "Mante", nom = "Mante", vole = false, texte = "Deux coups de faux très rapides.", butin = { "carapace" } },
-	{ id = "ManteOrchidee", nom = "Mante orchidée", vole = false, fort = true, texte = "Cachée dans les fleurs.", butin = { "carapace", "essence" } },
+	{ id = "FrelonRoyal", nom = "Frelon royal", vole = true, fort = true, texte = "Le garde du corps de la reine.", butin = { "dard", "aile" } },
+	{ id = "Scarabee", nom = "Scarabée", vole = false, texte = "Blindé, il fonce sur les murs.", butin = { "carapace" } },
+	{ id = "ScarabeeCristal", nom = "Scarabée cristal", vole = false, fort = true, texte = "Une forteresse sur six pattes.", butin = { "carapace" } },
 	{ id = "Luciole", nom = "Luciole", vole = true, texte = "Si elle brille fort, recule !", butin = { "lueur", "aile" } },
-	{ id = "LucioleToxique", nom = "Luciole toxique", vole = true, fort = true, texte = "Elle laisse un nuage toxique.", butin = { "lueur", "aile" } },
+	{ id = "LucioleToxique", nom = "Luciole toxique", vole = true, fort = true, texte = "Son explosion est encore plus violente.", butin = { "lueur", "aile" } },
+	{ id = "Araignee", nom = "Araignée", vole = false, texte = "Rapide, elle adore courir après toi.", butin = { "corde", "carapace" } },
+	{ id = "AraigneeVeuve", nom = "Veuve rouge", vole = false, fort = true, texte = "Le sablier rouge n'annonce rien de bon.", butin = { "corde", "carapace" } },
+	{ id = "Moustique", nom = "Moustique", vole = true, texte = "Il te repère de très loin.", butin = { "aile", "dard" } },
+	{ id = "MoustiqueToxique", nom = "Moustique toxique", vole = true, fort = true, texte = "Un vrombissement vert dans la nuit.", butin = { "aile", "dard" } },
+	{ id = "Sauterelle", nom = "Sauterelle", vole = false, texte = "Toujours pressée d'arriver à l'arbre.", butin = { "corde", "carapace" } },
+	{ id = "SauterelleCriquet", nom = "Criquet", vole = false, fort = true, texte = "Un nuage de criquets, un arbre en moins.", butin = { "corde", "carapace" } },
+	{ id = "Mante", nom = "Mante", vole = false, texte = "Deux coups de faux très rapides.", butin = { "carapace", "essence" } },
+	{ id = "ManteOrchidee", nom = "Mante orchidée", vole = false, fort = true, texte = "Cachée dans les fleurs.", butin = { "carapace", "essence" } },
+	{ id = "Libellule", nom = "Libellule", vole = true, texte = "La plus rapide de toute la forêt.", butin = { "aile" } },
+	{ id = "LibelluleFeu", nom = "Libellule de feu", vole = true, fort = true, texte = "Tu vois sa traînée, jamais son départ.", butin = { "aile" } },
+	{ id = "Scorpion", nom = "Scorpion", vole = false, texte = "Son dard empoisonne.", butin = { "dard", "carapace" } },
+	{ id = "ScorpionJade", nom = "Scorpion de jade", vole = false, fort = true, texte = "Beau comme un bijou, bien plus dangereux.", butin = { "dard", "carapace" } },
+	{ id = "Bombardier", nom = "Bombardier", vole = false, texte = "Il tire de loin, derrière les autres.", butin = { "lueur", "carapace" } },
+	{ id = "BombardierAcide", nom = "Bombardier acide", vole = false, fort = true, texte = "Ses jets d'acide rongent les murs.", butin = { "lueur", "carapace" } },
+	{ id = "Bousier", nom = "Bousier", vole = false, texte = "Sa boule écrase tout sur son passage.", butin = { "carapace", "pierre" } },
+	{ id = "BousierMagma", nom = "Bousier de magma", vole = false, fort = true, texte = "Sa boule est une pierre en fusion.", butin = { "carapace", "pierre" } },
+	{ id = "MillePattes", nom = "Mille-pattes", vole = false, texte = "Long, solide et très pressé.", butin = { "carapace", "corde" } },
+	{ id = "MillePattesSpectral", nom = "Mille-pattes spectral", vole = false, fort = true, texte = "On dit qu'il revient d'une autre nuit.", butin = { "carapace", "corde" } },
 	{ id = "Phalene", nom = "Phalène géante", vole = true, boss = true, texte = "Ses ailes cachent la lune.", butin = { "aile", "essence" } },
 	{ id = "PhaleneSang", nom = "Phalène de sang", vole = true, boss = true, fort = true, texte = "Quand la lune devient rouge...", butin = { "aile", "essence" } },
+	{ id = "Tisseuse", nom = "Tisseuse", vole = false, boss = true, texte = "Sa toile bloque tes tourelles.", butin = { "corde", "essence", "toile" } },
+	{ id = "Shogun", nom = "Shogun mante", vole = false, boss = true, texte = "Un guerrier en armure. Il ne recule jamais.", butin = { "carapace", "essence" } },
+	{ id = "Reine", nom = "Reine de la ruche", vole = true, boss = true, texte = "Elle appelle ses frelons au combat.", butin = { "dard", "lueur", "essence" } },
+	{ id = "VerLotus", nom = "Ver-lotus", vole = false, boss = true, texte = "Une fleur géante qui a très faim.", butin = { "essence", "feuille" } },
+	{ id = "Colosse", nom = "Colosse des racines", vole = false, boss = true, texte = "Une colline qui marche. Le dernier gardien.", butin = { "carapace", "essence" } },
 } :: { { id: string, nom: string, vole: boolean, fort: boolean?, boss: boolean?, texte: string, butin: { string } } }
 
 return D

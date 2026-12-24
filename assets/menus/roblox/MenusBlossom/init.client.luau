@@ -26,6 +26,7 @@ local ECRANS = {
 	carnet = require(script.Ecrans.Carnet),
 	reglages = require(script.Ecrans.Reglages),
 	pause = require(script.Ecrans.Pause),
+	tuto = require(script.Ecrans.Tuto),
 } :: { [string]: any }
 
 local joueurGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -217,6 +218,14 @@ UserInputService.InputBegan:Connect(function(input, pris)
 			if nom == "tourner" then
 				if calque and calque.nom == "construction" then
 					Api.actions.Tourner:emettre()
+				end
+			elseif nom == "ameliorer" then
+				if calque and calque.nom == "construction" then
+					Api.changer("outil", if Api.etat.outil == "ameliorer" then "poser" else "ameliorer")
+				end
+			elseif nom == "nuit" then
+				if not Api.etat.nuit then
+					Api.actions.PasserJour:emettre()
 				end
 			elseif calque and calque.nom == nom then
 				menus.fermer()

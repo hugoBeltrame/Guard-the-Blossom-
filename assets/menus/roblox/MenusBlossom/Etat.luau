@@ -19,6 +19,11 @@ Etat.v = {
 	barre = {} :: { string }, -- objets de la barre rapide
 	choix = 1,
 	piece = "MurBois",
+	outil = "poser", -- mode construction : "poser" ou "ameliorer"
+	cible = nil :: string?, -- construction montrée avec l'outil « améliorer »
+	votes = nil :: { pour: number, total: number }?, -- joueurs qui veulent passer le jour
+	tutoFait = nil :: boolean?, -- false : ce joueur n'a jamais fait le tuto
+	tuto = nil :: any?, -- étape du tuto : { n, total, titre, texte, reste }
 	groupe = nil :: { taille: number, joueurs: { Joueur } }?,
 	depart = nil :: number?, -- compte à rebours du groupe
 	bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0 },
