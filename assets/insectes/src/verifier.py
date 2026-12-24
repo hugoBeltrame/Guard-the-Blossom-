@@ -1,8 +1,10 @@
 """Relit chaque FBX exporté et le compare au .blend : échelle, os, poids, mouvement.
 
-    python verifier.py
+    python verifier.py              # tout
+    python verifier.py Fourmi       # seulement ces espèces
 """
 import json
+import sys
 from pathlib import Path
 
 import bpy
@@ -32,7 +34,8 @@ def importer(chemin):
 def main():
     fiches = json.loads((RACINE / "insectes.json").read_text())
     erreurs = 0
-    for espece, fiche in fiches.items():
+    for espece in sys.argv[1:] or fiches:
+        fiche = fiches[espece]
         bpy.ops.wm.open_mainfile(filepath=str(RACINE / "blend" / f"{espece}.blend"))
         sc = bpy.context.scene
         rig = bpy.data.objects[f"{espece}_Rig"]

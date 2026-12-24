@@ -875,5 +875,348 @@
         "boucle": false
       }
     }
+  },
+  "Reine": {
+    "variante": "ReineFurie",
+    "boss": true,
+    "vole": true,
+    "os": 22,
+    "modeles": {
+      "Reine": {
+        "triangles": 15420,
+        "taille_studs": [
+          59.0,
+          36.5,
+          31.0
+        ],
+        "bas_du_corps_studs": 3.0
+      },
+      "ReineFurie": {
+        "triangles": 16158,
+        "taille_studs": [
+          59.0,
+          36.5,
+          32.5
+        ],
+        "bas_du_corps_studs": 1.5
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 2.667,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 1.6,
+        "boucle": true
+      },
+      "Attaque": {
+        "duree_s": 1.8,
+        "boucle": false,
+        "impacts_s": [
+          0.972
+        ]
+      },
+      "Attaque2": {
+        "duree_s": 2.5,
+        "boucle": false,
+        "impacts_s": [
+          1.55
+        ]
+      },
+      "Rage": {
+        "duree_s": 2.8,
+        "boucle": false,
+        "bascule_s": 1.232
+      },
+      "Touche": {
+        "duree_s": 0.533,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 3.5,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 4.0,
+        "boucle": false
+      }
+    }
+  },
+  "Colosse": {
+    "variante": "ColosseFurie",
+    "boss": true,
+    "vole": false,
+    "os": 19,
+    "modeles": {
+      "Colosse": {
+        "triangles": 17714,
+        "taille_studs": [
+          43.2,
+          54.6,
+          49.2
+        ],
+        "bas_du_corps_studs": 0.0
+      },
+      "ColosseFurie": {
+        "triangles": 18922,
+        "taille_studs": [
+          43.2,
+          54.6,
+          49.2
+        ],
+        "bas_du_corps_studs": 0.0
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 3.333,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 1.8,
+        "boucle": true,
+        "vitesse_studs_s": 8.59
+      },
+      "Attaque": {
+        "duree_s": 2.0,
+        "boucle": false,
+        "impacts_s": [
+          1.12
+        ]
+      },
+      "Attaque2": {
+        "duree_s": 2.6,
+        "boucle": false,
+        "impacts_s": [
+          1.56
+        ]
+      },
+      "Rage": {
+        "duree_s": 3.0,
+        "boucle": false,
+        "bascule_s": 1.32
+      },
+      "Touche": {
+        "duree_s": 0.533,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 4.0,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 4.5,
+        "boucle": false
+      }
+    }
+  },
+  "Tisseuse": {
+    "variante": "TisseuseFurie",
+    "boss": true,
+    "vole": false,
+    "os": 24,
+    "modeles": {
+      "Tisseuse": {
+        "triangles": 18158,
+        "taille_studs": [
+          49.0,
+          45.0,
+          28.0
+        ],
+        "bas_du_corps_studs": 0.0
+      },
+      "TisseuseFurie": {
+        "triangles": 19546,
+        "taille_studs": [
+          49.0,
+          45.0,
+          34.5
+        ],
+        "bas_du_corps_studs": 0.0
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 3.0,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 1.2,
+        "boucle": true,
+        "vitesse_studs_s": 15.28
+      },
+      "Attaque": {
+        "duree_s": 1.8,
+        "boucle": false,
+        "impacts_s": [
+          0.684,
+          1.152
+        ]
+      },
+      "Attaque2": {
+        "duree_s": 2.2,
+        "boucle": false,
+        "impacts_s": [
+          1.21
+        ]
+      },
+      "Rage": {
+        "duree_s": 2.8,
+        "boucle": false,
+        "bascule_s": 1.232
+      },
+      "Touche": {
+        "duree_s": 0.467,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 3.667,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 3.5,
+        "boucle": false
+      }
+    }
+  },
+  "VerLotus": {
+    "variante": "VerLotusFurie",
+    "boss": true,
+    "vole": false,
+    "os": 16,
+    "modeles": {
+      "VerLotus": {
+        "triangles": 17532,
+        "taille_studs": [
+          30.0,
+          45.0,
+          59.4
+        ],
+        "bas_du_corps_studs": -12.6
+      },
+      "VerLotusFurie": {
+        "triangles": 18306,
+        "taille_studs": [
+          30.0,
+          46.8,
+          59.4
+        ],
+        "bas_du_corps_studs": -12.6
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 3.2,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 1.6,
+        "boucle": true
+      },
+      "Attaque": {
+        "duree_s": 2.0,
+        "boucle": false,
+        "impacts_s": [
+          1.12
+        ]
+      },
+      "Attaque2": {
+        "duree_s": 3.2,
+        "boucle": false,
+        "impacts_s": [
+          1.344,
+          2.56
+        ]
+      },
+      "Rage": {
+        "duree_s": 3.0,
+        "boucle": false,
+        "bascule_s": 1.32
+      },
+      "Touche": {
+        "duree_s": 0.533,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 4.0,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 4.0,
+        "boucle": false
+      }
+    }
+  },
+  "Shogun": {
+    "variante": "ShogunFurie",
+    "boss": true,
+    "vole": false,
+    "os": 28,
+    "modeles": {
+      "Shogun": {
+        "triangles": 15602,
+        "taille_studs": [
+          29.0,
+          50.0,
+          41.5
+        ],
+        "bas_du_corps_studs": 0.0
+      },
+      "ShogunFurie": {
+        "triangles": 16256,
+        "taille_studs": [
+          29.0,
+          50.0,
+          41.5
+        ],
+        "bas_du_corps_studs": 0.0
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 3.0,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 1.067,
+        "boucle": true,
+        "vitesse_studs_s": 15.62
+      },
+      "Attaque": {
+        "duree_s": 1.6,
+        "boucle": false,
+        "impacts_s": [
+          0.528,
+          0.912
+        ]
+      },
+      "Attaque2": {
+        "duree_s": 2.0,
+        "boucle": false,
+        "impacts_s": [
+          0.72,
+          0.96,
+          1.2
+        ]
+      },
+      "Rage": {
+        "duree_s": 2.8,
+        "boucle": false,
+        "bascule_s": 1.232
+      },
+      "Touche": {
+        "duree_s": 0.467,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 4.333,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 4.0,
+        "boucle": false
+      }
+    }
   }
 }

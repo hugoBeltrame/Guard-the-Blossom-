@@ -22,17 +22,38 @@ Une espèce et sa variante ont le même squelette : les animations servent aux d
 | MillePattes | MillePattesSpectral | 5740 / 6458 | 8,3 × 25,6 × 4,8 | 8,32 | 0,756 s |
 | Bombardier | BombardierAcide | 4168 / 4884 | 7,3 × 11,4 × 4,2 | 5,85 | 0,88 s |
 
+## Boss
+
+Cinq boss, chacun avec une forme en furie pour la deuxième moitié du combat. En plus des six
+animations habituelles, ils ont `Attaque2` et `Rage`. Pendant `Rage`, le jeu remplace le modèle
+par sa forme en furie au moment indiqué (`bascule_s` dans `insectes.json`).
+
+| Boss | En furie | Triangles | Envergure × longueur × hauteur (studs) | Vitesse de marche | Impact de l'attaque | Impact de l'attaque 2 | Bascule |
+|---|---|---|---|---|---|---|---|
+| Reine | ReineFurie | 15420 / 16158 | 59,0 × 36,5 × 31,0 | vole | 0,972 s | 1,55 s | 1,232 s |
+| Colosse | ColosseFurie | 17714 / 18922 | 43,2 × 54,6 × 49,2 | 8,59 | 1,12 s | 1,56 s | 1,32 s |
+| Tisseuse | TisseuseFurie | 18158 / 19546 | 49,0 × 45,0 × 28,0 | 15,28 | 0,684 s puis 1,152 s | 1,21 s | 1,232 s |
+| VerLotus | VerLotusFurie | 17532 / 18306 | 30,0 × 45,0 × 59,4 | libre, sous terre | 1,12 s | 1,344 s puis 2,56 s | 1,32 s |
+| Shogun | ShogunFurie | 15602 / 16256 | 29,0 × 50,0 × 41,5 | 15,62 | 0,528 s puis 0,912 s | 0,72 s puis 0,96 s puis 1,2 s | 1,232 s |
+
+- **Reine** (Reine de la ruche) : plante son dard, puis appelle son essaim. Elle vole.
+- **Colosse** (Colosse des racines) : soulève tout avec sa corne, puis provoque un séisme.
+- **Tisseuse** (Tisseuse aux mille fils) : deux coups de lance avec ses pattes, puis un jet de toile.
+- **VerLotus** (Ver-lotus) : s'abat pour mordre, puis souffle du pollen de gauche à droite. Le bas
+  de son corps descend 12,6 studs sous le sol, exprès : il faut le poser à hauteur du sol.
+- **Shogun** (Shogun mante) : deux coupes croisées, puis un tourbillon de lames.
+
 ## Contenu
 
 - `blend/` : un fichier Blender par espèce, avec les deux modèles et toutes les animations.
 - `fbx/<Espece>/` : les deux modèles à importer, et `animations/` avec un FBX par animation.
 - `textures/` : `_Couleur` (déjà dans le FBX) et `_Lueur` (ce qui brille la nuit).
 - `insectes.json` : durées, boucles, moment des impacts et vitesses, pour le code du jeu.
-- `apercus/` : images de groupe, à la même échelle (`groupe.jpg` pour les six premières espèces, `groupe-renforts.jpg` pour les dix suivantes).
+- `apercus/` : images de groupe, à la même échelle (`groupe.jpg` pour les six premières espèces, `groupe-renforts.jpg` pour les dix suivantes, `boss.jpg` pour les boss).
 - `src/` : les scripts qui fabriquent tout.
 
 Animations : `Repos` et `Marche` (vol pour les volants) tournent en boucle ;
-`Attaque`, `Touche`, `Mort` et `Apparition` se jouent une fois.
+les autres se jouent une fois.
 Elles sont toutes sur place : c'est le jeu qui déplace l'insecte.
 
 ## Importer dans Roblox Studio
@@ -57,8 +78,8 @@ python src/verifier.py         # relit les FBX et les compare aux .blend
 ```
 
 Les formes et couleurs sont dans `src/especes.py` (six premières espèces) et
-`src/especes_renforts.py` (dix suivantes), les mouvements dans `src/animations.py` et
-`src/animations_renforts.py`. `src/catalogue.py` réunit le tout : liste des espèces, durées,
+`src/especes_renforts.py` (dix suivantes) et `src/especes_boss.py` (boss). Les mouvements sont
+dans les trois fichiers `src/animations*.py` du même nom. `src/catalogue.py` réunit le tout : liste des espèces, durées,
 moments d'impact et vitesses.
 
 `build.py` réécrit `blend/`, `fbx/` et `textures/` : une retouche faite à la main dans un
