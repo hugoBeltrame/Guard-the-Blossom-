@@ -7,6 +7,8 @@ La même place sert de lobby (serveur public) et de partie (serveur privé, un p
 
 - `src/partage/Equilibrage.luau` : tous les chiffres (durée des jours, 10 nuits, vie de l'arbre, armes, tourelles, pièges, insectes).
 - `src/serveur/` : les règles. `Partie` fait tourner les jours et les nuits, `Lobby` les groupes, `Insectes` et `Combat` les attaques.
+- `src/serveur/Tuto.luau` : les étapes de la partie guidée. `Ile` pose le lobby modélisé dans Blender, sur le serveur public ; la map n'est construite que dans les parties.
+- `src/partage/Grille.luau` : les cases. Les murs vont sur les bords, les piliers aux coins, le reste au milieu.
 - `src/client/` : ce que voit le joueur. `Decor` règle la lumière, la nuit et la cendre.
 - `src/modeles/` : squelettes, animations et blocs simples, fabriqués par `outils/modeles.py`. Ne pas modifier à la main.
 - Les menus restent dans `assets/menus/`.

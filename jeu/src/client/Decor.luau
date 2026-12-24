@@ -79,12 +79,30 @@ local function pluie(couleurs: ColorSequence, taille: number, debit: number): Pa
 	return e
 end
 
-function Decor.commencer()
-	local m = workspace:WaitForChild("Map")
+-- L'île du lobby vient et s'en va avec le lobby
+local nuage: Part
+local function lobby(d: Instance)
+	local fil: RBXScriptConnection? = nil
+	nuage.Position = Vector3.new(0, 175, 1500)
+	task.delay(1, function()
+		if d.Parent and MapBuilder then
+			fil = MapBuilder.Animer(d)
+		end
+	end)
+	d.AncestryChanged:Connect(function()
+		if not d.Parent then
+			nuage.Position = Vector3.new(0, 70, 0)
+			if fil then
+				fil:Disconnect()
+			end
+		end
+	end)
+end
+
+local function laMap()
+	local m = workspace:WaitForChild("Map", math.huge) :: Instance
 	map = m
 	m:WaitForChild("Collisions")
-	butins = workspace:WaitForChild("Butin")
-	MapBuilder = require(RS:WaitForChild("MapBuilder")) :: any
 	task.wait(1) -- laisse arriver toutes les pièces de la map
 	MapBuilder.Animer(m)
 	epuises()
@@ -98,7 +116,11 @@ function Decor.commencer()
 	for _, p in bas do
 		Sons.boucle("cascade", p, 1, 1, 260)
 	end
-	local nuage = Instance.new("Part")
+end
+
+function Decor.commencer()
+	MapBuilder = require(RS:WaitForChild("MapBuilder")) :: any
+	nuage = Instance.new("Part")
 	nuage.Name = "PluiePetales"
 	nuage.Size, nuage.Position = Vector3.new(130, 1, 130), Vector3.new(0, 70, 0)
 	nuage.Anchored, nuage.CanCollide, nuage.CanQuery, nuage.CanTouch, nuage.Transparency = true, false, false, false, 1
@@ -107,6 +129,18 @@ function Decor.commencer()
 	(petales :: ParticleEmitter).Parent = nuage;
 	(cendres :: ParticleEmitter).Parent = nuage
 	nuage.Parent = workspace
+	butins = workspace:WaitForChild("Butin")
+	workspace.ChildAdded:Connect(function(d)
+		if d.Name == "Lobby" then
+			lobby(d)
+		end
+	end)
+	local d = workspace:FindFirstChild("Lobby")
+	if d then
+		lobby(d)
+	end
+	-- un serveur public n'a pas de map
+	task.spawn(laMap)
 end
 
 function Decor.avancer(dt: number)

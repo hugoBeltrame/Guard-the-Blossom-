@@ -120,6 +120,7 @@ def principal(source):
     for i, g in enumerate(sorted((source / "export").glob("*.glb"))):
         couper(g, f"map_{i}")
     shutil.copy(source / "roblox/MapData.luau", JEU / "map")
+    shutil.copy(source / "roblox/LobbyData.luau", JEU / "map")
     s = (source / "roblox/MapBuilder.luau").read_text()
     # le brouillon de la map est fait de Parts, pas de MeshParts
     s = remplacer(s, "local index: { [string]: MeshPart }", "local index: { [string]: BasePart }")
@@ -139,7 +140,7 @@ def principal(source):
         for nom in ("code", "code_sans_map"):   # le deuxième peut aller sur GitHub
             provisoire.write_text(json.dumps(code))
             subprocess.run(["rojo", "build", "code.project.json", "-o", f"construit/envoi/{nom}.rbxm"], cwd=JEU, check=True)
-            for m in ("MapData", "MapBuilder"):
+            for m in ("MapData", "MapBuilder", "LobbyData"):
                 code["tree"]["ReplicatedStorage"].pop(m, None)
     finally:
         provisoire.unlink()

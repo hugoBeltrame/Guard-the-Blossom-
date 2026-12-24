@@ -1,5 +1,5 @@
 --!strict
--- Le lobby : quatre cercles autour du sakura. On entre dans un cercle pour créer un groupe ou le rejoindre,
+-- Le lobby : quatre cercles sur l'île volante, et un cinquième pour le tuto. On entre dans un cercle pour créer un groupe ou le rejoindre,
 -- et la partie part sur un serveur privé dès que le groupe est complet.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -8,17 +8,20 @@ local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 local Reseau = require(RS.Jeu.Reseau)
 local Cercle = require(script.Parent.Cercle)
+local Ile = require(script.Parent.Ile)
 
 local Lobby = { ouvert = false, surPlace = nil :: (() -> ())? }
 
-type Zone = { pos: Vector3, taille: number?, joueurs: { Player }, depart: boolean, texte: TextLabel, colorer: (boolean) -> () }
+type Zone = { pos: Vector3, taille: number?, joueurs: { Player }, depart: boolean, texte: TextLabel, colorer: (boolean) -> (), tuto: boolean }
 local zones: { Zone } = {}
 local dans: { [Player]: Zone } = {}
 local dossier: Folder? = nil
-local RAYON = 7.5
-local LIEUX = { Vector3.new(-23, 16, 44), Vector3.new(23, 16, 44), Vector3.new(-50, 16, 4), Vector3.new(50, 16, 4) }
+local RAYON = 8.5
 
 local function dire(z: Zone)
+	if z.tuto then
+		return
+	end
 	local etat = nil
 	if z.taille then
 		local liste = {}
@@ -32,7 +35,7 @@ local function dire(z: Zone)
 			Reseau.a(j, "Etat", "groupe", if table.find(z.joueurs, j) then etat else nil)
 		end
 	end
-	z.texte.Text = if z.depart then "C'EST PARTI !" elseif z.taille then #z.joueurs .. "/" .. z.taille .. "\nREJOINS LE GROUPE" else "ENTRE POUR CRÉER\nUN GROUPE"
+	z.texte.Text = if z.depart then "C'EST PARTI !" elseif z.taille then #z.joueurs .. "/" .. z.taille .. "\nREJOINS-LES" else "CRÉER\nUN GROUPE"
 	z.colorer(z.taille ~= nil)
 end
 
@@ -112,7 +115,7 @@ end
 
 function Lobby.creer(j: Player, taille: any)
 	local z = dans[j]
-	if not z or z.taille or type(taille) ~= "number" or taille ~= taille then
+	if not z or z.tuto or z.taille or type(taille) ~= "number" or taille ~= taille then
 		return
 	end
 	z.taille = math.clamp(math.floor(taille), 1, 6)
@@ -128,19 +131,25 @@ Lobby.oublier = sortir
 local function construire()
 	local d = Instance.new("Folder")
 	d.Name = "Lobby"
-	for i, pos in LIEUX do
-		local dalle, colorer = Cercle(d, pos, "Cercle" .. i)
+	local plan = Ile(d)
+	local lieux = table.clone(plan.cercles)
+	table.insert(lieux, plan.tuto)
+	for i, pos in lieux do
+		local tuto = i == #lieux
+		local dalle, colorer = Cercle(d, pos, "Cercle" .. i, tuto)
 		local gui = Instance.new("BillboardGui")
-		gui.Size = UDim2.fromScale(14, 4)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, 14.5, 0)
-		gui.MaxDistance = 140
+		gui.Size = UDim2.fromScale(13, 4.6)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, if tuto then 9 else 16, 0)
+		-- toujours devant : le torii et les arbres coupaient le texte
+		gui.AlwaysOnTop, gui.LightInfluence, gui.MaxDistance = true, 0, 120
 		gui.Parent = dalle
 		local texte = Instance.new("TextLabel")
 		texte.Size, texte.BackgroundTransparency = UDim2.fromScale(1, 1), 1
 		texte.Font, texte.TextScaled, texte.TextColor3 = Enum.Font.Arcade, true, Color3.new(1, 1, 1)
 		texte.TextStrokeTransparency, texte.TextStrokeColor3 = 0, Color3.fromHex("#2c2442")
+		texte.Text = "APPRENDRE\nÀ JOUER"
 		texte.Parent = gui
-		zones[i] = { pos = pos, taille = nil, joueurs = {}, depart = false, texte = texte, colorer = colorer }
+		zones[i] = { pos = pos, taille = nil, joueurs = {}, depart = false, texte = texte, colorer = colorer, tuto = tuto }
 		dire(zones[i])
 	end
 	d.Parent = workspace
@@ -167,7 +176,9 @@ function Lobby.ouvrir()
 					sortir(j)
 					if ici then
 						dans[j] = ici
-						if ici.depart or (ici.taille and #ici.joueurs >= ici.taille) then
+						if ici.tuto then
+							Reseau.a(j, "Ouvrir", "tuto")
+						elseif ici.depart or (ici.taille and #ici.joueurs >= ici.taille) then
 							Reseau.a(j, "Message", "Ce groupe est complet")
 						else
 							Reseau.a(j, "Ouvrir", "groupe")

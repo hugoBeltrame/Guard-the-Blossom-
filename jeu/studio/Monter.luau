@@ -142,7 +142,7 @@ function Monter.matieres(): number
 	return n
 end
 
-function Monter.images(liste: { number }): number
+local function lire(liste: { number }): { [string]: string }
 	local ids: { [string]: string } = {}
 	for _, id in liste do
 		local charge = AssetService:LoadAssetAsync(id)
@@ -155,6 +155,24 @@ function Monter.images(liste: { number }): number
 		end
 		charge:Destroy()
 	end
+	return ids
+end
+
+local function atlas(ids: { [string]: string })
+	local a, b = ids.Menus_atlas_1, ids.Menus_atlas_2
+	if a and b then
+		local config = (game:GetService("StarterPlayer") :: any).StarterPlayerScripts.MenusBlossom.Config :: ModuleScript
+		config.Source = string.gsub(config.Source, "atlas = {[^}]*}", string.format('atlas = { "%s", "%s" }', a, b))
+	end
+end
+
+-- menus.glb : seulement les deux planches de dessins des menus
+function Monter.menus(id: number)
+	atlas(lire({ id }))
+end
+
+function Monter.images(liste: { number }): number
+	local ids = lire(liste)
 	-- ce qui brille la nuit
 	local n = 0
 	for _, m in (RS :: any).Maillages:GetChildren() do
@@ -183,11 +201,7 @@ function Monter.images(liste: { number }): number
 		ciel.CelestialBodiesShown = nom == "Vivant"
 		remplacer(ciel, (RS :: any).Cieux)
 	end
-	local a, b = ids.Menus_atlas_1, ids.Menus_atlas_2
-	if a and b then
-		local config = (game:GetService("StarterPlayer") :: any).StarterPlayerScripts.MenusBlossom.Config :: ModuleScript
-		config.Source = string.gsub(config.Source, "atlas = {[^}]*}", string.format('atlas = { "%s", "%s" }', a, b))
-	end
+	atlas(ids)
 	for _, s in Lighting:GetChildren() do
 		if s:IsA("Sky") then
 			s:Destroy()

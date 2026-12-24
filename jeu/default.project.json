@@ -28,6 +28,9 @@
 			"MapData": {
 				"$path": "map/MapData.luau"
 			},
+			"LobbyData": {
+				"$path": "map/LobbyData.luau"
+			},
 			"MapBuilder": {
 				"$path": "map/MapBuilder.luau"
 			}

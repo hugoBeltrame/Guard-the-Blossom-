@@ -8,8 +8,8 @@ Toute l'interface du jeu en pixel art, en Luau, sans plugin et sans image à env
 | Groupe | choix du nombre de joueurs, les joueurs tombent sur leur estrade, 3-2-1 |
 | Jeu | vie du sakura (l'arbre grisonne), cadran jour et nuit, ressources, barre rapide |
 | Sac, atelier, trou | toit de temple qui tombe, panneau qui se déroule, marteau, objets jetés dans le trou |
-| Construction | pièces à faire défiler, viseur, coût payé avec le contenu du trou |
-| Carnet | les 12 insectes marchent ou volent, rendus depuis `assets/insectes` |
+| Construction | pièces de base à faire défiler, outil « améliorer », coût payé avec le contenu du trou |
+| Carnet | les 37 insectes et boss marchent ou volent, rendus depuis `assets/insectes` |
 | Annonces | grands bandeaux de jour, de nuit et de boss |
 | Fin | victoire au lever du soleil, défaite avec la cendre qui avance des bords vers l'arbre |
 | Réglages, pause | curseurs en fleurs, quantité de pétales, secousses |
