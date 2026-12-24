@@ -17,20 +17,29 @@ local Decor = require(script.Decor)
 local Insectes = require(script.Insectes)
 local Message = require(script.Message)
 local Modeles = require(script.Modeles)
+local Sons = require(script.Sons)
 require(script.Effets)
 
 local enJeu = false
 local construit = false
+local boss = false -- un boss a été annoncé cette nuit
+local fini: string? = nil
 
 ------------------------------------------------------------ serveur -> menus
 Reseau.quand("Etat", function(cle: string, valeur: any)
 	Api.changer(cle, valeur)
+	if cle == "depart" and valeur then
+		Sons.jouer(if valeur > 1 then "compte" else "depart")
+	end
 end)
 Reseau.quand("Gain", function(id: string, n: number)
 	Api.gain(id, n)
+	Sons.jouer("ramasser")
 end)
 Reseau.quand("Annonce", function(genre: string, n: any)
 	Api.annoncer(genre, n)
+	boss = genre == "boss"
+	Sons.attenuer(2.5)
 end)
 Reseau.quand("Message", Message)
 Reseau.quand("Ouvrir", function(nom: string)
@@ -44,16 +53,17 @@ Reseau.quand("Fermer", function()
 	end
 end)
 Reseau.quand("Partie", function()
-	enJeu = true
+	enJeu, fini, boss = true, nil, false
 	Api.partie()
 end)
 Reseau.quand("Fin", function(gagne: boolean)
 	enJeu = false
+	fini = if gagne then "victoire" else "defaite"
 	Constructions.mode(false)
 	Api.fin(gagne)
 end)
 Reseau.quand("Lobby", function(prive: boolean)
-	enJeu = false
+	enJeu, fini = false, nil
 	Constructions.mode(false)
 	if prive then
 		Message("On attend le reste du groupe")
@@ -71,6 +81,7 @@ a.Poser:quand(function()
 	local raison = Constructions.poser()
 	if raison then
 		Message(raison)
+		Sons.jouer("impossible")
 	end
 end)
 a.Tourner:quand(Constructions.pivoter)
@@ -91,6 +102,7 @@ Api.peutOuvrir = function(nom: string): boolean
 		local d = (m:GetBoundingBox().Position - r.Position) * Vector3.new(1, 0, 1)
 		if d.Magnitude > 22 then
 			Message(l.texte)
+			Sons.jouer("impossible")
 			return false
 		end
 	end
@@ -203,8 +215,48 @@ RunService.PreRender:Connect(function(dt)
 	Armes.avancer(dt)
 	Modeles.dessiner()
 	Decor.avancer(dt)
+	local nuit = workspace:GetAttribute("Nuit") == true
+	if not nuit then
+		boss = false
+	end
+	if fini then
+		Sons.musique(fini, true)
+	else
+		Sons.musique(if not enJeu then "lobby" elseif not nuit then "jour" elseif boss then "boss" else "nuit")
+	end
 	Decor.butin(horloge)
 end)
+
+------------------------------------------------------------ sons
+-- Les menus font leurs bruits avec le même module que le jeu
+local Etat: any = require(Menus:WaitForChild("Etat"))
+local UI: any = require(Menus:WaitForChild("UI"))
+local MENUS = { jour = "annonce_jour", nuit = "annonce_nuit", boss = "annonce_nuit" } :: { [string]: string }
+UI.son = function(nom: string)
+	Sons.jouer(MENUS[nom] or nom)
+end
+Sons.volumes(Etat.v.reglages.musique, Etat.v.reglages.effets)
+Etat.quand(script, "reglages", function(r: any)
+	Sons.volumes(r.musique, r.effets)
+end)
+
+-- Aïe
+local function corps(c: Model)
+	local h = c:WaitForChild("Humanoid", 10) :: Humanoid?
+	if h then
+		local pv = h.Health
+		h.HealthChanged:Connect(function(n)
+			if n < pv - 1 then
+				Sons.jouer("joueur_touche")
+			end
+			pv = n
+		end)
+	end
+end
+moi.CharacterAdded:Connect(corps)
+if moi.Character then
+	task.spawn(corps, moi.Character)
+end
 
 while not Api.pret do
 	task.wait()

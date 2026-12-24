@@ -74,7 +74,7 @@ return function(parent: Instance, vl: number, vh: number, genre: string, numero:
 	end
 
 	Anim.vers(boite, 0.3, { Size = UDim2.fromOffset(vl, HB) }, Anim.elan)
-	UI.son("nuit")
+	UI.son(genre)
 
 	local s = g.mot .. (if numero then " " .. numero else "")
 	local total = 0

@@ -6,6 +6,7 @@ local Catalogue = require(RS.Jeu.Catalogue)
 local Reseau = require(RS.Jeu.Reseau)
 local Gestes = require(script.Parent.Gestes)
 local Modeles = require(script.Parent.Modeles)
+local Sons = require(script.Parent.Sons)
 
 local Armes = {}
 type Tenue = { id: string, corps: Model, vues: { { vue: Modeles.Vue, main: Attachment } } }
@@ -54,7 +55,23 @@ local function verifier(j: Player)
 	end
 end
 
+-- Le bruit de l'arme, au moment où elle part
+local BRUITS = {
+	EpeePetale = "lame", HachePierre = "lame", PiochePierre = "lame", MasseTronc = "lourd", LanceBambou = "lance", FauxMante = "lourd",
+	DagueDard = "lame", BouclierScarabee = "bouclier", SceptreFleur = "sort", ArcBranche = "arc", ArbaleteBambou = "arbalete",
+	FrondeFourche = "fronde", CanonGraines = "canon", BombeLuciole = "bombe_jet", FouetLiane = "fouet", EventailPetale = "eventail",
+} :: { [string]: string }
+
 function Armes.frapper(corps: Model, id: string)
+	local bruit = BRUITS[Catalogue[id].objet]
+	local impacts = Catalogue[id].anims.Action.impacts or { 0.2 }
+	local racine = corps.PrimaryPart
+	if bruit and racine then
+		for _, t in impacts do
+			-- le sifflement d'une lame commence un peu avant le coup
+			task.delay(math.max(0, t - 0.12), Sons.jouer, bruit, racine, if corps == Players.LocalPlayer.Character then 1 else 0.6)
+		end
+	end
 	local geste = Catalogue[id].geste
 	if geste then
 		Gestes.jouer(corps, geste)

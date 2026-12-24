@@ -7,10 +7,11 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 local Reseau = require(RS.Jeu.Reseau)
+local Cercle = require(script.Parent.Cercle)
 
 local Lobby = { ouvert = false, surPlace = nil :: (() -> ())? }
 
-type Zone = { pos: Vector3, taille: number?, joueurs: { Player }, depart: boolean, texte: TextLabel, disque: Part }
+type Zone = { pos: Vector3, taille: number?, joueurs: { Player }, depart: boolean, texte: TextLabel, colorer: (boolean) -> () }
 local zones: { Zone } = {}
 local dans: { [Player]: Zone } = {}
 local dossier: Folder? = nil
@@ -32,7 +33,7 @@ local function dire(z: Zone)
 		end
 	end
 	z.texte.Text = if z.depart then "C'EST PARTI !" elseif z.taille then #z.joueurs .. "/" .. z.taille .. "\nREJOINS LE GROUPE" else "ENTRE POUR CRÉER\nUN GROUPE"
-	z.disque.Color = Color3.fromHex(if z.taille then "#ffd84a" else "#ff8cf0")
+	z.colorer(z.taille ~= nil)
 end
 
 local function partir(z: Zone)
@@ -128,42 +129,18 @@ local function construire()
 	local d = Instance.new("Folder")
 	d.Name = "Lobby"
 	for i, pos in LIEUX do
-		local disque = Instance.new("Part")
-		disque.Name = "Cercle" .. i
-		disque.Shape = Enum.PartType.Cylinder
-		disque.Size = Vector3.new(0.3, RAYON * 2, RAYON * 2)
-		disque.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-		disque.Material, disque.Transparency = Enum.Material.Neon, 0.35
-		disque.Anchored, disque.CanCollide, disque.CanQuery = true, false, false
-		disque.Parent = d
-		for k = 0, 7 do
-			local a = k * math.pi / 4
-			local bloc = Instance.new("Part")
-			bloc.Name = "Pierre"
-			bloc.Size = Vector3.new(1.6, if k % 2 == 0 then 3.2 else 1.4, 1.6)
-			bloc.CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * (RAYON + 1), bloc.Size.Y / 2, math.sin(a) * (RAYON + 1))) * CFrame.Angles(0, -a, 0)
-			bloc.Color, bloc.Material = Color3.fromHex(if k % 2 == 0 then "#d8322f" else "#8f88a8"), Enum.Material.SmoothPlastic
-			bloc.Anchored, bloc.CanCollide = true, false
-			bloc.Parent = d
-		end
-		local petales = Instance.new("ParticleEmitter")
-		petales.Color = ColorSequence.new(Color3.fromHex("#ffd0f3"), Color3.fromHex("#ff9fe0"))
-		petales.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		petales.Size = NumberSequence.new(0.5, 0)
-		petales.Lifetime, petales.Rate, petales.Speed = NumberRange.new(2, 3), 10, NumberRange.new(2, 4)
-		petales.EmissionDirection = Enum.NormalId.Right
-		petales.Parent = disque
+		local dalle, colorer = Cercle(d, pos, "Cercle" .. i)
 		local gui = Instance.new("BillboardGui")
 		gui.Size = UDim2.fromScale(14, 4)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, 14.5, 0)
 		gui.MaxDistance = 140
-		gui.Parent = disque
+		gui.Parent = dalle
 		local texte = Instance.new("TextLabel")
 		texte.Size, texte.BackgroundTransparency = UDim2.fromScale(1, 1), 1
 		texte.Font, texte.TextScaled, texte.TextColor3 = Enum.Font.Arcade, true, Color3.new(1, 1, 1)
 		texte.TextStrokeTransparency, texte.TextStrokeColor3 = 0, Color3.fromHex("#2c2442")
 		texte.Parent = gui
-		zones[i] = { pos = pos, taille = nil, joueurs = {}, depart = false, texte = texte, disque = disque }
+		zones[i] = { pos = pos, taille = nil, joueurs = {}, depart = false, texte = texte, colorer = colorer }
 		dire(zones[i])
 	end
 	d.Parent = workspace

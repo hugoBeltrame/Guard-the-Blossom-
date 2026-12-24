@@ -3,6 +3,7 @@
 local Catalogue = require(game:GetService("ReplicatedStorage").Jeu.Catalogue)
 local Modeles = require(script.Parent.Modeles)
 local Effets = require(script.Parent.Effets)
+local Sons = require(script.Parent.Sons)
 
 local Insectes = {}
 type Suivi = { piece: BasePart, vue: Modeles.Vue, cf: CFrame, barre: BillboardGui?, attente: number }
@@ -34,11 +35,23 @@ local function suivre(piece: BasePart)
 	local id = piece:GetAttribute("Modele") :: string
 	local s: Suivi = { piece = piece, vue = Modeles.creer(id, dossier), cf = piece.CFrame, barre = nil, attente = 0 }
 	suivis[piece] = s
+	local fiche = Catalogue[id]
+	local gros = math.clamp(fiche.taille.Magnitude / 12, 0.6, 3)
+	local fond = Sons.boucle(if fiche.vole then "bourdonnement" else "grouillement", piece, if fiche.boss then 1.4 else 0.7,
+		math.clamp(1.35 / gros ^ 0.6, 0.55, 1.6), if fiche.boss then 200 else 60)
 	local function etat()
 		local nom = string.split(piece:GetAttribute("Etat") :: string, ":")[1]
 		local vitesse = piece:GetAttribute("Allure") :: number?
 		s.vue:jouer(nom, vitesse, if nom == "Marche" or nom == "Repos" or nom == "Mort" then nil else "Repos")
-		if nom == "Mort" then
+		if nom == "Apparition" then
+			Sons.jouer(if fiche.boss then "boss_cri" else "insecte_sort", piece.Position, 1, if fiche.boss then 600 else 90)
+		elseif nom == "Rage" then
+			Sons.jouer("boss_rage", piece.Position, 1, 600)
+		elseif nom == "Mort" then
+			Sons.jouer(if fiche.boss then "boss_cri" else "insecte_mort", piece.Position, 1, if fiche.boss then 600 else 140)
+			if fond then
+				fond:Stop()
+			end
 			Effets.eclats(piece.Position + Vector3.new(0, 2, 0), Color3.fromHex("#c07bff"), 8, 26, true)
 			if s.barre then
 				s.barre.Enabled = false

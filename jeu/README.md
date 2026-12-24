@@ -33,4 +33,4 @@ essai:Invoke("tuer")                -- tue la vague
 ```
 
 Le départ d'un groupe vers un serveur privé ne se teste qu'avec le jeu publié : dans Studio, la partie se joue sur place.
-Il n'y a pas encore de sons.
+Les sons sont des audios gratuits de la boutique Roblox, listés dans `src/partage/Audios.luau`.

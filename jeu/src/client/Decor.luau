@@ -3,16 +3,17 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
+local Sons = require(script.Parent.Sons)
 
 local Decor = {}
 
 local JOUR = {
-	heure = 15.2, ambiant = Color3.fromRGB(150, 110, 170), dehors = Color3.fromRGB(165, 125, 190), lumiere = 3,
-	brume = Color3.fromHex("#ffb4e6"), densite = 0.24, teinte = Color3.fromHex("#fff0ff"), saturation = 0.18,
+	heure = 15.2, ambiant = Color3.fromRGB(136, 116, 148), dehors = Color3.fromRGB(150, 128, 162), lumiere = 2.2,
+	brume = Color3.fromHex("#f3c4dc"), densite = 0.28, teinte = Color3.fromHex("#fff4f2"), saturation = -0.16,
 }
 local NUIT = {
 	heure = 23.6, ambiant = Color3.fromRGB(128, 112, 190), dehors = Color3.fromRGB(138, 126, 210), lumiere = 2.6,
-	brume = Color3.fromHex("#3b2a86"), densite = 0.32, teinte = Color3.fromHex("#cfc4ff"), saturation = 0.05,
+	brume = Color3.fromHex("#3b2a86"), densite = 0.32, teinte = Color3.fromHex("#cfc4ff"), saturation = -0.02,
 }
 
 local atmos = Instance.new("Atmosphere")
@@ -21,7 +22,7 @@ atmos.Parent = Lighting
 local couleur = Instance.new("ColorCorrectionEffect")
 couleur.Parent = Lighting
 local halo = Instance.new("BloomEffect")
-halo.Intensity, halo.Size, halo.Threshold = 0.55, 26, 1.15
+halo.Intensity, halo.Size, halo.Threshold = 0.35, 22, 1.6
 halo.Parent = Lighting
 
 local cieux: { [string]: Sky } = {}
@@ -86,6 +87,16 @@ function Decor.commencer()
 	task.wait(1) -- laisse arriver toutes les pièces de la map
 	MapBuilder.Animer(m)
 	epuises()
+	-- une seule source par cascade, au plus bas de l'eau
+	local bas: { [string]: BasePart } = {}
+	for _, p in (m:FindFirstChild("Cascades") :: Instance):GetChildren() do
+		if p:IsA("BasePart") and (not bas[p.Name] or p.Position.Y < bas[p.Name].Position.Y) then
+			bas[p.Name] = p
+		end
+	end
+	for _, p in bas do
+		Sons.boucle("cascade", p, 1, 1, 260)
+	end
 	local nuage = Instance.new("Part")
 	nuage.Name = "PluiePetales"
 	nuage.Size, nuage.Position = Vector3.new(130, 1, 130), Vector3.new(0, 70, 0)
@@ -123,6 +134,11 @@ function Decor.avancer(dt: number)
 	couleur.Saturation = JOUR.saturation + (NUIT.saturation - JOUR.saturation) * k - 0.55 * c
 	couleur.Contrast = 0.06 + 0.08 * c
 	ciel(if c > 0.55 then "Mort" else "Vivant")
+	-- la vie de la forêt s'éteint avec elle : les oiseaux laissent la place au vent
+	Sons.ambiance("jour_oiseaux", (1 - k) * (1 - c))
+	Sons.ambiance("nuit_grillons", k * (1 - 0.8 * c))
+	Sons.ambiance("feuillage", 0.6 * (1 - c))
+	Sons.ambiance("vent_mort", math.clamp(c * 1.4, 0, 1))
 	if petales and cendres then
 		petales.Rate, cendres.Rate = 45 * (1 - c), 60 * c
 	end

@@ -6,6 +6,7 @@ local Grille = require(RS.Jeu.Grille)
 local Reseau = require(RS.Jeu.Reseau)
 local Effets = require(script.Parent.Effets)
 local Modeles = require(script.Parent.Modeles)
+local Sons = require(script.Parent.Sons)
 
 local Constructions = {}
 type Suivi = { bloc: BasePart, vue: Modeles.Vue, famille: string, dort: boolean, attente: number, cible: Vector3?, lacet: number, tangage: number }
@@ -13,6 +14,8 @@ local suivis: { [BasePart]: Suivi } = {}
 local dossier = Instance.new("Folder")
 dossier.Name = "VueConstructions"
 dossier.Parent = workspace
+
+local BRUITS = { Ouvrir = "porte_ouvre", Fermer = "porte_ferme", Declenche = "piege", Tir = "tourelle_tir" } :: { [string]: string }
 
 local function suivre(bloc: BasePart)
 	local id = bloc:GetAttribute("Modele") :: string
@@ -24,10 +27,18 @@ local function suivre(bloc: BasePart)
 	s.vue:placer(pied)
 	s.vue:jouer("Construction", 1, boucle)
 	Effets.eclats(pied.Position + Vector3.new(0, 1, 0), Color3.fromHex("#e6c07a"), 12, 26)
+	Sons.jouer("poser", pied.Position)
 	bloc:GetAttributeChangedSignal("Etat"):Connect(function()
 		local nom = string.split(bloc:GetAttribute("Etat") :: string, ":")[1]
 		s.dort = false
 		s.cible = bloc:GetAttribute("Cible") :: Vector3?
+		local bruit = BRUITS[nom]
+		if nom == "Destruction" or nom == "Touche" then
+			bruit = if string.find(id, "Pierre") then "casse_pierre" else "casse_bois"
+		end
+		if bruit then
+			Sons.jouer(bruit, pied.Position, if nom == "Touche" then 0.45 else 1)
+		end
 		-- une porte ouverte le reste quand elle est touchée
 		if nom == "Touche" and (s.vue.nom == "Ouvrir" or s.vue.nom == "Construction" and not s.vue.fini) then
 			return

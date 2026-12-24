@@ -4,6 +4,7 @@ local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Reseau = require(game:GetService("ReplicatedStorage").Jeu.Reseau)
+local Sons = require(script.Parent.Sons)
 
 local Effets = {}
 local dossier = Instance.new("Folder")
@@ -67,6 +68,7 @@ local ACTIONS = {
 	end,
 	Explosion = function(pos: Vector3, rayon: number, couleur: string?)
 		local c = Color3.fromHex(couleur or "#ffd84a")
+		Sons.jouer(if c.R > 0.9 and c.B < 0.3 then "explosion_feu" else "explosion", pos, math.clamp(rayon / 10, 0.6, 1.2), 180)
 		local p = bloc(Vector3.one, pos, c, true)
 		p.Shape = Enum.PartType.Ball
 		p.Transparency = 0.35
@@ -74,6 +76,8 @@ local ACTIONS = {
 		Effets.eclats(pos + Vector3.new(0, 1, 0), c, 10, 34, true)
 	end,
 	Onde = function(pos: Vector3, rayon: number, couleur: string?)
+		local soin = couleur ~= nil and Color3.fromHex(couleur).R > 0.9 and Color3.fromHex(couleur).B > 0.7
+		Sons.jouer(if couleur == nil then "onde" elseif soin then "soin" else "eventail", pos, 1, 180)
 		local p = bloc(Vector3.new(0.4, 2, 2), pos, Color3.fromHex(couleur or "#ff7a2a"), true)
 		p.Shape = Enum.PartType.Cylinder
 		p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
@@ -81,6 +85,7 @@ local ACTIONS = {
 		cube(p, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, rayon * 2, rayon * 2), Transparency = 1 })
 	end,
 	Rayon = function(de: Vector3, a: Vector3, couleur: string?)
+		Sons.jouer("rayon", de)
 		local d = (a - de).Magnitude
 		local p = bloc(Vector3.new(0.7, 0.7, d), de, Color3.fromHex(couleur or "#ffd84a"), true)
 		p.CFrame = CFrame.lookAt(de:Lerp(a, 0.5), a)
@@ -96,9 +101,11 @@ local ACTIONS = {
 		end
 	end,
 	Bloque = function(pos: Vector3)
+		Sons.jouer("bloque", pos)
 		Effets.eclats(pos + Vector3.new(0, 2, 0), Color3.fromHex("#6ff2ff"), 6, 24, true)
 	end,
 	CoupArbre = function(pos: Vector3)
+		Sons.jouer("arbre_touche", pos, 1, 260)
 		Effets.eclats(pos, Color3.fromHex("#ff9fe0"), 8, 26)
 		Effets.eclats(pos, Color3.fromHex("#6a3c38"), 4, 26)
 	end,
@@ -109,6 +116,10 @@ local ACTIONS = {
 		local cf, taille = modele:GetBoundingBox()
 		local c = ({ Bois = "#a9653a", Pierre = "#b1abc7", Feuille = "#7ad13a", Corde = "#e6c07a" } :: { [string]: string })[tag]
 		local pied = cf.Position - Vector3.new(0, taille.Y / 2 - 3, 0)
+		Sons.jouer(string.lower(tag), pied)
+		if fini and (tag == "Bois" or tag == "Pierre") then
+			Sons.jouer(if tag == "Bois" then "arbre_tombe" else "roche_brisee", pied)
+		end
 		Effets.eclats(pied, Color3.fromHex(c), if fini then 16 else 6, 30)
 	end,
 	Degats = function(pos: Vector3, n: number)
@@ -116,6 +127,7 @@ local ACTIONS = {
 		if not cam or (cam.CFrame.Position - pos).Magnitude > 110 then
 			return
 		end
+		Sons.jouer("insecte_touche", pos, math.clamp(n / 60, 0.45, 1))
 		local p = bloc(Vector3.one * 0.1, pos + Vector3.new(math.random() * 3 - 1.5, 0, 0), Color3.new())
 		p.Transparency = 1
 		local g = Instance.new("BillboardGui")
