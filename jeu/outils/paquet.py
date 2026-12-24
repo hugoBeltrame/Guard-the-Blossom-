@@ -1,12 +1,15 @@
 """Prépare les fichiers GLB à envoyer sur Roblox, dans construit/envoi/ : insectes et arsenal avec os et textures.
 
     pip install bpy numpy pillow
-    python paquet.py                      # tout, en paquets de 15 Mo au plus, et src/modeles/Centres.luau
-    python paquet.py essai Fourmi Reine   # un seul fichier essai.glb avec ces modèles
+    python paquet.py DOSSIER_DE_LA_MAP                      # tout, en paquets de 15 Mo au plus, et src/modeles/Centres.luau
+    python paquet.py DOSSIER_DE_LA_MAP essai Fourmi Reine   # un seul fichier essai.glb avec ces modèles
 
 Dans un GLB, chaque maillage porte le nom de son modèle (Fourmi, MurBois...) et ses os s'appellent « Fourmi.Racine » :
 Roblox garde ainsi des noms uniques, et le jeu enlève le début du nom.
-Axes : Blender (x, y, z) -> glTF et Roblox (x, z, -y).
+Axes : Blender (x, y, z) -> Roblox (x, z, -y). Roblox fait faire un demi-tour à tout GLB importé : on le fait
+d'avance (DEMI_TOUR), pour que l'avant arrive bien vers -Z.
+images.glb contient toutes les images seules (lueurs, ciel, menus), chacune sur un petit plan « Image__nom » :
+un seul envoi au lieu d'une centaine.
 """
 import json
 import struct
@@ -19,6 +22,7 @@ from PIL import Image
 
 RACINE = Path(__file__).resolve().parents[2]
 SORTIE = RACINE / "jeu" / "construit" / "envoi"
+DEMI_TOUR = np.array([-1., 1., -1.])
 MAXI = 15_000_000   # Roblox refuse les fichiers de plus de 20 Mo
 
 
@@ -62,8 +66,6 @@ class Glb:
         jo[:, 0], w[:, 0] = m["os_s"], 1
         at["JOINTS_0"], at["WEIGHTS_0"] = self.tableau(jo, "VEC4", 34962), self.tableau(w, "VEC4", 34962)
         mat = {"name": m["nom"], "pbrMetallicRoughness": {"baseColorTexture": self.texture(m["couleur"]), "metallicFactor": 0, "roughnessFactor": .8}}
-        if m["lueur"]:
-            mat["emissiveTexture"], mat["emissiveFactor"] = self.texture(m["lueur"]), [1, 1, 1]
         prim = {"attributes": at, "indices": self.tableau(m["tri"].astype("<u2").reshape(-1), "SCALAR", 34963), "material": self.ajouter("materials", mat)}
         maille = self.ajouter("meshes", {"name": m["nom"], "primitives": [prim]})
         debut = len(self.j["nodes"])
@@ -79,6 +81,15 @@ class Glb:
         peau = self.ajouter("skins", {"name": m["nom"], "joints": list(range(debut, debut + len(m["os"]))), "skeleton": debut,
                                       "inverseBindMatrices": self.tableau(inv.astype("<f4").reshape(-1, 16), "MAT4")})
         self.j["scenes"][0]["nodes"].append(self.ajouter("nodes", {"name": m["nom"], "mesh": maille, "skin": peau}))
+
+    def plan(self, nom, chemin, i):
+        """Un carré qui porte une image."""
+        pos = np.array([[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]], "<f4")
+        at = {"POSITION": self.tableau(pos, "VEC3", 34962, True), "NORMAL": self.tableau(np.array([[0, 0, 1]] * 4, "<f4"), "VEC3", 34962),
+              "TEXCOORD_0": self.tableau(np.array([[0, 1], [1, 1], [1, 0], [0, 0]], "<f4"), "VEC2", 34962)}
+        mat = self.ajouter("materials", {"name": nom, "pbrMetallicRoughness": {"baseColorTexture": self.texture(chemin), "metallicFactor": 0}})
+        maille = self.ajouter("meshes", {"name": nom, "primitives": [{"attributes": at, "indices": self.tableau(np.array([0, 1, 2, 0, 2, 3], "<u2"), "SCALAR", 34963), "material": mat}]})
+        self.j["scenes"][0]["nodes"].append(self.ajouter("nodes", {"name": nom, "mesh": maille, "translation": [5 * (i % 12), 5 * (i // 12), 0]}))
 
     def ecrire(self, chemin):
         self.d += b"\0" * (-len(self.d) % 4)
@@ -106,7 +117,7 @@ def lire(args):
 
     def rbx(a):
         a = np.asarray(a, float) * m.taille
-        return np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
+        return np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1) * DEMI_TOUR
     pos, f = rbx(sommets), np.array(faces)
     nor = np.cross(pos[f[:, 1]] - pos[f[:, 0]], pos[f[:, 2]] - pos[f[:, 0]])
     nor = np.repeat(nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9), 4, 0)
@@ -120,7 +131,7 @@ def lire(args):
             "lueur": lueur if np.asarray(Image.open(lueur).convert("L")).max() > 8 else None}
 
 
-def principal(noms):
+def principal(map_, noms):
     import modeles as X
     taches = [("insectes", o, r) for o in X.INS.ESPECES for r in (0, 1)]
     taches += [(f["famille"], o, r) for o, f in X.ARS.CATALOGUE.items() for r in range(len(f["modeles"]))]
@@ -135,15 +146,24 @@ def principal(noms):
             return
         for f in SORTIE.glob("modeles_*.glb"):
             f.unlink()
-        g, k, centres = Glb(), 1, {}
+        g, k, centres, images = Glb(), 1, {}, []
         for m in p.imap(lire, taches):
-            mini, maxi = m["pos"].min(0), m["pos"].max(0)
+            pos = m["pos"] * DEMI_TOUR
+            mini, maxi = pos.min(0), pos.max(0)
             centres[m["nom"]] = [((mini + maxi) / 2).round(4).tolist(), (maxi - mini).round(4).tolist()]
             if len(g.d) > MAXI - 2_000_000:
                 g.ecrire(SORTIE / f"modeles_{k}.glb")
                 g, k = Glb(), k + 1
             g.modele(m)
+            if m["lueur"]:
+                images.append(m["lueur"])
         g.ecrire(SORTIE / f"modeles_{k}.glb")
+    images += sorted((map_ / "textures/skybox").glob("*.png")) + sorted((RACINE / "assets/menus/atlas").glob("*.png"))
+    g = Glb()
+    for i, f in enumerate(images):
+        nom = "Ciel_" + f.stem if "skybox" in f.parts else "Menus_" + f.stem if "atlas" in f.parts else f.stem
+        g.plan("Image__" + nom, f, i)
+    g.ecrire(SORTIE / "images.glb")
     lignes = [f"\t{n} = {{ {json.dumps(c)[1:-1]}, {json.dumps(t)[1:-1]} }}," for n, (c, t) in centres.items()]
     (RACINE / "jeu/src/modeles/Centres.luau").write_text(
         "-- Généré par jeu/outils/paquet.py. Pour chaque maillage : son centre par rapport au pied du modèle (x, y, z), puis sa taille.\n"
@@ -151,4 +171,4 @@ def principal(noms):
 
 
 if __name__ == "__main__":
-    principal(sys.argv[1:])
+    principal(Path(sys.argv[1]), sys.argv[2:])

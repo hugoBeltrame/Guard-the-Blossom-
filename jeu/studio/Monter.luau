@@ -4,10 +4,10 @@ Met le jeu en place dans Studio, une fois les fichiers de construit/envoi/ envoy
 À lancer hors partie, dans la barre de commande ou par l'assistant :
 
 	local Monter = require(...)
-	Monter.code(id)                         -- code.rbxm
+	Monter.code(id)                         -- code.rbxm (ou code_sans_map.rbxm, qui garde MapData et MapBuilder en place)
 	Monter.maillages({ id, id, ... })       -- tous les fichiers map_*.glb et modeles_*.glb
 	Monter.matieres()
-	Monter.images({ Ciel_vivant_Up = id, ..., Menus_atlas_1 = id, Menus_atlas_2 = id })
+	Monter.images(id)                       -- images.glb : lueurs, ciel et menus
 	print(Monter.bilan())
 
 On peut relancer chaque étape : elle remplace ce qui était déjà là.
@@ -60,6 +60,26 @@ function Monter.code(id: number)
 	end
 end
 
+-- L'import range les os de tous les modèles dans une pièce commune : chaque maillage reprend les siens
+local function prendreOs(m: MeshPart, charge: Instance)
+	local vieux = {}
+	for _, o in m:GetChildren() do
+		if o:IsA("Bone") or o:IsA("Motor6D") or o:IsA("Weld") or o:IsA("WeldConstraint") then
+			table.insert(vieux, o)
+		end
+	end
+	for _, b in charge:GetDescendants() do
+		if b:IsA("Bone") and not (b.Parent :: Instance):IsA("Bone") and string.sub(b.Name, 1, #m.Name + 1) == m.Name .. "." then
+			local copie = b:Clone()
+			copie.CFrame = m.CFrame:ToObjectSpace(b.WorldCFrame)
+			copie.Parent = m
+		end
+	end
+	for _, o in vieux do
+		o:Destroy()
+	end
+end
+
 function Monter.maillages(ids: { number }): { string }
 	local Centres = (require :: any)((RS :: any).Modeles.Centres)
 	local inconnus = {}
@@ -73,9 +93,15 @@ function Monter.maillages(ids: { number }): { string }
 					d.Name, d.Parent = "Matieres", RS
 					remplacer(m, d)
 				elseif string.match(m.Name, "__.+__") then
+					-- seuls les troncs, murs et rochers arrêtent le joueur ; le sol a ses propres boîtes
+					if string.match(m.Name, "^Sol_") or string.match(m.Name, "^Eau_") or not string.match(m.Name, "__bois$") then
+						m.CollisionFidelity = Enum.CollisionFidelity.Box
+					end
 					remplacer(m, (RS :: any).MapMaillages)
 				elseif Centres[m.Name] then
 					local c = Centres[m.Name]
+					prendreOs(m, charge)
+					m.CollisionFidelity = Enum.CollisionFidelity.Box
 					m.Size = Vector3.new(c[4], c[5], c[6])
 					remplacer(m, (RS :: any).Maillages)
 				else
@@ -116,14 +142,35 @@ function Monter.matieres(): number
 	return n
 end
 
-function Monter.images(ids: { [string]: number })
+function Monter.images(id: number): number
+	local charge = AssetService:LoadAssetAsync(id)
+	local ids: { [string]: string } = {}
+	for _, m in charge:GetDescendants() do
+		local nom = if m:IsA("MeshPart") then string.match(m.Name, "^Image__(.+)$") else nil
+		if nom then
+			local sa = m:FindFirstChildOfClass("SurfaceAppearance")
+			ids[nom] = if sa then sa.ColorMap else (m :: MeshPart).TextureID
+		end
+	end
+	charge:Destroy()
+	-- ce qui brille la nuit
+	local n = 0
+	for _, m in (RS :: any).Maillages:GetChildren() do
+		local lueur = ids[m.Name .. "_Lueur"]
+		local sa = m:FindFirstChildOfClass("SurfaceAppearance")
+		if lueur and sa then
+			sa.EmissiveMaskContent = Content.fromUri(lueur)
+			sa.EmissiveStrength = 2
+			n += 1
+		end
+	end
 	for _, nom in { "Vivant", "Mort" } do
 		local ciel = Instance.new("Sky")
 		ciel.Name = nom
 		for _, face in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
 			local id = ids["Ciel_" .. string.lower(nom) .. "_" .. face]
 			assert(id, "Image du ciel manquante : " .. nom .. " " .. face);
-			(ciel :: any)["Skybox" .. face] = "rbxassetid://" .. id
+			(ciel :: any)["Skybox" .. face] = id
 		end
 		ciel.CelestialBodiesShown = nom == "Vivant"
 		remplacer(ciel, (RS :: any).Cieux)
@@ -131,13 +178,14 @@ function Monter.images(ids: { [string]: number })
 	local a, b = ids.Menus_atlas_1, ids.Menus_atlas_2
 	if a and b then
 		local config = (game:GetService("StarterPlayer") :: any).StarterPlayerScripts.MenusBlossom.Config :: ModuleScript
-		config.Source = string.gsub(config.Source, "atlas = {[^}]*}", string.format('atlas = { "rbxassetid://%d", "rbxassetid://%d" }', a, b))
+		config.Source = string.gsub(config.Source, "atlas = {[^}]*}", string.format('atlas = { "%s", "%s" }', a, b))
 	end
 	for _, s in Lighting:GetChildren() do
 		if s:IsA("Sky") then
 			s:Destroy()
 		end
 	end
+	return n
 end
 
 function Monter.bilan(): string

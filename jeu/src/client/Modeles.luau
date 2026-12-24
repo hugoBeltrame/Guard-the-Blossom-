@@ -135,6 +135,7 @@ export type Vue = typeof(setmetatable({} :: {
 	decale: { CFrame },
 	peau: MeshPart?,
 	bones: { [number]: Bone },
+	tours: { [number]: CFrame }, -- orientation de chaque os dans le maillage
 	peauDecale: CFrame,
 	racine: CFrame,
 	locaux: { CFrame }, -- pose affichée, os par os
@@ -155,7 +156,7 @@ function Modeles.creer(id: string, parent: Instance): Vue
 	local dossier = Instance.new("Model")
 	dossier.Name = id
 	local self: Vue = setmetatable({
-		id = id, source = s, dossier = dossier, pieces = {}, os = {}, decale = {}, peau = nil, bones = {}, peauDecale = CFrame.identity,
+		id = id, source = s, dossier = dossier, pieces = {}, os = {}, decale = {}, peau = nil, bones = {}, tours = {}, peauDecale = CFrame.identity,
 		racine = CFrame.identity, locaux = table.create(#s.os, CFrame.identity), monde = table.create(#s.os, CFrame.identity),
 		force = {}, anim = nil, nom = "", t = 0, vitesse = 1, fondu = 1, suite = nil, fini = false,
 	}, Vue) :: any
@@ -170,6 +171,12 @@ function Modeles.creer(id: string, parent: Instance): Vue
 				local i = s.noms[string.match(b.Name, "[%w_]+$") or ""]
 				if i then
 					self.bones[i] = b
+					-- l'import tourne les os : il faut appliquer nos rotations dans leur repère à eux
+					local q, haut = b.CFrame, b.Parent
+					while haut and haut:IsA("Bone") do
+						q, haut = haut.CFrame * q, haut.Parent
+					end
+					self.tours[i] = q.Rotation
 				end
 			end
 		end
@@ -273,7 +280,8 @@ function Vue.avancer(self: Vue, dt: number)
 		end
 		monde[i] = (if parent[i] > 0 then monde[parent[i]] else self.racine) * repos[i] * l
 		if peau and self.bones[i] then
-			self.bones[i].Transform = l
+			local q = self.tours[i]
+			self.bones[i].Transform = q:Inverse() * l * q
 		end
 	end
 	if peau then

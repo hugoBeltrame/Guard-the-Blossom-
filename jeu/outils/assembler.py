@@ -15,6 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
+
 JEU = Path(__file__).resolve().parents[1]
 ENVOI = JEU / "construit" / "envoi"
 MAXI = 14_000_000
@@ -45,6 +47,8 @@ class Morceau:
         elif cle == "meshes":
             for p in x["primitives"]:
                 p["attributes"] = {k: self.copier("accessors", v) for k, v in p["attributes"].items()}
+                for k in ("POSITION", "NORMAL"):
+                    self.demi_tour(p["attributes"][k])
                 p["indices"] = self.copier("accessors", p["indices"])
                 if "material" in p:
                     p["material"] = self.copier("materials", p["material"])
@@ -69,6 +73,18 @@ class Morceau:
         self.s.setdefault(cle, []).append(x)
         self.vus[cle, i] = len(self.s[cle]) - 1
         return self.vus[cle, i]
+
+    def demi_tour(self, i):
+        """Roblox tourne de 180° tout GLB importé : on tourne d'avance pour que la map arrive dans le bon sens."""
+        if ("tour", i) in self.vus:
+            return
+        self.vus["tour", i] = True
+        a = self.s["accessors"][i]
+        o = self.s["bufferViews"][a["bufferView"]]["byteOffset"] + a.get("byteOffset", 0)
+        v = np.frombuffer(self.b, "<f4", a["count"] * 3, o).reshape(-1, 3) * np.array([-1, 1, -1], "<f4")
+        self.b[o:o + v.nbytes] = v.astype("<f4").tobytes()
+        if "min" in a:
+            a["min"], a["max"] = v.min(0).tolist(), v.max(0).tolist()
 
     def ecrire(self, chemin):
         self.b += b"\0" * (-len(self.b) % 4)
@@ -109,10 +125,6 @@ def principal(source):
     s = remplacer(s, "local index: { [string]: MeshPart }", "local index: { [string]: BasePart }")
     s = remplacer(s, 'if d:IsA("MeshPart") then\n\t\t\tindex', 'if d:IsA("BasePart") then\n\t\t\tindex')
     (JEU / "map/MapBuilder.luau").write_text(s)
-    for f in [*(source / "textures/skybox").glob("*.png")]:
-        shutil.copy(f, ENVOI / f"Ciel_{f.name}")
-    for i in (1, 2):
-        shutil.copy(JEU.parent / f"assets/menus/atlas/atlas_{i}.png", ENVOI / f"Menus_atlas_{i}.png")
 
     projet = json.loads((JEU / "default.project.json").read_text())
     subprocess.run(["rojo", "build", "default.project.json", "-o", "construit/blossom.rbxlx"], cwd=JEU, check=True)
@@ -123,9 +135,12 @@ def principal(source):
         **dossier, "ReplicatedStorage": {**dossier, **t["ReplicatedStorage"]}, "ServerScriptService": {**dossier, **t["ServerScriptService"]},
         "StarterPlayerScripts": {**dossier, **t["StarterPlayer"]["StarterPlayerScripts"]}}}
     provisoire = JEU / "code.project.json"
-    provisoire.write_text(json.dumps(code))
     try:
-        subprocess.run(["rojo", "build", "code.project.json", "-o", "construit/envoi/code.rbxm"], cwd=JEU, check=True)
+        for nom in ("code", "code_sans_map"):   # le deuxième peut aller sur GitHub
+            provisoire.write_text(json.dumps(code))
+            subprocess.run(["rojo", "build", "code.project.json", "-o", f"construit/envoi/{nom}.rbxm"], cwd=JEU, check=True)
+            for m in ("MapData", "MapBuilder"):
+                code["tree"]["ReplicatedStorage"].pop(m, None)
     finally:
         provisoire.unlink()
     for f in sorted(ENVOI.iterdir()):
