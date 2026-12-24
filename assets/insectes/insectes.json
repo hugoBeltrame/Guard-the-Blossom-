@@ -1,0 +1,330 @@
+{
+  "Fourmi": {
+    "variante": "FourmiBraise",
+    "vole": false,
+    "os": 22,
+    "modeles": {
+      "Fourmi": {
+        "triangles": 3034,
+        "taille_studs": [
+          5.2,
+          7.6,
+          4.2
+        ],
+        "bas_du_corps_studs": 0.0
+      },
+      "FourmiBraise": {
+        "triangles": 3464,
+        "taille_studs": [
+          5.2,
+          8.0,
+          4.2
+        ],
+        "bas_du_corps_studs": 0.0
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 2.0,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 0.533,
+        "boucle": true,
+        "vitesse_studs_s": 5.62
+      },
+      "Attaque": {
+        "duree_s": 0.9,
+        "boucle": false,
+        "impacts_s": [
+          0.441
+        ]
+      },
+      "Touche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 1.333,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 1.4,
+        "boucle": false
+      }
+    }
+  },
+  "Scarabee": {
+    "variante": "ScarabeeCristal",
+    "vole": false,
+    "os": 22,
+    "modeles": {
+      "Scarabee": {
+        "triangles": 6310,
+        "taille_studs": [
+          10.8,
+          14.1,
+          6.6
+        ],
+        "bas_du_corps_studs": 0.0
+      },
+      "ScarabeeCristal": {
+        "triangles": 7274,
+        "taille_studs": [
+          10.8,
+          14.1,
+          7.8
+        ],
+        "bas_du_corps_studs": 0.0
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 2.4,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 1.067,
+        "boucle": true,
+        "vitesse_studs_s": 3.96
+      },
+      "Attaque": {
+        "duree_s": 1.4,
+        "boucle": false,
+        "impacts_s": [
+          0.812
+        ]
+      },
+      "Touche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 1.8,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 1.9,
+        "boucle": false
+      }
+    }
+  },
+  "Frelon": {
+    "variante": "FrelonRoyal",
+    "vole": true,
+    "os": 20,
+    "modeles": {
+      "Frelon": {
+        "triangles": 2952,
+        "taille_studs": [
+          9.2,
+          7.6,
+          4.6
+        ],
+        "bas_du_corps_studs": 0.6
+      },
+      "FrelonRoyal": {
+        "triangles": 3598,
+        "taille_studs": [
+          10.4,
+          7.6,
+          5.2
+        ],
+        "bas_du_corps_studs": 0.4
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 2.0,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 0.667,
+        "boucle": true
+      },
+      "Attaque": {
+        "duree_s": 1.067,
+        "boucle": false,
+        "impacts_s": [
+          0.555
+        ]
+      },
+      "Touche": {
+        "duree_s": 0.467,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 1.6,
+        "boucle": false
+      }
+    }
+  },
+  "Mante": {
+    "variante": "ManteOrchidee",
+    "vole": false,
+    "os": 25,
+    "modeles": {
+      "Mante": {
+        "triangles": 4340,
+        "taille_studs": [
+          7.7,
+          12.0,
+          10.1
+        ],
+        "bas_du_corps_studs": 0.0
+      },
+      "ManteOrchidee": {
+        "triangles": 5024,
+        "taille_studs": [
+          7.7,
+          12.0,
+          10.1
+        ],
+        "bas_du_corps_studs": 0.0
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 2.667,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 0.733,
+        "boucle": true,
+        "vitesse_studs_s": 6.55
+      },
+      "Attaque": {
+        "duree_s": 1.2,
+        "boucle": false,
+        "impacts_s": [
+          0.408,
+          0.72
+        ]
+      },
+      "Touche": {
+        "duree_s": 0.467,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 1.667,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 1.9,
+        "boucle": false
+      }
+    }
+  },
+  "Luciole": {
+    "variante": "LucioleToxique",
+    "vole": true,
+    "os": 20,
+    "modeles": {
+      "Luciole": {
+        "triangles": 2548,
+        "taille_studs": [
+          7.6,
+          6.2,
+          3.8
+        ],
+        "bas_du_corps_studs": 1.2
+      },
+      "LucioleToxique": {
+        "triangles": 3344,
+        "taille_studs": [
+          7.6,
+          6.4,
+          4.6
+        ],
+        "bas_du_corps_studs": 0.6
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 2.0,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 0.667,
+        "boucle": true
+      },
+      "Attaque": {
+        "duree_s": 1.9,
+        "boucle": false,
+        "impacts_s": [
+          1.672
+        ]
+      },
+      "Touche": {
+        "duree_s": 0.467,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 1.6,
+        "boucle": false
+      }
+    }
+  },
+  "Phalene": {
+    "variante": "PhaleneSang",
+    "vole": true,
+    "os": 21,
+    "modeles": {
+      "Phalene": {
+        "triangles": 5892,
+        "taille_studs": [
+          36.1,
+          22.7,
+          14.3
+        ],
+        "bas_du_corps_studs": 6.3
+      },
+      "PhaleneSang": {
+        "triangles": 6206,
+        "taille_studs": [
+          36.1,
+          22.7,
+          14.3
+        ],
+        "bas_du_corps_studs": 6.3
+      }
+    },
+    "animations": {
+      "Repos": {
+        "duree_s": 1.6,
+        "boucle": true
+      },
+      "Marche": {
+        "duree_s": 1.0,
+        "boucle": true
+      },
+      "Attaque": {
+        "duree_s": 2.0,
+        "boucle": false,
+        "impacts_s": [
+          1.2
+        ]
+      },
+      "Touche": {
+        "duree_s": 0.533,
+        "boucle": false
+      },
+      "Mort": {
+        "duree_s": 3.2,
+        "boucle": false
+      },
+      "Apparition": {
+        "duree_s": 3.0,
+        "boucle": false
+      }
+    }
+  }
+}
