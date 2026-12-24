@@ -49,7 +49,7 @@ return function(parent: Frame, menus: any)
 	local fenMort = UI.cadre(med, 4, 4, 32, 0, nil, 6)
 	fenMort.ClipsDescendants = true
 	UI.image(fenMort, "mini_sakura_mort", 0, 0)
-	UI.texte(vie, "SAKURA", 44, 5, C.rosePale, 8)
+	UI.texte(vie, "SAKURA", 50, 5, C.rosePale, 8)
 	local pct = UI.texte(vie, "100%", 154, 5, C.or_, 8, "droite")
 	local barre = UI.encart(vie, 42, 16, 114, 14, 2)
 	local segs: { any } = {}

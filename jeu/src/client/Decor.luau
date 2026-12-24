@@ -11,7 +11,7 @@ local JOUR = {
 	brume = Color3.fromHex("#ffb4e6"), densite = 0.24, teinte = Color3.fromHex("#fff0ff"), saturation = 0.18,
 }
 local NUIT = {
-	heure = 23.6, ambiant = Color3.fromRGB(86, 74, 140), dehors = Color3.fromRGB(92, 84, 156), lumiere = 1.7,
+	heure = 23.6, ambiant = Color3.fromRGB(128, 112, 190), dehors = Color3.fromRGB(138, 126, 210), lumiere = 2.6,
 	brume = Color3.fromHex("#3b2a86"), densite = 0.32, teinte = Color3.fromHex("#cfc4ff"), saturation = 0.05,
 }
 
@@ -111,13 +111,14 @@ function Decor.avancer(dt: number)
 	-- de 15 h à minuit le soir, puis de minuit à 15 h le matin
 	Lighting.ClockTime = (JOUR.heure + (NUIT.heure - JOUR.heure) * k) % 24
 	local gris = c * 0.75
-	local mort = Color3.fromRGB(82, 74, 74)
+	-- la nuit reste assez claire pour voir les insectes, même quand tout est en cendre
+	local mort = Color3.fromRGB(82, 74, 74):Lerp(Color3.fromRGB(122, 112, 140), k)
 	Lighting.Ambient = JOUR.ambiant:Lerp(NUIT.ambiant, k):Lerp(mort, gris)
 	Lighting.OutdoorAmbient = JOUR.dehors:Lerp(NUIT.dehors, k):Lerp(mort, gris)
-	Lighting.Brightness = (JOUR.lumiere + (NUIT.lumiere - JOUR.lumiere) * k) * (1 - 0.45 * c)
+	Lighting.Brightness = (JOUR.lumiere + (NUIT.lumiere - JOUR.lumiere) * k) * (1 - (0.45 - 0.2 * k) * c)
 	atmos.Color = JOUR.brume:Lerp(NUIT.brume, k):Lerp(Color3.fromRGB(110, 100, 100), gris)
 	atmos.Decay = atmos.Color
-	atmos.Density = JOUR.densite + (NUIT.densite - JOUR.densite) * k + 0.12 * c
+	atmos.Density = JOUR.densite + (NUIT.densite - JOUR.densite) * k + 0.12 * c * (1 - k)
 	couleur.TintColor = JOUR.teinte:Lerp(NUIT.teinte, k)
 	couleur.Saturation = JOUR.saturation + (NUIT.saturation - JOUR.saturation) * k - 0.55 * c
 	couleur.Contrast = 0.06 + 0.08 * c
