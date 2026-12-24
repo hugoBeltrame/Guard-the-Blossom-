@@ -9,7 +9,7 @@ local Decor = {}
 
 local JOUR = {
 	heure = 15.2, ambiant = Color3.fromRGB(136, 116, 148), dehors = Color3.fromRGB(150, 128, 162), lumiere = 2.2,
-	brume = Color3.fromHex("#f3c4dc"), densite = 0.28, teinte = Color3.fromHex("#fff4f2"), saturation = -0.16,
+	brume = Color3.fromHex("#e6d6e2"), densite = 0.24, teinte = Color3.fromHex("#fff4f2"), saturation = -0.2,
 }
 local NUIT = {
 	heure = 23.6, ambiant = Color3.fromRGB(128, 112, 190), dehors = Color3.fromRGB(138, 126, 210), lumiere = 2.6,

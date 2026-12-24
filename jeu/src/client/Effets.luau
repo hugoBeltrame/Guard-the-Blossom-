@@ -77,7 +77,7 @@ local ACTIONS = {
 	end,
 	Onde = function(pos: Vector3, rayon: number, couleur: string?)
 		local soin = couleur ~= nil and Color3.fromHex(couleur).R > 0.9 and Color3.fromHex(couleur).B > 0.7
-		Sons.jouer(if couleur == nil then "onde" elseif soin then "soin" else "eventail", pos, 1, 180)
+		Sons.jouer(if couleur == nil then "onde" elseif soin then "soin" else "souffle", pos, 1, if couleur == nil then 180 else 90)
 		local p = bloc(Vector3.new(0.4, 2, 2), pos, Color3.fromHex(couleur or "#ff7a2a"), true)
 		p.Shape = Enum.PartType.Cylinder
 		p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)

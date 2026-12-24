@@ -125,6 +125,8 @@ end
 ------------------------------------------------------------ bruitages
 local dernier: { [string]: number } = {}
 local nombre = 0
+-- les tourelles répètent ces bruits toute la nuit : on les espace pour ne pas lasser (en secondes)
+local ESPACE = { souffle = 3, soin = 4, tourelle_tir = 0.25, insecte_touche = 0.12, onde = 0.5 } :: { [string]: number }
 local MAX = 28 -- au-delà, on n'entendrait plus qu'un brouhaha
 
 local function placer(s: Sound, portee: number)
@@ -135,7 +137,7 @@ end
 function Sons.jouer(nom: string, ou: (Vector3 | BasePart)?, force: number?, portee: number?)
 	local a = Audios.bruitages[nom]
 	local t = os.clock()
-	if not existe(a) or nombre >= MAX or t - (dernier[nom] or 0) < 0.06 then
+	if not existe(a) or nombre >= MAX or t - (dernier[nom] or 0) < (ESPACE[nom] or 0.06) then
 		return
 	end
 	local loin = portee or 140
