@@ -3,7 +3,7 @@
 return {
 	-- true : les menus tournent tout seuls avec de fausses données, pour les essayer dans Studio.
 	-- false : ils attendent les vraies données du jeu, envoyées avec le module Api.
-	demo = true,
+	demo = false,
 
 	-- Vide : les dessins sont fabriqués par le jeu (EditableImage), il n'y a rien à envoyer.
 	-- Sinon : les identifiants de atlas_1.png et atlas_2.png une fois envoyés sur Roblox,

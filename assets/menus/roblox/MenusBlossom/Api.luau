@@ -48,5 +48,11 @@ Api.lobby = function() end
 Api.fin = function(_gagne: boolean) end
 Api.annoncer = function(_genre: string, _n: number?) end
 Api.gain = function(_id: string, _n: number) end
+Api.base = function(): string? return nil end -- écran du dessous : "titre", "jeu", "fin", ou nil dans le lobby
+Api.calque = function(): string? return nil end -- panneau ouvert par-dessus, ou nil
+Api.pret = false -- vrai quand les fonctions ci-dessus marchent
+
+-- À remplacer par le jeu : dit si un panneau peut s'ouvrir maintenant
+Api.peutOuvrir = function(_nom: string): boolean return true end
 
 return Api

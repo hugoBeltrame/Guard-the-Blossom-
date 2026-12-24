@@ -135,7 +135,7 @@ function menus.fermer(sec: boolean?)
 end
 
 function menus.ouvrir(nom: string, arg: any)
-	if calque and calque.nom == nom then
+	if calque and calque.nom == nom or not Api.peutOuvrir(nom) then
 		return
 	end
 	menus.fermer()
@@ -194,11 +194,17 @@ Api.fin = function(gagne: boolean)
 	UI.son(if gagne then "victoire" else "defaite")
 	passer("fin", gagne, not gagne)
 end
-Api.annoncer = function(genre: string, n: number?)
+Api.annoncer = function(genre: string, n: any)
 	Annonce(dessus, menus.vl, menus.vh, genre, n)
 end
 Api.gain = function(id: string, n: number)
 	menus.gain(id, n)
+end
+Api.base = function()
+	return base.nom
+end
+Api.calque = function()
+	return calque and calque.nom
 end
 
 UserInputService.InputBegan:Connect(function(input, pris)
@@ -230,6 +236,7 @@ while gui.AbsoluteSize.X < 2 do
 end
 mesurer()
 montrerBase("titre")
+Api.pret = true
 
 -- l'écran change de taille (fenêtre, rotation du téléphone) : on redessine au calme
 local tour = 0

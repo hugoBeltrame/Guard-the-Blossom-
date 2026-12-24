@@ -1,0 +1,87 @@
+--!strict
+-- Les gestes d'attaque des personnages R15, lus dans les KeyframeSequence de assets/arsenal/gestes.
+-- Ils sont joués en bougeant les articulations nous-mêmes : aucune animation à publier sur Roblox.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Gestes = {}
+
+type Pose = { [string]: CFrame }
+type Geste = { temps: { number }, poses: { Pose }, duree: number }
+local gestes: { [string]: Geste } = {}
+local actifs: { [Model]: { geste: Geste, t: number } } = {}
+
+local function lire(nom: string): Geste?
+	if gestes[nom] then
+		return gestes[nom]
+	end
+	local seq = RS.Gestes:FindFirstChild("Geste_" .. nom)
+	if not seq then
+		return nil
+	end
+	local cles = {}
+	for _, k in seq:GetDescendants() do
+		if k:IsA("Keyframe") then
+			table.insert(cles, k)
+		end
+	end
+	table.sort(cles, function(a, b)
+		return a.Time < b.Time
+	end)
+	local g: Geste = { temps = {}, poses = {}, duree = 0 }
+	for i, k in cles do
+		local pose = {}
+		for _, p in k:GetDescendants() do
+			if p:IsA("Pose") and p.Weight > 0 then
+				pose[p.Name] = p.CFrame
+			end
+		end
+		g.temps[i], g.poses[i] = k.Time, pose
+		g.duree = k.Time
+	end
+	gestes[nom] = g
+	return g
+end
+
+function Gestes.jouer(corps: Model, nom: string)
+	local g = lire(nom)
+	if g and #g.temps > 1 then
+		actifs[corps] = { geste = g, t = 0 }
+	end
+end
+
+-- L'articulation qui porte une pièce du corps : Motor6D, ou AnimationConstraint sur les nouveaux avatars
+local function articulation(corps: Model, piece: string): any
+	local p = corps:FindFirstChild(piece)
+	if not p then
+		return nil
+	end
+	return p:FindFirstChildOfClass("Motor6D") or p:FindFirstChildOfClass("AnimationConstraint")
+end
+
+-- Après l'animation de marche, avant la physique : on remplace le haut du corps
+RunService.Stepped:Connect(function(_, dt)
+	for corps, a in actifs do
+		a.t += dt
+		local g = a.geste
+		if a.t >= g.duree or not corps.Parent then
+			actifs[corps] = nil
+			continue
+		end
+		local k = 1
+		while k < #g.temps - 1 and g.temps[k + 1] <= a.t do
+			k += 1
+		end
+		local f = math.clamp((a.t - g.temps[k]) / (g.temps[k + 1] - g.temps[k]), 0, 1)
+		local poids = math.min(1, a.t / 0.06, (g.duree - a.t) / 0.12)
+		for nom, cf in g.poses[k] do
+			local art = articulation(corps, nom)
+			if art then
+				local fin = g.poses[k + 1][nom] or cf
+				art.Transform = art.Transform:Lerp(cf:Lerp(fin, f), poids)
+			end
+		end
+	end
+end)
+
+return Gestes

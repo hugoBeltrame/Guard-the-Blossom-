@@ -1,0 +1,216 @@
+--!strict
+-- Relie les menus, les commandes et le serveur, et fait avancer tous les dessins à chaque image.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local moi = Players.LocalPlayer
+local Catalogue = require(RS:WaitForChild("Jeu"):WaitForChild("Catalogue"))
+local E = require(RS.Jeu.Equilibrage)
+local Reseau = require(RS.Jeu.Reseau)
+local Menus = script.Parent:WaitForChild("MenusBlossom")
+local Api: any = require(Menus:WaitForChild("Api"))
+local Armes = require(script.Armes)
+local Constructions = require(script.Constructions)
+local Decor = require(script.Decor)
+local Insectes = require(script.Insectes)
+local Message = require(script.Message)
+local Modeles = require(script.Modeles)
+require(script.Effets)
+
+local enJeu = false
+local construit = false
+
+------------------------------------------------------------ serveur -> menus
+Reseau.quand("Etat", function(cle: string, valeur: any)
+	Api.changer(cle, valeur)
+end)
+Reseau.quand("Gain", function(id: string, n: number)
+	Api.gain(id, n)
+end)
+Reseau.quand("Annonce", function(genre: string, n: any)
+	Api.annoncer(genre, n)
+end)
+Reseau.quand("Message", Message)
+Reseau.quand("Ouvrir", function(nom: string)
+	if Api.base() == nil then
+		Api.ouvrir(nom)
+	end
+end)
+Reseau.quand("Fermer", function()
+	if not enJeu then
+		Api.fermer()
+	end
+end)
+Reseau.quand("Partie", function()
+	enJeu = true
+	Api.partie()
+end)
+Reseau.quand("Fin", function(gagne: boolean)
+	enJeu = false
+	Constructions.mode(false)
+	Api.fin(gagne)
+end)
+Reseau.quand("Lobby", function(prive: boolean)
+	enJeu = false
+	Constructions.mode(false)
+	if prive then
+		Message("On attend le reste du groupe")
+	end
+end)
+
+------------------------------------------------------------ menus -> serveur
+local a = Api.actions
+for _, nom in { "CreerGroupe", "QuitterGroupe", "ChoisirCase", "Fabriquer", "Jeter", "Rejouer", "RetourLobby" } do
+	a[nom]:quand(function(...)
+		Reseau.demander(nom, ...)
+	end)
+end
+a.Poser:quand(function()
+	local raison = Constructions.poser()
+	if raison then
+		Message(raison)
+	end
+end)
+a.Tourner:quand(Constructions.pivoter)
+
+-- La table et le trou ne marchent que de près
+local LIEUX = {
+	atelier = { tag = "TableAssemblage", texte = "Va à la table d'assemblage" },
+	trou = { tag = "TrouRessources", texte = "Va au trou près de l'arbre" },
+} :: { [string]: any }
+Api.peutOuvrir = function(nom: string): boolean
+	local l = LIEUX[nom]
+	if not l or not enJeu then
+		return true
+	end
+	local m = game:GetService("CollectionService"):GetTagged(l.tag)[1]
+	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if m and r then
+		local d = (m:GetBoundingBox().Position - r.Position) * Vector3.new(1, 0, 1)
+		if d.Magnitude > 22 then
+			Message(l.texte)
+			return false
+		end
+	end
+	return true
+end
+
+------------------------------------------------------------ frapper
+local pret = 0
+local maintenu = false
+local function viser(): Vector3?
+	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local cam = workspace.CurrentCamera
+	if not r then
+		return nil
+	end
+	-- vers le point visé par la souris, ou le centre de l'écran au doigt et à la manette
+	local rayon: Ray
+	if UserInputService.MouseEnabled and UserInputService.MouseBehavior == Enum.MouseBehavior.Default then
+		local p = UserInputService:GetMouseLocation()
+		rayon = cam:ViewportPointToRay(p.X, p.Y)
+	else
+		rayon = cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y * 0.45)
+	end
+	local origine = r.Position + Vector3.new(0, 1.2, 0)
+	-- un insecte proche de la ligne de visée est pris pour cible
+	local but, mieux = nil, 6
+	for _, p in workspace.Insectes:GetChildren() do
+		if p:IsA("BasePart") then
+			local f = Catalogue[p:GetAttribute("Modele") :: string]
+			local c = p.Position + Vector3.new(0, f.taille.Y / 2, 0)
+			local e = c - rayon.Origin
+			local d = (e - rayon.Direction * e:Dot(rayon.Direction)).Magnitude - math.min(f.taille.X, f.taille.Z) / 2
+			if e:Dot(rayon.Direction) > 0 and d < mieux and (c - origine).Magnitude < 140 then
+				but, mieux = c, d
+			end
+		end
+	end
+	if not but then
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { moi.Character :: Instance }
+		local t = workspace:Raycast(rayon.Origin, rayon.Direction * 300, params)
+		but = if t then t.Position else rayon.Origin + rayon.Direction * 150
+	end
+	local dir = (but :: Vector3) - origine
+	return if dir.Magnitude > 0.5 then dir.Unit else nil
+end
+
+local function frapper()
+	local id = moi:GetAttribute("Arme") :: string?
+	local corps = moi.Character
+	local h = corps and corps:FindFirstChildOfClass("Humanoid")
+	if not enJeu or not corps or not h or h.Health <= 0 or not id or id == "" or not E.armes[id] or os.clock() < pret or Api.calque() ~= nil then
+		return
+	end
+	local dir = viser()
+	if not dir then
+		return
+	end
+	pret = os.clock() + Catalogue[id].anims.Action.duree
+	Armes.frapper(corps, id)
+	Reseau.demander("Frapper", dir)
+	-- le corps se tourne vers la cible
+	local r = corps:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local plat = dir * Vector3.new(1, 0, 1)
+	if r and plat.Magnitude > 0.1 then
+		r.CFrame = CFrame.lookAlong(r.Position, plat)
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, pris)
+	if pris then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
+		if construit then
+			a.Poser:emettre()
+		else
+			maintenu = true
+			frapper()
+		end
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
+		maintenu = false
+	end
+end)
+UserInputService.TouchTapInWorld:Connect(function(_, pris)
+	if not pris and not construit then
+		frapper()
+	end
+end)
+
+------------------------------------------------------------ à chaque image
+local horloge = 0
+RunService.PreRender:Connect(function(dt)
+	dt = math.min(dt, 0.1)
+	horloge += dt
+	local cam = workspace.CurrentCamera
+	if maintenu then
+		frapper()
+	end
+	construit = enJeu and Api.calque() == "construction"
+	Constructions.mode(construit, if construit then Api.etat.piece else nil)
+	if construit then
+		Constructions.viser(dt, cam.ViewportSize.X / 2, cam.ViewportSize.Y * 0.42)
+	end
+	Insectes.avancer(dt, cam.CFrame)
+	Constructions.avancer(dt, cam.CFrame)
+	Armes.avancer(dt)
+	Modeles.dessiner()
+	Decor.avancer(dt)
+	Decor.butin(horloge)
+end)
+
+while not Api.pret do
+	task.wait()
+end
+Insectes.commencer()
+Constructions.commencer()
+Armes.commencer()
+task.spawn(Decor.commencer)
+Reseau.demander("Pret")

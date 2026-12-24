@@ -1,0 +1,124 @@
+--!strict
+-- La map côté serveur : la poser, retrouver ses repères, et faire vivre les ressources à récolter.
+local CollectionService = game:GetService("CollectionService")
+local RS = game:GetService("ReplicatedStorage")
+local E = require(RS.Jeu.Equilibrage)
+local Inventaire = require(script.Parent.Inventaire)
+local Reseau = require(RS.Jeu.Reseau)
+
+local Monde = {}
+
+export type Noeud = { modele: Model, tag: string, pos: Vector3, rayon: number, coups: number, max: number }
+Monde.noeuds = {} :: { Noeud }
+Monde.chemins = {} :: { { Vector3 } }
+Monde.table = Vector3.new(-31, 16, 20)
+Monde.trou = Vector3.new(32, 16, 22)
+Monde.HAUTEUR = 16
+
+local function centre(m: Model): (Vector3, Vector3)
+	local cf, taille = m:GetBoundingBox()
+	return cf.Position, taille
+end
+
+function Monde.construire()
+	local Data: any = require(RS:WaitForChild("MapData"))
+	local maillages = RS:WaitForChild("MapMaillages")
+	if #maillages:GetChildren() == 0 and RS:FindFirstChild("MapDataBlocs") then
+		-- les maillages ne sont pas encore dans la place : la map en blocs simples prend le relais
+		local MapBlocs: any = require(script.Parent.MapBlocs)
+		MapBlocs(require(RS.MapDataBlocs))
+	else
+		(require(RS:WaitForChild("MapBuilder")) :: any).Construire(maillages)
+	end
+	for i, chemin in Data.Chemins do
+		local pts = {}
+		for k, p in chemin do
+			pts[k] = Vector3.new(p[1], p[2], p[3])
+		end
+		Monde.chemins[i] = pts
+	end
+	for tag, r in E.recolte do
+		for _, m in CollectionService:GetTagged(tag) do
+			if m:IsA("Model") and m:IsDescendantOf(workspace) and #m:GetChildren() > 0 then
+				local pos, taille = centre(m)
+				local pied = pos - Vector3.new(0, taille.Y / 2, 0)
+				table.insert(Monde.noeuds, {
+					modele = m, tag = tag, pos = pied, coups = r.coups, max = r.coups,
+					rayon = if tag == "Bois" then 2.5 else math.min(taille.X, taille.Z) / 2,
+				})
+			end
+		end
+	end
+	for _, nom in { "TableAssemblage", "TrouRessources" } do
+		local m = CollectionService:GetTagged(nom)[1]
+		if m and m:IsA("Model") and #m:GetChildren() > 0 then
+			local p = centre(m)
+			if nom == "TableAssemblage" then
+				Monde.table = p
+			else
+				Monde.trou = p
+			end
+		end
+	end
+	local depart = Instance.new("SpawnLocation")
+	depart.Name = "Depart"
+	depart.Size = Vector3.new(16, 1, 8)
+	depart.Position = Vector3.new(0, 16.2, 46)
+	depart.Anchored, depart.CanCollide, depart.Transparency = true, false, 1
+	depart.Duration = 0
+	depart.Parent = workspace
+end
+
+local function montrer(n: Noeud, visible: boolean)
+	n.modele:SetAttribute("Epuise", not visible)
+	for _, p in n.modele:GetDescendants() do
+		if p:IsA("BasePart") then
+			if p:GetAttribute("Solide") == nil then
+				p:SetAttribute("Solide", p.CanCollide)
+			end
+			p.CanCollide = visible and p:GetAttribute("Solide") == true
+		end
+	end
+end
+
+-- Le noeud le plus proche à portée, devant le joueur
+function Monde.viser(origine: Vector3, dir: Vector3, portee: number): Noeud?
+	local choix, mieux = nil, math.huge
+	for _, n in Monde.noeuds do
+		if n.coups > 0 then
+			local v = (n.pos - origine) * Vector3.new(1, 0, 1)
+			local d = v.Magnitude - n.rayon
+			if d < portee and d < mieux and math.abs(n.pos.Y - origine.Y) < 9 and (d < 2 or v.Unit:Dot(dir) > 0.45) then
+				choix, mieux = n, d
+			end
+		end
+	end
+	return choix
+end
+
+function Monde.recolter(j: Player, n: Noeud, force: number)
+	local r = E.recolte[n.tag]
+	local coups = math.min(force, n.coups)
+	n.coups -= coups
+	local gain = r.gain * coups
+	Inventaire.ajouter(j, r.id, gain)
+	Inventaire.bilan.recoltes += gain
+	Reseau.a(j, "Gain", r.id, gain)
+	Reseau.effet("Recolte", n.modele, n.tag, n.coups <= 0)
+	if n.coups <= 0 then
+		montrer(n, false)
+	end
+end
+
+-- Chaque matin la nature repousse, sauf dans la partie de la map déjà rongée par la cendre
+function Monde.repousser(vie: number)
+	local front = 440 - 540 * (1 - vie)
+	for _, n in Monde.noeuds do
+		if n.coups < n.max and (n.pos * Vector3.new(1, 0, 1)).Magnitude < front + 40 then
+			n.coups = n.max
+			montrer(n, true)
+		end
+	end
+end
+
+return Monde

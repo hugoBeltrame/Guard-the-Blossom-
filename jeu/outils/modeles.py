@@ -1,0 +1,163 @@
+"""Exporte tous les insectes et tout l'arsenal pour le jeu : squelette, boîtes et animations en Luau.
+
+    pip install bpy numpy
+    python modeles.py                  # tout
+    python modeles.py Fourmi Baliste   # seulement ceux-là
+
+Le jeu peut ainsi montrer et animer chaque modèle sans rien importer. Quand les vrais maillages
+(les FBX de assets/) sont dans Studio, il les prend à la place, avec les mêmes animations.
+Axes : Blender (x, y, z) -> Roblox (x, z, -y).
+"""
+import base64
+import json
+import struct
+import sys
+from multiprocessing import Pool
+from pathlib import Path
+
+import bpy  # noqa: F401  (donne mathutils)
+
+RACINE = Path(__file__).resolve().parents[2]
+SORTIE = RACINE / "jeu" / "src" / "modeles"
+sys.path[:0] = [str(RACINE / "assets" / d / "src") for d in ("insectes", "arsenal")]
+IPS, PAS = 30, 2           # une pose sur deux : le jeu calcule les poses entre deux
+UNITE = 200                # 1 stud = 200, dans des entiers de 16 bits
+
+
+def charger(nom_module, dossier):
+    """Les deux dossiers ont chacun leur catalogue.py."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(nom_module, RACINE / "assets" / dossier / "src" / "catalogue.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+INS = charger("cat_insectes", "insectes")
+ARS = charger("cat_arsenal", "arsenal")
+import blocs  # noqa: E402
+import mouvements as M  # noqa: E402
+
+
+def rbx(v):
+    return v[0], v[2], -v[1]
+
+
+def ent(x, mini=-32767, maxi=32767):
+    x = round(x)
+    assert mini <= x <= maxi, x
+    return x
+
+
+def texte(octets):
+    return base64.b64encode(bytes(octets)).decode()
+
+
+def lua_boites(m, rang, gros):
+    couleurs, data = [], bytearray()
+    liste = blocs.boites(m, gros)
+    if not gros and len(liste) > 260:
+        liste = blocs.boites(m, True)
+    for os, mini, maxi, coul in liste:
+        if coul not in couleurs:
+            couleurs.append(coul)
+        mini, maxi = list(mini), list(maxi)
+        if os in m.minces:
+            ax, ep, centre = m.minces[os]
+            mini[ax], maxi[ax] = centre + (mini[ax] - centre) * ep, centre + (maxi[ax] - centre) * ep
+        tete = m.os[os][1]
+        c = rbx([((a + b) / 2 - t) * m.taille * UNITE for a, b, t in zip(mini, maxi, tete)])
+        s = [(b - a) * m.taille * UNITE for a, b in zip(mini, maxi)]
+        data += struct.pack("<BB3h3H", rang[os], couleurs.index(coul), *map(ent, c), ent(s[0]), ent(s[2]), ent(s[1]))
+    pal = ",".join('{"%s",%s}' % ("".join("%02x" % round(v * 255) for v in m.palette[c]), str(c.startswith("lueur")).lower()) for c in couleurs)
+    return "{couleurs={%s},boites=\"%s\"}" % (pal, texte(data)), len(data) // 14
+
+
+def lua_anim(m, rang, poses, infos):
+    images = [r for _, r in poses]
+    n = len(images) - 1
+    choix = list(range(0, n, PAS)) + [n]
+    pistes, data = [], bytearray()
+    for os in m.os:
+        if os not in images[0]:
+            continue
+        rot = any(abs(abs(r[os][1].w) - 1) > 1e-6 for r in images)
+        loc = any(r[os][0].length > 1e-5 for r in images)
+        if rot or loc:
+            pistes.append((os, rot, loc))
+    for i in choix:
+        for os, rot, loc in pistes:
+            l, q = images[i][os]
+            if rot:
+                x, y, z = rbx((q.x, q.y, q.z))
+                data += struct.pack("<4h", *(ent(v * 32767) for v in (x, y, z, q.w)))
+            if loc:
+                data += struct.pack("<3h", *(ent(max(-32000, min(32000, v * m.taille * UNITE))) for v in rbx(l)))
+    champs = [f"duree={round(n / IPS, 4)}", f"boucle={str(infos.get('boucle', False)).lower()}",
+              "temps={" + ",".join(str(round(i / IPS, 4)) for i in choix) + "}",
+              "pistes={" + ",".join("{%d,%s,%s}" % (rang[o], str(r).lower(), str(l).lower()) for o, r, l in pistes) + "}"]
+    if "impacts_s" in infos:
+        champs.append("impacts={" + ",".join(map(str, infos["impacts_s"])) + "}")
+    if "vitesse_studs_s" in infos:
+        champs.append(f"vitesse={infos['vitesse_studs_s']}")
+    if "bascule_s" in infos:
+        champs.append(f"bascule={infos['bascule_s']}")
+    return "{" + ",".join(champs) + f',data="{texte(data)}"' + "}"
+
+
+def exporter(nom):
+    if nom in INS.ESPECES:
+        famille = "insectes"
+        fabrique, elite = INS.ESPECES[nom]
+        modeles = [(nom, fabrique(False)), (elite, fabrique(True))]
+        m = modeles[0][1]
+        poses = {a: INS.echantillonner(m, nom, a) for a in INS.DUREES[nom]}
+        fiche = json.loads((RACINE / "assets/insectes/insectes.json").read_text())[nom]
+        extra = f"vole={str(fiche['vole']).lower()},boss={str(fiche.get('boss', False)).lower()},"
+    else:
+        f = ARS.CATALOGUE[nom]
+        famille = f["famille"]
+        modeles = [(t, f["fabrique"](i)) for i, t in enumerate(f["modeles"])]
+        m = modeles[0][1]
+        poses = {a: M.echantillonner(m, n, fn) for a, (n, fn) in M.animations_de(nom, f, m).items()}
+        fiche = json.loads((RACINE / "assets/arsenal/arsenal.json").read_text())[nom]
+        extra = f'geste="{f["geste"]}",' if "geste" in f else ""
+    rang = {os: i + 1 for i, os in enumerate(m.os)}
+    os_lua = []
+    for os, (parent, tete) in m.os.items():
+        p = m.os[parent][1] if parent else (0, 0, 0)
+        d = rbx([(a - b) * m.taille for a, b in zip(tete, p)])
+        os_lua.append('{"%s",%d,%s}' % (os, rang[parent] if parent else 0, ",".join(f"{v:.3f}" for v in d)))
+    boites, comptes = [], {}
+    for t, x in modeles:
+        s, comptes[t] = lua_boites(x, rang, famille == "insectes")
+        taille = fiche["modeles"][t]["taille_studs"]
+        boites.append(f"\t\t{t}={{taille=Vector3.new({taille[0]},{taille[2]},{taille[1]}),{s[1:]},")
+    lignes = ["-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.", "return {",
+              f'\tnom="{nom}",famille="{famille}",{extra}', "\tos={" + ",".join(os_lua) + "},", "\tmodeles={", *boites, "\t},", "\tanims={"]
+    lignes += [f"\t\t{a}={lua_anim(m, rang, p, fiche['animations'][a])}," for a, p in poses.items()]
+    lignes += ["\t},", "}", ""]
+    d = SORTIE / famille
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{nom}.luau").write_text("\n".join(lignes))
+    # l'index : ce que le serveur doit savoir, sans charger les boîtes ni les poses
+    infos = ",".join(f"{a}={{duree={x['duree_s']}" + (f",impacts={{{','.join(map(str, x['impacts_s']))}}}" if "impacts_s" in x else "")
+                     + (f",vitesse={x['vitesse_studs_s']}" if "vitesse_studs_s" in x else "") + (f",bascule={x['bascule_s']}" if "bascule_s" in x else "") + "}"
+                     for a, x in fiche["animations"].items())
+    index = f'\t{nom}={{famille="{famille}",{extra}anims={{{infos}}},modeles={{'
+    for i, (t, _) in enumerate(modeles):
+        a = fiche["modeles"][t]["taille_studs"]
+        index += f"{t}={{rang={i + 1},taille=Vector3.new({a[0]},{a[2]},{a[1]}),bas={fiche['modeles'][t].get('bas_du_corps_studs', 0)}}},"
+    return nom, comptes, index + "}},"
+
+
+if __name__ == "__main__":
+    noms = sys.argv[1:] or [*INS.ESPECES, *ARS.CATALOGUE]
+    index = {}
+    with Pool(4) as p:
+        for nom, comptes, ligne in p.imap_unordered(exporter, noms):
+            index[nom] = ligne
+            print(nom, comptes, flush=True)
+    if len(noms) == len(INS.ESPECES) + len(ARS.CATALOGUE):
+        (SORTIE / "Index.luau").write_text("-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.\nreturn {\n"
+                                           + "\n".join(index[n] for n in noms) + "\n}\n")

@@ -3,6 +3,7 @@
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Api = require(M.Api)
+local Config = require(M.Config)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
@@ -289,7 +290,9 @@ return function(parent: Frame, menus: any)
 			im.Position = UDim2.fromOffset(cx + (fx - cx) * e, cy + (fy - cy) * e - math.sin(f * math.pi) * 40)
 			if f >= 1 then
 				im:Destroy()
-				Etat.ajouter(id, n)
+				if Config.demo then
+					Etat.ajouter(id, n) -- dans le vrai jeu, le serveur envoie le contenu du sac
+				end
 				return true
 			end
 			return false

@@ -15,8 +15,11 @@ local GENRES = {
 	boss = { mot = "BOSS", sous = "La phalène géante arrive !", bandes = { "#2a0612", "#5c0f24", "#97162a" }, astre = "lune", grain = "braise" },
 } :: { [string]: any }
 
-return function(parent: Instance, vl: number, vh: number, genre: string, numero: number?)
-	local g = GENRES[genre]
+return function(parent: Instance, vl: number, vh: number, genre: string, numero: any)
+	local g = table.clone(GENRES[genre])
+	if genre == "boss" and type(numero) == "string" then
+		g.sous, numero = numero, nil -- le nom du boss
+	end
 	local HB, y0 = if genre == "boss" then 126 elseif genre == "nuit" then 114 else 84, math.floor(vh * 0.4)
 	local HP = HB / 6
 	local DUREE = 3.4
