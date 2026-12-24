@@ -29,7 +29,7 @@
 				"$path": "map/MapData.luau"
 			},
 			"LobbyData": {
-				"$path": "map/LobbyData.luau"
+				"$path": "../assets/lobby/roblox/LobbyData.luau"
 			},
 			"MapBuilder": {
 				"$path": "map/MapBuilder.luau"
