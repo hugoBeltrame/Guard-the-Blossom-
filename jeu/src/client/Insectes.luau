@@ -69,6 +69,9 @@ local function suivre(piece: BasePart)
 	end)
 	piece:GetAttributeChangedSignal("Effet"):Connect(function()
 		local e = piece:GetAttribute("Effet") :: string?
+		if e == "gel" then
+			Sons.jouer("gel", piece.Position)
+		end
 		s.vue:teinter(if e then Color3.fromHex(TEINTES[e] or "#ffffff") else nil, 0.7)
 	end)
 	piece:GetAttributeChangedSignal("Modele"):Connect(function()

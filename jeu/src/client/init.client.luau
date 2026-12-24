@@ -84,6 +84,9 @@ a.Poser:quand(function()
 		Sons.jouer("impossible")
 	end
 end)
+a.Jeter:quand(function()
+	Sons.jouer("jeter")
+end)
 a.Tourner:quand(Constructions.pivoter)
 
 -- La table et le trou ne marchent que de près

@@ -69,7 +69,7 @@ function Armes.frapper(corps: Model, id: string)
 	if bruit and racine then
 		for _, t in impacts do
 			-- le sifflement d'une lame commence un peu avant le coup
-			task.delay(math.max(0, t - 0.12), Sons.jouer, bruit, racine, if corps == Players.LocalPlayer.Character then 1 else 0.6)
+			task.delay(math.max(0, t - 0.12), Sons.jouer, bruit, racine, if corps == Players.LocalPlayer.Character then 1 else 0.6, nil)
 		end
 	end
 	local geste = Catalogue[id].geste

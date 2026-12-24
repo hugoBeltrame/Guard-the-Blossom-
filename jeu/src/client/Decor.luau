@@ -38,6 +38,7 @@ end
 
 local k, c, cPose = 0, 0, -1
 local dernierePose = 0
+local prochainVent = 6
 local MapBuilder: any
 local map: Instance?
 local butins: Instance?
@@ -137,7 +138,12 @@ function Decor.avancer(dt: number)
 	-- la vie de la forêt s'éteint avec elle : les oiseaux laissent la place au vent
 	Sons.ambiance("jour_oiseaux", (1 - k) * (1 - c))
 	Sons.ambiance("nuit_grillons", k * (1 - 0.8 * c))
-	Sons.ambiance("feuillage", 0.6 * (1 - c))
+	-- de temps en temps, un coup de vent dans les feuilles
+	prochainVent -= dt
+	if prochainVent < 0 then
+		prochainVent = 9 + math.random() * 14
+		Sons.jouer("feuillage", nil, 1 - c)
+	end
 	Sons.ambiance("vent_mort", math.clamp(c * 1.4, 0, 1))
 	if petales and cendres then
 		petales.Rate, cendres.Rate = 45 * (1 - c), 60 * c

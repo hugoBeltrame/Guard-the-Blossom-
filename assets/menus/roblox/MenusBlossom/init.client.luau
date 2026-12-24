@@ -126,6 +126,7 @@ function menus.fermer(sec: boolean?)
 		voile.Visible = calque ~= nil
 	end)
 	if c.fermer and sec ~= true then
+		UI.son("fermer")
 		c.fermer(function()
 			c.cadre:Destroy()
 		end)
