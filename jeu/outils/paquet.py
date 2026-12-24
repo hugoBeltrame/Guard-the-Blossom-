@@ -1,7 +1,7 @@
 """Prépare les fichiers GLB à envoyer sur Roblox, dans construit/envoi/ : insectes et arsenal avec os et textures.
 
     pip install bpy numpy pillow
-    python paquet.py DOSSIER_DE_LA_MAP                      # tout, en paquets de 15 Mo au plus, et src/modeles/Centres.luau
+    python paquet.py DOSSIER_DE_LA_MAP                      # tout, en paquets de 6 Mo au plus, et src/modeles/Centres.luau
     python paquet.py DOSSIER_DE_LA_MAP essai Fourmi Reine   # un seul fichier essai.glb avec ces modèles
 
 Dans un GLB, chaque maillage porte le nom de son modèle (Fourmi, MurBois...) et ses os s'appellent « Fourmi.Racine » :
@@ -23,7 +23,7 @@ from PIL import Image
 RACINE = Path(__file__).resolve().parents[2]
 SORTIE = RACINE / "jeu" / "construit" / "envoi"
 DEMI_TOUR = np.array([-1., 1., -1.])
-MAXI = 15_000_000   # Roblox refuse les fichiers de plus de 20 Mo
+MAXI = 6_000_000    # la limite annoncée est de 20 Mo, mais Roblox a refusé plusieurs fichiers de 13 Mo
 
 
 class Glb:

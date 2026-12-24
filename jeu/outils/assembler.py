@@ -4,7 +4,7 @@
     python assembler.py DOSSIER_DE_LA_MAP      # celui qui contient export/, roblox/ et textures/
 
 - map/ : copie de MapData et MapBuilder (jamais dans GitHub tant que la map n'est pas validée)
-- construit/envoi/map_*.glb : les maillages et les matières, en fichiers de moins de 15 Mo
+- construit/envoi/map_*.glb : les maillages et les matières, en fichiers de moins de 6 Mo
 - construit/envoi/code.rbxm : tout le code, rangé par service ; studio/Monter.luau le met en place
 - construit/blossom.rbxlx : la même chose en place complète, avec la map en brouillon
 """
@@ -19,7 +19,7 @@ import numpy as np
 
 JEU = Path(__file__).resolve().parents[1]
 ENVOI = JEU / "construit" / "envoi"
-MAXI = 14_000_000
+MAXI = 6_000_000
 
 
 def lire(chemin):

@@ -7,7 +7,7 @@ Met le jeu en place dans Studio, une fois les fichiers de construit/envoi/ envoy
 	Monter.code(id)                         -- code.rbxm (ou code_sans_map.rbxm, qui garde MapData et MapBuilder en place)
 	Monter.maillages({ id, id, ... })       -- tous les fichiers map_*.glb et modeles_*.glb
 	Monter.matieres()
-	Monter.images(id)                       -- images.glb : lueurs, ciel et menus
+	Monter.images({ id, ... })              -- images.glb : lueurs, ciel et menus
 	print(Monter.bilan())
 
 On peut relancer chaque étape : elle remplace ce qui était déjà là.
@@ -142,23 +142,31 @@ function Monter.matieres(): number
 	return n
 end
 
-function Monter.images(id: number): number
-	local charge = AssetService:LoadAssetAsync(id)
+function Monter.images(liste: { number }): number
 	local ids: { [string]: string } = {}
-	for _, m in charge:GetDescendants() do
-		local nom = if m:IsA("MeshPart") then string.match(m.Name, "^Image__(.+)$") else nil
-		if nom then
-			local sa = m:FindFirstChildOfClass("SurfaceAppearance")
-			ids[nom] = if sa then sa.ColorMap else (m :: MeshPart).TextureID
+	for _, id in liste do
+		local charge = AssetService:LoadAssetAsync(id)
+		for _, m in charge:GetDescendants() do
+			local nom = if m:IsA("MeshPart") then string.match(m.Name, "^Image__(.+)$") else nil
+			if nom then
+				local sa = m:FindFirstChildOfClass("SurfaceAppearance")
+				ids[nom] = if sa then sa.ColorMap else (m :: MeshPart).TextureID
+			end
 		end
+		charge:Destroy()
 	end
-	charge:Destroy()
 	-- ce qui brille la nuit
 	local n = 0
 	for _, m in (RS :: any).Maillages:GetChildren() do
 		local lueur = ids[m.Name .. "_Lueur"]
-		local sa = m:FindFirstChildOfClass("SurfaceAppearance")
-		if lueur and sa then
+		if lueur then
+			-- un matériau avec une seule couleur arrive en TextureID, sans SurfaceAppearance
+			local sa: any = m:FindFirstChildOfClass("SurfaceAppearance")
+			if not sa then
+				sa = Instance.new("SurfaceAppearance")
+				sa.ColorMap = m.TextureID
+				sa.Parent = m
+			end
 			sa.EmissiveMaskContent = Content.fromUri(lueur)
 			sa.EmissiveStrength = 2
 			n += 1
@@ -168,9 +176,9 @@ function Monter.images(id: number): number
 		local ciel = Instance.new("Sky")
 		ciel.Name = nom
 		for _, face in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
-			local id = ids["Ciel_" .. string.lower(nom) .. "_" .. face]
-			assert(id, "Image du ciel manquante : " .. nom .. " " .. face);
-			(ciel :: any)["Skybox" .. face] = id
+			local image = ids["Ciel_" .. string.lower(nom) .. "_" .. face]
+			assert(image, "Image du ciel manquante : " .. nom .. " " .. face);
+			(ciel :: any)["Skybox" .. face] = image
 		end
 		ciel.CelestialBodiesShown = nom == "Vivant"
 		remplacer(ciel, (RS :: any).Cieux)
