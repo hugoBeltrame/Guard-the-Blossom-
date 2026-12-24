@@ -1,7 +1,7 @@
 """Prépare les fichiers GLB à envoyer sur Roblox, dans construit/envoi/ : insectes et arsenal avec os et textures.
 
     pip install bpy numpy pillow
-    python paquet.py                      # tout, en paquets de 15 Mo au plus
+    python paquet.py                      # tout, en paquets de 15 Mo au plus, et src/modeles/Centres.luau
     python paquet.py essai Fourmi Reine   # un seul fichier essai.glb avec ces modèles
 
 Dans un GLB, chaque maillage porte le nom de son modèle (Fourmi, MurBois...) et ses os s'appellent « Fourmi.Racine » :
@@ -144,7 +144,10 @@ def principal(noms):
                 g, k = Glb(), k + 1
             g.modele(m)
         g.ecrire(SORTIE / f"modeles_{k}.glb")
-    (SORTIE / "centres.json").write_text(json.dumps(centres))
+    lignes = [f"\t{n} = {{ {json.dumps(c)[1:-1]}, {json.dumps(t)[1:-1]} }}," for n, (c, t) in centres.items()]
+    (RACINE / "jeu/src/modeles/Centres.luau").write_text(
+        "-- Généré par jeu/outils/paquet.py. Pour chaque maillage : son centre par rapport au pied du modèle (x, y, z), puis sa taille.\n"
+        "return {\n" + "\n".join(lignes) + "\n} :: { [string]: { number } }\n")
 
 
 if __name__ == "__main__":

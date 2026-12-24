@@ -26,7 +26,7 @@ halo.Parent = Lighting
 
 local cieux: { [string]: Sky } = {}
 local function ciel(nom: string)
-	local s = RS:FindFirstChild("Cieux") and RS.Cieux:FindFirstChild(nom)
+	local s = (RS :: any).Cieux:FindFirstChild(nom)
 	if s and not cieux[nom] then
 		cieux[nom] = s:Clone()
 	end

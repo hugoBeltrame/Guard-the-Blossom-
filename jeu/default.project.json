@@ -1,30 +1,56 @@
 {
 	"name": "Guard the Blossom",
-	"globIgnorePaths": ["**/*.md", "**/__pycache__/**"],
+	"globIgnorePaths": [
+		"**/*.md",
+		"**/__pycache__/**"
+	],
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Jeu": { "$path": "src/partage" },
-			"Modeles": { "$path": "src/modeles" },
-			"Gestes": { "$path": "../assets/arsenal/gestes" },
-			"Maillages": { "$className": "Folder" },
-			"MapMaillages": { "$className": "Folder" },
-			"Cieux": { "$className": "Folder" },
-			"MapData": { "$path": "map/MapData.luau" },
-			"MapDataBlocs": { "$path": { "optional": "map/MapDataBlocs.luau" } },
-			"MapBuilder": { "$path": "map/MapBuilder.luau" }
+			"Jeu": {
+				"$path": "src/partage"
+			},
+			"Modeles": {
+				"$path": "src/modeles"
+			},
+			"Gestes": {
+				"$path": "../assets/arsenal/gestes"
+			},
+			"Maillages": {
+				"$className": "Folder"
+			},
+			"MapMaillages": {
+				"$className": "Folder"
+			},
+			"Cieux": {
+				"$className": "Folder"
+			},
+			"MapData": {
+				"$path": "map/MapData.luau"
+			},
+			"MapBuilder": {
+				"$path": "map/MapBuilder.luau"
+			}
 		},
 		"ServerScriptService": {
-			"Serveur": { "$path": "src/serveur" }
+			"Serveur": {
+				"$path": "src/serveur"
+			}
 		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
-				"Client": { "$path": "src/client" },
-				"MenusBlossom": { "$path": "../assets/menus/roblox/MenusBlossom" }
+				"Client": {
+					"$path": "src/client"
+				},
+				"MenusBlossom": {
+					"$path": "../assets/menus/roblox/MenusBlossom"
+				}
 			}
 		},
 		"Workspace": {
-			"$properties": { "StreamingEnabled": false }
+			"$properties": {
+				"StreamingEnabled": false
+			}
 		}
 	}
 }

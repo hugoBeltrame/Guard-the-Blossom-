@@ -39,7 +39,7 @@ end
 local function vieDe(fiche: Catalogue.Fiche): number
 	if fiche.famille == "murs" then
 		local matiere = string.sub(fiche.id, #fiche.objet + 1)
-		return E.murs[matiere] * E.solidites[fiche.objet]
+		return (E.murs :: any)[matiere] * E.solidites[fiche.objet]
 	elseif fiche.famille == "tourelles" then
 		return E.tourelles[fiche.id].pv
 	end
@@ -320,7 +320,7 @@ function Construction.tic(nuit: boolean)
 				end
 			end
 		elseif piege and t >= p.pret then
-			local pris = {}
+			local pris: { Insectes.Vivant } = {}
 			for _, v in Insectes.vivants do
 				if not v.fiche.vole and v.etat ~= "Apparition" and math.abs(v.pos.Y - p.pos.Y) < 5 and ((v.pos - p.pos) * PLAT).Magnitude < 4 + v.rayon * 0.6 then
 					table.insert(pris, v)
@@ -335,7 +335,7 @@ function Construction.tic(nuit: boolean)
 				task.delay(d, function()
 					for _, v in pris do
 						local loin = (v.pos * PLAT)
-						Insectes.blesser(v, piege.degats, piege.effet, if piege.recul then loin.Unit * piege.recul else nil)
+						Insectes.blesser(v, piege.degats, piege.effet, if piege.recul then loin.Unit * (piege.recul :: number) else nil)
 					end
 					if piege.soin then
 						Arbre.soigner(piege.soin)

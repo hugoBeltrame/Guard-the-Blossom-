@@ -142,8 +142,8 @@ if prive then
 			for j in prets do
 				n += 1
 				local info = j:GetJoinData().TeleportData
-				if type(info) == "table" and type(info.joueurs) == "number" then
-					attendus = info.joueurs
+				if type(info) == "table" and type((info :: any).joueurs) == "number" then
+					attendus = (info :: any).joueurs
 				end
 			end
 			if n > 0 and n >= attendus then

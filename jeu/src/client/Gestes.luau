@@ -15,7 +15,7 @@ local function lire(nom: string): Geste?
 	if gestes[nom] then
 		return gestes[nom]
 	end
-	local seq = RS.Gestes:FindFirstChild("Geste_" .. nom)
+	local seq = (RS :: any).Gestes:FindFirstChild("Geste_" .. nom)
 	if not seq then
 		return nil
 	end
@@ -25,7 +25,7 @@ local function lire(nom: string): Geste?
 			table.insert(cles, k)
 		end
 	end
-	table.sort(cles, function(a, b)
+	table.sort(cles, function(a: Keyframe, b: Keyframe)
 		return a.Time < b.Time
 	end)
 	local g: Geste = { temps = {}, poses = {}, duree = 0 }

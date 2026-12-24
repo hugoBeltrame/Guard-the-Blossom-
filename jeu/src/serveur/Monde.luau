@@ -23,10 +23,9 @@ end
 function Monde.construire()
 	local Data: any = require(RS:WaitForChild("MapData"))
 	local maillages = RS:WaitForChild("MapMaillages")
-	if #maillages:GetChildren() == 0 and RS:FindFirstChild("MapDataBlocs") then
-		-- les maillages ne sont pas encore dans la place : la map en blocs simples prend le relais
-		local MapBlocs: any = require(script.Parent.MapBlocs)
-		MapBlocs(require(RS.MapDataBlocs))
+	if #maillages:GetChildren() == 0 then
+		-- les maillages ne sont pas encore dans la place : une boîte par pièce, pour pouvoir jouer quand même
+		(require(script.Parent.MapBlocs) :: any)(Data)
 	else
 		(require(RS:WaitForChild("MapBuilder")) :: any).Construire(maillages)
 	end

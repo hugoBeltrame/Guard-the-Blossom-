@@ -1,6 +1,6 @@
 --!nonstrict
--- La map en simples Parts, à partir de MapDataBlocs. Mêmes noms, tags et attributs que MapBuilder,
--- pour que l'animation et la cendre marchent pareil.
+-- La map en brouillon : une seule boîte à la place de chaque maillage. Mêmes noms, tags et attributs
+-- que la vraie, pour essayer le jeu quand les maillages ne sont pas encore dans la place.
 local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 

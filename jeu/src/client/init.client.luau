@@ -85,7 +85,7 @@ Api.peutOuvrir = function(nom: string): boolean
 	if not l or not enJeu then
 		return true
 	end
-	local m = game:GetService("CollectionService"):GetTagged(l.tag)[1]
+	local m = game:GetService("CollectionService"):GetTagged(l.tag)[1] :: Model?
 	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if m and r then
 		local d = (m:GetBoundingBox().Position - r.Position) * Vector3.new(1, 0, 1)
@@ -117,7 +117,7 @@ local function viser(): Vector3?
 	local origine = r.Position + Vector3.new(0, 1.2, 0)
 	-- un insecte proche de la ligne de visée est pris pour cible
 	local but, mieux = nil, 6
-	for _, p in workspace.Insectes:GetChildren() do
+	for _, p in (workspace:FindFirstChild("Insectes") :: Instance):GetChildren() do
 		if p:IsA("BasePart") then
 			local f = Catalogue[p:GetAttribute("Modele") :: string]
 			local c = p.Position + Vector3.new(0, f.taille.Y / 2, 0)

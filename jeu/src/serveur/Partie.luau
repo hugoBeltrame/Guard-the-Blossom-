@@ -173,7 +173,7 @@ function Partie.lancer()
 	Monde.repousser(1)
 	for _, j in Players:GetPlayers() do
 		Partie.accueillir(j)
-		task.spawn(j.LoadCharacter, j)
+		task.spawn(j.LoadCharacterAsync, j)
 	end
 	task.spawn(function()
 		task.wait(3)

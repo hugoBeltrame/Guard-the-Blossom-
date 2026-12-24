@@ -12,6 +12,7 @@ Les animations sont les mêmes dans les deux cas : elles bougent les os nous-mê
 local RS = game:GetService("ReplicatedStorage")
 local EncodingService = game:GetService("EncodingService")
 local Catalogue = require(RS.Jeu.Catalogue)
+local Centres = require(RS.Modeles.Centres)
 
 local Modeles = {}
 
@@ -37,7 +38,7 @@ local function charger(objet: string, famille: string): Source
 	if s then
 		return s
 	end
-	local brut: any = (require :: any)(RS.Modeles[famille][objet])
+	local brut = (require :: any)((RS :: any).Modeles[famille][objet])
 	local parent, repos, noms = {}, {}, {}
 	for i, o in brut.os do
 		noms[o[1]] = i
@@ -54,9 +55,8 @@ local function octets(texte: string): buffer
 end
 
 local function poses(a: Anim): { { CFrame } }
-	local p = a.poses
-	if p then
-		return p
+	if a.poses then
+		return a.poses
 	end
 	local b, o = octets(a.data), 0
 	local function lire(): number
@@ -64,9 +64,9 @@ local function poses(a: Anim): { { CFrame } }
 		o += 2
 		return n
 	end
-	local res = table.create(#a.temps)
+	local res: { { CFrame } } = table.create(#a.temps)
 	for k = 1, #a.temps do
-		local ligne = table.create(#a.pistes)
+		local ligne: { CFrame } = table.create(#a.pistes)
 		for i, piste in a.pistes do
 			local cf = CFrame.identity
 			if piste[2] then
@@ -87,14 +87,13 @@ end
 
 -- Les Parts d'un modèle, fabriquées une fois puis copiées
 local function gabarit(id: string, s: Source): Gabarit
-	local g = gabarits[id]
-	if g then
-		return g
+	if gabarits[id] then
+		return gabarits[id]
 	end
 	local m = s.modeles[id]
 	local b = octets(m.boites)
 	local n = buffer.len(b) // 14
-	g = { pieces = table.create(n), os = table.create(n), decale = table.create(n) }
+	local g: Gabarit = { pieces = {}, os = {}, decale = {} }
 	for i = 0, n - 1 do
 		local o = i * 14
 		local c = m.couleurs[buffer.readu8(b, o + 1) + 1]
@@ -166,12 +165,17 @@ function Modeles.creer(id: string, parent: Instance): Vue
 		local peau = source:Clone()
 		peau.Anchored, peau.CanCollide, peau.CanQuery, peau.CanTouch = true, false, false, false
 		for _, b in peau:GetDescendants() do
-			if b:IsA("Bone") and s.noms[b.Name] then
-				self.bones[s.noms[b.Name]] = b
+			if b:IsA("Bone") then
+				-- « Fourmi.Tete » : le nom du modèle devant rend chaque os unique dans les fichiers envoyés
+				local i = s.noms[string.match(b.Name, "[%w_]+$") or ""]
+				if i then
+					self.bones[i] = b
+				end
 			end
 		end
 		self.peau = peau
-		self.peauDecale = CFrame.new(source:GetAttribute("Centre") :: Vector3? or Vector3.zero)
+		local c = Centres[id]
+		self.peauDecale = CFrame.new(c[1], c[2], c[3])
 		peau.Parent = dossier
 	else
 		local g = gabarit(id, s)

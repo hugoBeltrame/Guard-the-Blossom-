@@ -47,16 +47,16 @@ local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, di
 	end
 
 	-- projectiles : on cherche d'abord ce qui est sur la ligne de tir
-	local lignes = {}
+	local lignes: { { v: Insectes.Vivant, d: number } } = {}
 	for _, v in Insectes.vivants do
 		local c = v.pos + Vector3.new(0, v.fiche.taille.Y / 2, 0)
 		local e = c - origine
-		local avance = e:Dot(dir)
+		local avance: number = e:Dot(dir)
 		if avance > 0 and avance < a.portee + v.rayon and (e - dir * avance).Magnitude < math.max(v.rayon, v.fiche.taille.Y / 2) + 1 then
 			table.insert(lignes, { v = v, d = avance })
 		end
 	end
-	table.sort(lignes, function(x, y)
+	table.sort(lignes, function(x: { d: number }, y: { d: number })
 		return x.d < y.d
 	end)
 	local perce = a.perce or 1

@@ -150,7 +150,7 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 		v.furie = true
 		v.degats *= E.FURIE.degats
 		v.allure *= E.FURIE.allure
-		local rage = v.fiche.anims.Rage
+		local rage: any = v.fiche.anims.Rage
 		v.occupe = os.clock() + rage.duree
 		etat(v, "Rage")
 		task.delay(rage.bascule or 1, function()

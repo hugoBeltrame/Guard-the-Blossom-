@@ -147,7 +147,7 @@ function Constructions.viser(dt: number, x: number, y: number)
 		return
 	end
 	local rayon = cam:ViewportPointToRay(x, y)
-	filtre.FilterDescendantsInstances = { col :: Instance, workspace.Constructions }
+	filtre.FilterDescendantsInstances = { col :: Instance, workspace:FindFirstChild("Constructions") :: Instance }
 	local r = workspace:Raycast(rayon.Origin, rayon.Direction * 160, filtre)
 	if not r then
 		return

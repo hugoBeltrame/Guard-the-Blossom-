@@ -140,7 +140,7 @@ end
 function Inventaire.commencer(j: Player)
 	local f: Fiche = { sac = {}, barre = {}, choix = 1 }
 	fiches[j] = f
-	for id, n in E.DEPART do
+	for id, n in E.DEPART :: { [string]: number } do
 		f.sac[id] = n
 	end
 	for _, id in { "HachePierre", "PiochePierre" } do

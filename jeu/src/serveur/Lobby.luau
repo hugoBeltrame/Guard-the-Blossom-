@@ -1,6 +1,7 @@
 --!strict
 -- Le lobby : quatre cercles autour du sakura. On entre dans un cercle pour créer un groupe ou le rejoindre,
 -- et la partie part sur un serveur privé dès que le groupe est complet.
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -61,7 +62,7 @@ local function partir(z: Zone)
 	end
 	local ok, erreur = pcall(function()
 		local options = Instance.new("TeleportOptions")
-		options.ShouldReserveServer = true
+		options.ReservedServerId = HttpService:GenerateGUID(false) -- un nouvel identifiant crée un serveur privé
 		options:SetTeleportData({ joueurs = #groupe })
 		TeleportService:TeleportAsync(game.PlaceId, groupe, options)
 	end)
