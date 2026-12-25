@@ -139,10 +139,12 @@ local function construire()
 		local dalle, colorer = Cercle(d, pos, "Cercle" .. i, tuto)
 		local gui = Instance.new("BillboardGui")
 		gui.Size = UDim2.fromScale(13, 4.6)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, if tuto then 9 else 16, 0)
 		-- toujours devant : le torii et les arbres coupaient le texte
 		gui.AlwaysOnTop, gui.LightInfluence, gui.MaxDistance = true, 0, 120
-		gui.Parent = dalle
+		local repere = Instance.new("Attachment")
+		repere.Parent = dalle
+		repere.WorldPosition = pos + Vector3.new(0, if tuto then 9 else 16, 0)
+		gui.Parent = repere
 		local texte = Instance.new("TextLabel")
 		texte.Size, texte.BackgroundTransparency = UDim2.fromScale(1, 1), 1
 		texte.Font, texte.TextScaled, texte.TextColor3 = Enum.Font.Arcade, true, Color3.new(1, 1, 1)

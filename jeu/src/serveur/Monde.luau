@@ -96,7 +96,8 @@ function Monde.viser(origine: Vector3, dir: Vector3, portee: number): Noeud?
 		if n.coups > 0 then
 			local v = (n.pos - origine) * Vector3.new(1, 0, 1)
 			local d = v.Magnitude - n.rayon
-			if d < portee and d < mieux and math.abs(n.pos.Y - origine.Y) < 9 and (d < 2 or v.Unit:Dot(dir) > 0.45) then
+			local haut = origine.Y - n.pos.Y
+			if d < portee and d < mieux and haut > -9 and haut < 14 and (d < 2 or v.Unit:Dot(dir) > 0.45) then
 				choix, mieux = n, d
 			end
 		end

@@ -84,8 +84,10 @@ return function(d: Folder): Plan
 	end
 	for _, c in Data.Collisions do
 		local b = Instance.new("Part")
-		b.Name, b.Size = "Sol", v3(c[2])
-		b.CFrame = CFrame.new(v3(c[1])) * CFrame.Angles(0, c[3], 0)
+		-- les murs invisibles de la barrière (1 stud d'épaisseur) montent plus haut qu'un saut
+		local plus = if c[2][3] == 1 then 40 else 0
+		b.Name, b.Size = "Sol", v3(c[2]) + Vector3.new(0, plus, 0)
+		b.CFrame = CFrame.new(v3(c[1]) + Vector3.new(0, plus / 2, 0)) * CFrame.Angles(0, c[3], 0)
 		b.Anchored, b.Transparency, b.CastShadow, b.CanTouch = true, 1, false, false
 		b.Parent = d
 	end
