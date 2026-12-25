@@ -236,6 +236,8 @@ function Partie.arreter()
 	numero += 1
 	Partie.active, Partie.finie, Partie.tuto = false, false, false
 	Monde.ouvrir(false)
+	dire("tuto", nil)
+	dire("votes", nil)
 	Insectes.vider()
 	Construction.vider()
 	butins:ClearAllChildren()

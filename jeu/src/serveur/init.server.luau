@@ -144,6 +144,10 @@ Reseau.quand("PasserTuto", limiter(2, function()
 		Tuto.passer()
 	end
 end))
+-- « Je sais jouer » : on ne propose plus le tuto
+Reseau.quand("TutoVu", limiter(1, function(j)
+	Memoire.finirTuto(j)
+end))
 Reseau.quand("Poser", limiter(8, enJeu(function(j, id, i, k, tour)
 	local raison = Construction.poser(j, id, i, k, tour)
 	if raison then

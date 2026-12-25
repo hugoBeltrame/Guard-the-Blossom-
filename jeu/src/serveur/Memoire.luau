@@ -29,12 +29,14 @@ function Memoire.tutoFait(j: Player): boolean
 end
 
 function Memoire.finirTuto(j: Player)
+	if connus[j] then
+		return
+	end
 	connus[j] = true
 	local d = coffre()
 	if d then
-		task.spawn(function()
-			pcall(d.SetAsync, d, "j" .. j.UserId, { tuto = true }, { j.UserId })
-		end)
+		-- on attend la fin : le serveur du tuto ferme dès que le joueur le quitte
+		pcall(d.SetAsync, d, "j" .. j.UserId, { tuto = true }, { j.UserId })
 	end
 end
 

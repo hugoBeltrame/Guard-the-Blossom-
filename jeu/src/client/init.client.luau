@@ -269,6 +269,11 @@ UI.son = function(nom: string)
 	Sons.jouer(MENUS[nom] or nom)
 end
 Sons.volumes(Etat.v.reglages.musique, Etat.v.reglages.effets)
+Etat.quand(script, "tutoFait", function(fait: boolean?)
+	if fait then
+		Reseau.demander("TutoVu")
+	end
+end)
 Etat.quand(script, "reglages", function(r: any)
 	Sons.volumes(r.musique, r.effets)
 end)
