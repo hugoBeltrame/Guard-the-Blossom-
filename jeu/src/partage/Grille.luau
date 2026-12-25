@@ -93,6 +93,38 @@ function Grille.hauteur(genre: string, place: Place, tour: number): number?
 	return bas
 end
 
+-- Une boîte invisible sert à sentir le décor : arbres, rochers, portiques, pagodes...
+local sonde: Part? = nil
+local decor = OverlapParams.new()
+decor.FilterType = Enum.RaycastFilterType.Include
+local function encombre(id: string, cf: CFrame): boolean
+	local map = workspace:FindFirstChild("Map")
+	if not map then
+		return false
+	end
+	local s = sonde
+	if not s or not s.Parent then
+		s = Instance.new("Part");
+		(s :: Part).Name = "Sonde";
+		(s :: Part).Anchored, (s :: Part).CanCollide, (s :: Part).CanQuery, (s :: Part).CanTouch, (s :: Part).Transparency = true, false, false, false, 1;
+		(s :: Part).Parent = workspace
+		sonde = s
+	end
+	local p = s :: Part
+	-- on ignore ce qui dépasse à peine du sol (feuilles tombées, dalles) et ce qu'on ne fait que frôler
+	local t = E.collisions[Catalogue[id].objet] or Vector3.new(6, 5, 6)
+	p.Size = Vector3.new(t.X - 0.8, math.clamp(t.Y - 1.5, 2, 6), math.max(1, t.Z - 0.8))
+	p.CFrame = cf * CFrame.new(0, 1.5 + p.Size.Y / 2, 0)
+	decor.FilterDescendantsInstances = { map :: Instance }
+	for _, q in workspace:GetPartsInPart(p, decor) do
+		-- un arbre coupé ne compte plus ; les boîtes du sol non plus
+		if q.CanCollide and q.Name ~= "Sol" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Peut-on construire ici ? Renvoie la hauteur, ou nil et la raison.
 function Grille.libre(id: string, i: number, j: number, tour: number, occupe: (string) -> string?): (number?, string?)
 	local y: number? = nil
@@ -120,6 +152,9 @@ function Grille.libre(id: string, i: number, j: number, tour: number, occupe: (s
 			return nil, "Le sol n'est pas plat"
 		end
 		y = math.max(y or -math.huge, h + plus)
+	end
+	if y and encombre(id, Grille.cadre(id, i, j, y, tour)) then
+		return nil, "Le décor gêne ici"
 	end
 	return y, nil
 end
