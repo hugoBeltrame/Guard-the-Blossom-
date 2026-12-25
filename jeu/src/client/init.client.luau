@@ -72,6 +72,10 @@ end)
 Reseau.quand("Lobby", function(prive: boolean)
 	enJeu, fini = false, nil
 	Constructions.mode(false)
+	-- au retour d'une partie, on range ses menus
+	if Api.base() == "jeu" then
+		Api.lobby()
+	end
 	if prive then
 		Message("On attend le reste du groupe")
 	end

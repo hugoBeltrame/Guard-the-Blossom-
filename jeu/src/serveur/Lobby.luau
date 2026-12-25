@@ -139,8 +139,7 @@ local function construire()
 		local dalle, colorer = Cercle(d, pos, "Cercle" .. i, tuto)
 		local gui = Instance.new("BillboardGui")
 		gui.Size = UDim2.fromScale(13, 4.6)
-		-- toujours devant : le torii et les arbres coupaient le texte
-		gui.AlwaysOnTop, gui.LightInfluence, gui.MaxDistance = true, 0, 120
+		gui.LightInfluence, gui.MaxDistance = 0, 160
 		local repere = Instance.new("Attachment")
 		repere.Parent = dalle
 		repere.WorldPosition = pos + Vector3.new(0, if tuto then 9 else 16, 0)

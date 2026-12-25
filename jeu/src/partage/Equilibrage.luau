@@ -199,9 +199,9 @@ E.noms = {
 
 -- Chaque nuit : { modèle, nombre }. De nouvelles espèces ou variantes à chaque fois.
 E.nuits = {
-	{ terriers = 1, duree = 25, liste = { { "Fourmi", 9 }, { "Chenille", 3 } } },
-	{ terriers = 2, duree = 35, liste = { { "Fourmi", 13 }, { "Coccinelle", 6 }, { "Frelon", 5 } } },
-	{ terriers = 2, duree = 42, liste = { { "Fourmi", 11 }, { "Scarabee", 7 }, { "Luciole", 5 }, { "Frelon", 6 } } },
+	{ terriers = 1, duree = 25, liste = { { "Fourmi", 12 }, { "Chenille", 4 } } },
+	{ terriers = 2, duree = 35, liste = { { "Fourmi", 16 }, { "Coccinelle", 8 }, { "Frelon", 7 } } },
+	{ terriers = 2, duree = 42, liste = { { "Fourmi", 13 }, { "Scarabee", 9 }, { "Luciole", 6 }, { "Frelon", 7 } } },
 	{ terriers = 3, duree = 48, liste = { { "FourmiBraise", 6 }, { "Araignee", 6 }, { "Moustique", 5 }, { "Chenille", 5 }, { "Phalene", 1 } } },
 	{ terriers = 3, duree = 50, liste = { { "Araignee", 7 }, { "Sauterelle", 7 }, { "CoccinelleDoree", 5 }, { "Luciole", 5 }, { "Tisseuse", 1 } } },
 	{ terriers = 4, duree = 55, liste = { { "Mante", 7 }, { "Libellule", 6 }, { "ChenilleEpineuse", 6 }, { "ScarabeeCristal", 4 }, { "FrelonRoyal", 5 } } },

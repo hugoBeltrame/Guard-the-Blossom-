@@ -273,8 +273,7 @@ return function(parent: Frame, menus: any)
 	choixChange(Etat.v.choix)
 
 	------------------------------------------------------------ tuto
-	local guide = UI.cadre(cadre, vl / 2, mh + 66, 280, 58, nil, 6)
-	guide.AnchorPoint = Vector2.new(0.5, 0)
+	local guide = UI.cadre(cadre, mg + 44, mh + 56, 180, 86, nil, 6)
 	guide.Visible = false
 	local etape = 0
 	local function tutoChange()
@@ -284,14 +283,14 @@ return function(parent: Frame, menus: any)
 			return
 		end
 		guide:ClearAllChildren()
-		UI.encart(guide, 0, 0, 280, 58, 1)
+		UI.encart(guide, 0, 0, 180, 86, 1)
 		UI.texte(guide, e.titre, 10, 7, C.or_, 8, "gauche", 6)
-		UI.texte(guide, `{e.n}/{e.total}`, 270, 8, C.mauve, 6, "droite", 6)
-		UI.paragraphe(UI.cadre(guide, 0, 0, 280, 58, nil, 6), e.texte, 10, 20, 260, C.blanc, 6, "gauche", true)
+		UI.texte(guide, `{e.n}/{e.total}`, 170, 8, C.mauve, 6, "droite", 6)
+		UI.paragraphe(UI.cadre(guide, 0, 0, 180, 86, nil, 6), e.texte, 10, 20, 160, C.blanc, 6, "gauche", true)
 		if e.compte then
-			UI.texte(guide, e.compte, 10, 46, Color3.fromHex("#b8ff7a"), 8, "gauche", 6)
+			UI.texte(guide, e.compte, 10, 72, Color3.fromHex("#b8ff7a"), 8, "gauche", 6)
 		end
-		UI.bouton(guide, "PASSER", 214, 42, 58, 12, function()
+		UI.bouton(guide, "PASSER", 114, 69, 58, 12, function()
 			Api.actions.PasserTuto:emettre()
 		end, { style = "violet", taille = 6, z = 7, petales = false })
 		if e.n ~= etape then
