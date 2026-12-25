@@ -142,7 +142,7 @@ local function construire()
 		gui.LightInfluence, gui.MaxDistance = 0, 160
 		local repere = Instance.new("Attachment")
 		repere.Parent = dalle
-		repere.WorldPosition = pos + Vector3.new(0, if tuto then 9 else 16, 0)
+		repere.WorldPosition = pos + Vector3.new(0, if tuto then 5.5 elseif i <= 2 then 11 else 16, 0)
 		gui.Parent = repere
 		local texte = Instance.new("TextLabel")
 		texte.Size, texte.BackgroundTransparency = UDim2.fromScale(1, 1), 1
