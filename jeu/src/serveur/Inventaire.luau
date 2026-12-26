@@ -1,5 +1,6 @@
 --!strict
 -- Le sac de chaque joueur, sa barre rapide, la fabrication, et le trou commun où l'on jette les ressources.
+local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local E = require(RS.Jeu.Equilibrage)
@@ -202,6 +203,10 @@ function Inventaire.a(j: Player): boolean
 end
 
 function Inventaire.vider()
+	-- on repose son arme : elle ne suit pas dans le lobby
+	for _, j in Players:GetPlayers() do
+		j:SetAttribute("Arme", nil)
+	end
 	table.clear(fiches)
 	Inventaire.trou = {}
 	Inventaire.bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0 }

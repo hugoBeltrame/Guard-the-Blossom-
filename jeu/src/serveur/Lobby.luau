@@ -66,6 +66,7 @@ local function partir(z: Zone)
 		for _, j in z.joueurs do
 			Reseau.a(j, "Etat", "depart", n)
 		end
+		z.texte.Text = `DÉPART\nDANS {n}`
 		task.wait(1)
 		if #z.joueurs < (z.taille or 0) then
 			z.depart = false

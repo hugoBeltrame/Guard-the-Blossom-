@@ -11,7 +11,7 @@ local Monde = require(script.Parent.Monde)
 local Partie = require(script.Parent.Partie)
 
 local Tuto = { fin = nil :: ((Player) -> ())? }
-local passe, nuitDemandee = false, false
+local nuitDemandee = false
 
 type Etape = {
 	titre: string, texte: string?, icone: string,
@@ -107,16 +107,13 @@ local ETAPES: { Etape } = {
 		end,
 	},
 	{
-		titre = "LANCE LA NUIT", icone = "lune", guide = { "nuit" }, nuit = true,
+		titre = "PASSE LE JOUR", icone = "lune", guide = { "nuit" }, nuit = true,
 		compte = function()
 			return if nuitDemandee then 1 else 0, 1
 		end,
 	},
 }
 
-function Tuto.passer()
-	passe = true
-end
 function Tuto.demanderNuit()
 	nuitDemandee = true
 end
@@ -143,7 +140,7 @@ local function vague(moi: number): boolean
 	end
 	while #Insectes.vivants > 0 do
 		task.wait(0.3)
-		if passe or not Partie.encore(moi) then
+		if not Partie.encore(moi) then
 			return false
 		end
 	end
@@ -151,7 +148,7 @@ local function vague(moi: number): boolean
 end
 
 function Tuto.derouler(moi: number)
-	passe, nuitDemandee = false, false
+	nuitDemandee = false
 	Partie.dire("jour", 1)
 	task.wait(1)
 	for i, e in ETAPES do
@@ -159,7 +156,7 @@ function Tuto.derouler(moi: number)
 			e.avant()
 		end
 		local vu = ""
-		while Partie.encore(moi) and not passe do
+		while Partie.encore(moi) do
 			local j = Players:GetPlayers()[1]
 			if not j then
 				return
@@ -182,11 +179,8 @@ function Tuto.derouler(moi: number)
 		if not Partie.encore(moi) then
 			return
 		end
-		if passe then
-			break
-		end
 	end
-	local gagne = not passe and vague(moi)
+	local gagne = vague(moi)
 	if not Partie.encore(moi) then
 		return
 	end

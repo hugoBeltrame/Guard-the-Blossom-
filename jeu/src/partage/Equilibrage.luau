@@ -2,14 +2,15 @@
 -- Tous les chiffres du jeu : c'est ici qu'on règle la difficulté.
 local E = {}
 
-E.JOUR = 180 -- secondes pour récolter et construire
-E.PREMIER_JOUR = 210
+E.JOUR = 120 -- secondes pour récolter et construire : il faut se presser
+E.PREMIER_JOUR = 150
 E.NUITS = 10 -- nuits à tenir pour gagner
 E.ARBRE = 4000 -- vie du grand sakura
 E.SOIN_MATIN = 0.25 -- part de sa vie que l'arbre retrouve chaque matin
 E.REPARE_MATIN = 0.5 -- part des dégâts réparée sur les constructions
 E.JOUEUR_PV = 100
 E.JOUEUR_VITESSE = 22
+E.RETOUR = 6 -- secondes entre la mort et le retour
 E.DEPART = { HachePierre = 1, PiochePierre = 1, bois = 10, pierre = 6 }
 E.CASES_BARRE = 6
 

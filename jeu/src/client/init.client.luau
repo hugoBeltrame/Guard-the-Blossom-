@@ -1,6 +1,5 @@
 --!strict
 -- Relie les menus, les commandes et le serveur, et fait avancer tous les dessins à chaque image.
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local moi = Players.LocalPlayer
 local Catalogue = require(RS:WaitForChild("Jeu"):WaitForChild("Catalogue"))
 local E = require(RS.Jeu.Equilibrage)
+local Grille = require(RS.Jeu.Grille)
 local Reseau = require(RS.Jeu.Reseau)
 local Menus = script.Parent:WaitForChild("MenusBlossom")
 local Api: any = require(Menus:WaitForChild("Api"))
@@ -21,6 +21,7 @@ local Insectes = require(script.Insectes)
 local Menace = require(script.Menace)
 local Message = require(script.Message)
 local Modeles = require(script.Modeles)
+local Mort = require(script.Mort)
 local Sons = require(script.Sons)
 require(script.Effets)
 
@@ -37,6 +38,15 @@ Reseau.quand("Etat", function(cle: string, valeur: any)
 	end
 	if cle == "terriers" then
 		Menace.montrer(valeur)
+	end
+	if cle == "reste" and valeur then
+		-- la fin du jour approche
+		if valeur == 30 then
+			Message("Plus que 30 secondes avant la nuit !")
+		end
+		if valeur <= 10 and valeur > 0 then
+			Sons.jouer("compte")
+		end
 	end
 	if cle == "depart" and valeur then
 		Sons.jouer(if valeur > 1 then "compte" else "depart")
@@ -99,7 +109,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "PasserTuto", "Rejouer", "RetourLobby" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Rejouer", "RetourLobby" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)
@@ -162,138 +172,86 @@ task.spawn(function()
 	end
 end)
 
+-- Les têtes en haut à droite, et la surbrillance des coéquipiers
+task.spawn(function()
+	local avant = ""
+	while true do
+		task.wait(0.2)
+		Mort.eclairer(enJeu)
+		local liste, cle = {}, ""
+		local tous = Players:GetPlayers()
+		table.sort(tous, function(x: Player, y: Player)
+			-- nous d'abord
+			return if (x == moi) ~= (y == moi) then x == moi else x.UserId < y.UserId
+		end)
+		for i, j in tous do
+			local h = j.Character and j.Character:FindFirstChildOfClass("Humanoid")
+			local retour = Mort.retours[j]
+			local pv = if h and not retour then math.ceil(h.Health / math.max(1, h.MaxHealth) * 20) / 20 else 0
+			liste[i] = { id = j.UserId, nom = j.DisplayName, vivant = retour == nil, pv = pv, retour = retour }
+			cle ..= `{j.UserId} {pv} {retour};`
+		end
+		if cle ~= avant then
+			avant = cle
+			Api.changer("equipe", liste)
+		end
+	end
+end)
+
 ------------------------------------------------------------ frapper
 local pret = 0
 local maintenu = false
--- Les arbres, rochers et buissons, avec leur pied et leur rayon
-local noeuds: { [Model]: { pos: Vector3, rayon: number } } = {}
-local function noeud(m: Model, tag: string): { pos: Vector3, rayon: number }?
-	if not noeuds[m] and m:IsDescendantOf(workspace) and #m:GetChildren() > 0 then
-		local cf, t = m:GetBoundingBox()
-		noeuds[m] = { pos = cf.Position - Vector3.new(0, t.Y / 2, 0), rayon = if tag == "Bois" then 2.5 else math.min(t.X, t.Z) / 2 }
-	end
-	return noeuds[m]
-end
-
--- Sans souris, on vise tout seul : l'insecte à portée, sinon ce que l'outil sait récolter
 local PLAT = Vector3.new(1, 0, 1)
-local function viserSeul(r: BasePart, a: any): Vector3
-	local cam = workspace.CurrentCamera.CFrame.LookVector
-	local devant = (cam * PLAT).Unit
+local TIRS = { tir = true, bombe = true, sort = true } :: { [string]: boolean }
+
+-- On frappe droit devant le personnage. Un tir peut s'incliner vers l'insecte qui est devant lui.
+local function viser(arme: any): Vector3?
+	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r then
+		return nil
+	end
+	local devant = (r.CFrame.LookVector * PLAT).Unit
+	if not TIRS[arme.genre] then
+		return devant
+	end
 	local origine = r.Position + Vector3.new(0, 1.2, 0)
-	local pres = a.genre ~= "tir" and a.genre ~= "bombe" and a.genre ~= "sort"
 	local but: Vector3?, mieux = nil, math.huge
 	for _, p in (workspace:FindFirstChild("Insectes") :: Instance):GetChildren() do
 		if p:IsA("BasePart") then
 			local f = Catalogue[p:GetAttribute("Modele") :: string]
-			local c = p.Position + Vector3.new(0, f.taille.Y / 2, 0)
-			local e = (c - origine) * PLAT
-			local d = math.max(0, e.Magnitude - math.min(f.taille.X, f.taille.Z) / 2)
-			local face = if e.Magnitude > 0.5 then e.Unit:Dot(devant) else 1
-			-- de loin, on tire vers là où l'on regarde
-			if d < a.portee + (if pres then 2 else 0) and (pres or face > 0.35) then
-				local note = d * (2 - face)
-				if note < mieux then
-					but, mieux = c, note
+			local e = p.Position + Vector3.new(0, f.taille.Y / 2, 0) - origine
+			local plat = e * PLAT
+			if plat.Magnitude > 0.5 and e.Magnitude < arme.portee then
+				local face = plat.Unit:Dot(devant)
+				local note = plat.Magnitude * (1 + 6 * (1 - face))
+				if face > 0.88 and note < mieux then
+					but, mieux = e, note
 				end
 			end
 		end
 	end
-	if but then
-		return but - origine
+	if not but and arme.zone then
+		-- personne en face : la bombe ou le sort tombe au sol, un peu plus loin
+		local p = r.Position + devant * arme.portee * 0.5
+		but = Vector3.new(p.X, Grille.sol(p.X, p.Z) or r.Position.Y - 3, p.Z) - origine
 	end
-	if a.genre == "coup" then
-		-- d'abord ce que l'outil casse ; sinon le reste, et le serveur dira quel outil prendre
-		for _, bon in { true, false } do
-			mieux = math.huge
-			for tag in E.recolte :: any do
-				if ((tag == "Pierre") == (a.pierre ~= nil)) ~= bon then
-					continue
-				end
-				for _, m in CollectionService:GetTagged(tag) do
-					local n = if m:IsA("Model") and not m:GetAttribute("Epuise") then noeud(m, tag) else nil
-					if n then
-						local e = (n.pos - origine) * PLAT
-						local d = e.Magnitude - n.rayon
-						local haut = origine.Y - n.pos.Y
-						if d < a.portee and d < mieux and haut > -9 and haut < 14 and e.Magnitude > 0.5 then
-							but, mieux = e, d
-						end
-					end
-				end
-			end
-			if but then
-				return but
-			end
-		end
-		return r.CFrame.LookVector * PLAT
-	end
-	return cam
+	return if but then but.Unit else devant
 end
 
--- `ou` : le point de l'écran qu'on vient de toucher
-local function viser(arme: any, ou: Vector2?): Vector3?
-	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local cam = workspace.CurrentCamera
-	if not r then
-		return nil
-	end
-	local rayon: Ray
-	if ou then
-		rayon = cam:ViewportPointToRay(ou.X, ou.Y)
-	elseif Appareil.mode ~= "clavier" then
-		local d = viserSeul(r, arme)
-		return if d.Magnitude > 0.1 then d.Unit else nil
-	elseif UserInputService.MouseBehavior == Enum.MouseBehavior.Default then
-		local p = UserInputService:GetMouseLocation()
-		rayon = cam:ViewportPointToRay(p.X, p.Y)
-	else
-		rayon = cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y * 0.45)
-	end
-	local origine = r.Position + Vector3.new(0, 1.2, 0)
-	-- un insecte proche de la ligne de visée est pris pour cible
-	local but, mieux = nil, 6
-	for _, p in (workspace:FindFirstChild("Insectes") :: Instance):GetChildren() do
-		if p:IsA("BasePart") then
-			local f = Catalogue[p:GetAttribute("Modele") :: string]
-			local c = p.Position + Vector3.new(0, f.taille.Y / 2, 0)
-			local e = c - rayon.Origin
-			local d = (e - rayon.Direction * e:Dot(rayon.Direction)).Magnitude - math.min(f.taille.X, f.taille.Z) / 2
-			if e:Dot(rayon.Direction) > 0 and d < mieux and (c - origine).Magnitude < 140 then
-				but, mieux = c, d
-			end
-		end
-	end
-	if not but then
-		local params = RaycastParams.new()
-		params.FilterDescendantsInstances = { moi.Character :: Instance }
-		local t = workspace:Raycast(rayon.Origin, rayon.Direction * 300, params)
-		but = if t then t.Position else rayon.Origin + rayon.Direction * 150
-	end
-	local dir = (but :: Vector3) - origine
-	return if dir.Magnitude > 0.5 then dir.Unit else nil
-end
-
-local function frapper(ou: Vector2?)
+local function frapper()
 	local id = moi:GetAttribute("Arme") :: string?
 	local corps = moi.Character
 	local h = corps and corps:FindFirstChildOfClass("Humanoid")
 	if not enJeu or not corps or not h or h.Health <= 0 or not id or id == "" or not E.armes[id] or os.clock() < pret or Api.calque() ~= nil then
 		return
 	end
-	local dir = viser(E.armes[id], ou)
+	local dir = viser(E.armes[id])
 	if not dir then
 		return
 	end
 	pret = os.clock() + Catalogue[id].anims.Action.duree
 	Armes.frapper(corps, id)
 	Reseau.demander("Frapper", dir)
-	-- le corps se tourne vers la cible
-	local r = corps:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local plat = dir * Vector3.new(1, 0, 1)
-	if r and plat.Magnitude > 0.1 then
-		r.CFrame = CFrame.lookAlong(r.Position, plat)
-	end
 end
 
 Api.maintenir = function(oui: boolean)
@@ -341,7 +299,7 @@ UserInputService.TouchTapInWorld:Connect(function(ou, pris)
 		Constructions.viser(0, (doigt :: Vector2).X, (doigt :: Vector2).Y)
 		construire()
 	else
-		frapper(point)
+		frapper()
 	end
 end)
 
@@ -398,10 +356,11 @@ RunService.PreRender:Connect(function(dt)
 		end
 	end
 	Guide.avancer(horloge)
-	Menace.avancer(horloge, cam)
+	Menace.avancer(horloge)
 	Insectes.avancer(dt, cam.CFrame)
 	Constructions.avancer(dt, cam.CFrame)
 	Armes.avancer(dt)
+	Mort.avancer(dt)
 	Modeles.dessiner()
 	Decor.avancer(dt)
 	local nuit = workspace:GetAttribute("Nuit") == true
@@ -481,5 +440,14 @@ end
 Insectes.commencer()
 Constructions.commencer()
 Armes.commencer()
+Mort.commencer(function()
+	maintenu = false
+	if enJeu then
+		Api.mort(E.RETOUR)
+	end
+end)
+moi.CharacterAdded:Connect(function()
+	Api.mort(nil)
+end)
 task.spawn(Decor.commencer)
 Reseau.demander("Pret")

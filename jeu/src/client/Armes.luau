@@ -34,6 +34,10 @@ end
 local function verifier(j: Player)
 	local id = j:GetAttribute("Arme") :: string?
 	local corps = j.Character
+	local h = corps and corps:FindFirstChildOfClass("Humanoid")
+	if h and h.Health <= 0 then
+		id = nil -- il est en pixels
+	end
 	local t = tenues[j]
 	if t and (t.id ~= id or t.corps ~= corps) then
 		lacher(j)

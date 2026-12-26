@@ -75,6 +75,7 @@ local function finir(gagne: boolean)
 	numero += 1
 	Partie.finie = true
 	dire("terriers", nil)
+	dire("reste", nil)
 	table.clear(votes)
 	Inventaire.bilan.nuits = if gagne then E.NUITS else v.jour - 1
 	for _, j in Players:GetPlayers() do
@@ -120,6 +121,7 @@ local function jour(moi: number, n: number): boolean
 	local duree = if n == 1 then E.PREMIER_JOUR else E.JOUR
 	local debut = os.clock()
 	local seconde = 0
+	dire("reste", duree)
 	while os.clock() - debut < duree and not saute do
 		task.wait(0.2)
 		if moi ~= numero then
@@ -128,6 +130,7 @@ local function jour(moi: number, n: number): boolean
 		if math.floor(os.clock() - debut) > seconde then
 			seconde += 1
 			dire("temps", math.min(1, (os.clock() - debut) / duree))
+			dire("reste", math.max(0, duree - seconde))
 		end
 	end
 	return true
@@ -149,7 +152,7 @@ function Partie.passerJour(j: Player)
 		saute = true
 	else
 		dire("votes", { pour = pour, total = math.floor(total / 2) + 1 })
-		Reseau.tous("Message", j.DisplayName .. " veut passer à la nuit")
+		Reseau.tous("Message", j.DisplayName .. " veut passer le jour")
 	end
 end
 
@@ -183,7 +186,10 @@ local function nuit(moi: number, n: number, special: Plan?): boolean
 	dire("temps", 0)
 	dire("nuit", true)
 	workspace:SetAttribute("Nuit", true)
+	dire("reste", nil)
 	Reseau.tous("Annonce", "nuit", n)
+	-- à la tombée de la nuit, ce qui a été récolté repousse
+	Monde.repousser(Arbre.pv / Arbre.max)
 
 	local terriers = prevus
 	task.wait(4)
@@ -273,6 +279,7 @@ function Partie.arreter()
 	Monde.ouvrir(false)
 	dire("tuto", nil)
 	dire("votes", nil)
+	dire("reste", nil)
 	dire("terriers", nil)
 	Insectes.vider()
 	Construction.vider()

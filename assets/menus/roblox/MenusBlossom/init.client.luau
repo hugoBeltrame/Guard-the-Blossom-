@@ -14,6 +14,7 @@ local Config = require(script.Config)
 local Decouverte = require(script.Decouverte)
 local Dessins = require(script.Dessins)
 local Guidage = require(script.Guidage)
+local Retour = require(script.Retour)
 local Transition = require(script.Transition)
 local UI = require(script.UI)
 
@@ -256,6 +257,17 @@ Api.fin = function(gagne: boolean)
 end
 Api.annoncer = function(genre: string, n: any)
 	Annonce(dessus, menus.vl, menus.vh, genre, n)
+end
+local tombe: Frame? = nil
+Api.mort = function(secondes: number?)
+	if tombe then
+		tombe:Destroy()
+		tombe = nil
+	end
+	if secondes then
+		menus.fermer()
+		tombe = Retour(dessus, menus.vl, menus.vh, secondes)
+	end
 end
 Api.decouverte = function(id: string, pieces: number)
 	Decouverte(dessus, menus, id, pieces)

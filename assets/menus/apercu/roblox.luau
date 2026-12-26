@@ -575,6 +575,13 @@ end, function(code)
 	elseif c[1] == "nuit" then Api.changer("nuit", c[2] == "1")
 	elseif c[1] == "demo" then Demo.lancer()
 	elseif c[1] == "appareil" then G.require(instances["MenusBlossom/Appareil"]).poser(c[2])
+	elseif c[1] == "reste" then Api.changer("reste", tonumber(c[2]))
+	elseif c[1] == "mort" then Api.mort(tonumber(c[2]))
+	elseif c[1] == "equipe" then
+		-- equipe <vivant 1|0> ... : un chiffre par joueur
+		local l = {}
+		for i = 2, #c do l[i - 1] = { id = i, nom = "Joueur" .. i, vivant = c[i] == "1", pv = if c[i] == "1" then 1 / i + 0.2 else 0, retour = horloge + 6 } end
+		Api.changer("equipe", l)
 	elseif c[1] == "attente" then Api.attente("Ta première partie arrive")
 	elseif c[1] == "lieu" then Api.changer("lieu", c[2])
 	elseif c[1] == "decouvre" then G.task.spawn(Api.decouverte, c[2], 10)
@@ -587,7 +594,7 @@ end, function(code)
 		-- etape <n>|<titre>|<icone>|<compte>|<texte>|<guide séparé par des virgules>
 		local e = string.split(string.sub(code, 7), "|")
 		Api.changer("tuto", { n = tonumber(e[1]), total = 11, titre = e[2], icone = e[3], compte = if e[4] ~= "" then e[4] else nil,
-			texte = if e[5] ~= "" then e[5] else nil, guide = if e[6] ~= "" then string.split(e[6], ",") else nil, nuit = e[6] == "nuit" })
+			texte = if e[5] ~= "" then e[5] else nil, guide = if e[6] ~= "" and e[6] ~= "x" then string.split(e[6], ",") else nil, nuit = e[6] == "nuit" })
 	end
 end, function(nom)
 	-- pixels d'un dessin en hexadécimal, pour les tests

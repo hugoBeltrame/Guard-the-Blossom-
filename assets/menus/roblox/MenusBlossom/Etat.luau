@@ -5,11 +5,15 @@ local Signal = require(script.Parent.Signal)
 
 export type Joueur = { nom: string, perso: number, id: number? }
 
+export type Equipier = { id: number, nom: string, vivant: boolean, pv: number, retour: number? }
+
 local Etat = {}
 
 Etat.v = {
 	jour = 1,
 	nuit = false,
+	reste = nil :: number?, -- secondes avant la nuit
+	equipe = {} :: { Equipier }, -- les joueurs de la partie
 	temps = 0, -- avancée du jour ou de la nuit, de 0 à 1
 	vie = 1, -- vie du sakura, de 0 à 1
 	insectes = 0,

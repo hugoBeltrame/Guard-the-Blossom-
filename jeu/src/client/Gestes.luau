@@ -12,7 +12,8 @@ local gestes: { [string]: Geste } = {}
 local actifs: { [Model]: { geste: Geste, t: number } } = {}
 local tenues: { [Model]: Pose } = {} -- la pose des bras tant que l'arme est en main
 
-local function lire(nom: string): Geste?
+local lire: (string) -> Geste?
+function lire(nom: string): Geste?
 	if gestes[nom] then
 		return gestes[nom]
 	end
@@ -39,6 +40,25 @@ local function lire(nom: string): Geste?
 		end
 		g.temps[i], g.poses[i] = k.Time, pose
 		g.duree = k.Time
+	end
+	-- Sur un corps en blocs, la main gauche ne peut pas rejoindre la droite : le bras passerait à travers le torse.
+	-- Pour l'outil et la masse, il garde l'animation de marche ; pour l'arc et la fronde, il se tend devant pendant le tir.
+	if nom == "Recolte" or nom == "Lourd" or nom == "TirArc" or nom == "TirFronde" then
+		local tir = string.find(nom, "^Tir") ~= nil
+		local modele = if tir then lire("Sort") else nil
+		local tendu = if modele then modele.poses[math.ceil(#modele.poses * 0.55)] else nil
+		for i, pose in g.poses do
+			local f = g.temps[i] / g.duree
+			for _, piece in { "LeftUpperArm", "LeftLowerArm", "LeftHand" } do
+				if not tir then
+					pose[piece] = nil
+				elseif tendu and f > 0.08 and f < 0.75 then
+					pose[piece] = tendu[piece]
+				else
+					pose[piece] = g.poses[1][piece]
+				end
+			end
+		end
 	end
 	gestes[nom] = g
 	return g
@@ -78,8 +98,24 @@ function Gestes.tenir(corps: Model, nom: string?)
 	tenues[corps] = pose
 end
 
+-- Le personnage sort du sol en tournant : seul son image bouge, son corps physique est déjà en place
+local SORTIE = 1.1
+local sorties: { [Model]: number } = {}
+function Gestes.sortir(corps: Model)
+	sorties[corps] = 0
+end
+
 -- Après l'animation de marche, avant la physique : on remplace le haut du corps
 RunService.Stepped:Connect(function(_, dt)
+	for corps, t in sorties do
+		t += dt
+		sorties[corps] = if t < SORTIE and corps.Parent then t else nil :: any
+		local art = articulation(corps, "LowerTorso")
+		if art and t < SORTIE then
+			local k = 1 - (1 - t / SORTIE) ^ 3
+			art.Transform = CFrame.new(0, -7 * (1 - k), 0) * CFrame.Angles(0, (1 - k) * math.pi * 2, 0)
+		end
+	end
 	for corps, pose in tenues do
 		if not corps.Parent then
 			tenues[corps] = nil

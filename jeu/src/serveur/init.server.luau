@@ -21,7 +21,7 @@ local Tuto = require(script.Tuto)
 local prive = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 local prets: { [Player]: boolean } = {}
 
-Players.RespawnTime = 6
+Players.RespawnTime = E.RETOUR
 -- le serveur public ne sert que de lobby : la map n'y est pas ; dans Studio, tout est au même endroit
 if prive or RunService:IsStudio() then
 	Monde.construire()
@@ -38,6 +38,14 @@ local function joueur(j: Player)
 			h.Health = h.MaxHealth
 			h.UseJumpPower = false
 			h.JumpHeight = 9
+			-- le corps reste debout : chez les joueurs, il part en pixels (client/Mort)
+			h.BreakJointsOnDeath = false
+			h.Died:Connect(function()
+				local r = c:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if r then
+					r.Anchored = true
+				end
+			end)
 		end
 	end
 	j.CharacterAdded:Connect(corps)
@@ -184,11 +192,6 @@ Reseau.quand("PasserJour", limiter(3, enJeu(function(j)
 		Partie.passerJour(j)
 	end
 end)))
-Reseau.quand("PasserTuto", limiter(2, function()
-	if Partie.tuto then
-		Tuto.passer()
-	end
-end))
 -- « Je sais jouer » : on ne propose plus le tuto
 Reseau.quand("TutoVu", limiter(1, function(j)
 	Memoire.finirTuto(j)

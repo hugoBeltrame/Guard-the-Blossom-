@@ -6,6 +6,7 @@ local Api = require(M.Api)
 local Config = require(M.Config)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
+local Equipe = require(M.Equipe)
 local Particules = require(M.Particules)
 local UI = require(M.UI)
 local UserInputService = game:GetService("UserInputService")
@@ -138,8 +139,9 @@ return function(parent: Frame, menus: any)
 		UI.cadre(ciel, x, 24 - hh, 4, hh, hex("#2f8a3a"), 4)
 		UI.cadre(ciel, x, 24 - hh, 4, 1, hex("#8be04a"), 5)
 	end
-	UI.encart(cad, lc / 2 - 36, 29, 72, 14, 1)
+	UI.encart(cad, lc / 2 - 54, 29, 108, 14, 1)
 	local titreJour = UI.texte(cad, "", lc / 2, 32, C.blanc, 8, "milieu", 8)
+	local minuteur = UI.texte(cad, "", lc / 2 + 49, 32, C.or_, 8, "droite", 8)
 	local k = if Etat.v.nuit then 1 else 0
 	Anim.boucle(ciel, function(t, dt)
 		k += ((if Etat.v.nuit then 1 else 0) - k) * math.min(1, dt * 2)
@@ -161,20 +163,29 @@ return function(parent: Frame, menus: any)
 	UI.objet(infoNuit, "ic_insecte", 9, 7, 14, 6)
 	local reste = UI.texte(infoNuit, "", 44, 3, hex("#ff9a9a"), 8, "milieu", 6)
 	local function jourChange()
+		local r = if Etat.v.nuit then nil else Etat.v.reste
 		titreJour.poser((if Etat.v.nuit then "NUIT " else "JOUR ") .. Etat.v.jour)
+		-- à côté, le temps qu'il reste avant la nuit
+		titreJour.cadre.Position = UDim2.fromOffset(lc / 2 - (if r then 21 else 0), 32)
+		minuteur.poser(if r then string.format("%d:%02d", r // 60, r % 60) else "")
+		minuteur.couleur(if r and r <= 20 then hex("#ff5a5a") else C.or_)
+		if r and r <= 20 then
+			Anim.pulser(minuteur.cadre, 0.3)
+		end
 		infoNuit.Visible = Etat.v.nuit
 	end
 	-- le jour, un bouton pour lancer la nuit sans attendre
 	local toucheNuit = menus.touche("nuit")
-	local lp = if doigt then 100 elseif toucheNuit and #toucheNuit > 1 then 114 else 88
-	local passer = UI.bouton(cad, if toucheNuit then `NUIT ({toucheNuit})` else "NUIT", lc / 2 - lp / 2, 47, lp, if doigt then 22 else 16, function()
+	local motNuit = if toucheNuit then `PASSER LE JOUR ({toucheNuit})` else "PASSER LE JOUR"
+	local lp = if toucheNuit and #toucheNuit > 1 then 148 else 134
+	local passer = UI.bouton(cad, motNuit, lc / 2 - lp / 2, 47, lp, if doigt then 22 else 16, function()
 		Api.actions.PasserJour:emettre()
-	end, { style = "violet", icone = "lune", z = 6, petales = false })
+	end, { style = "violet", icone = "lune", taille = 6, z = 6, petales = false })
 	UI.repere("nuit", passer.cadre)
 	local function passerChange()
 		local v = Etat.v.votes
 		passer.cadre.Visible = not Etat.v.nuit and (Etat.v.tuto == nil or Etat.v.tuto.nuit == true)
-		passer.texte(if v then `NUIT {v.pour}/{v.total}` elseif toucheNuit then `NUIT ({toucheNuit})` else "NUIT")
+		passer.texte(if v then `PASSER LE JOUR {v.pour}/{v.total}` else motNuit)
 	end
 	for _, cle in { "nuit", "votes", "tuto" } do
 		Etat.quand(cadre, cle, passerChange)
@@ -187,6 +198,7 @@ return function(parent: Frame, menus: any)
 		end
 	end
 	Etat.quand(cadre, "jour", jourChange)
+	Etat.quand(cadre, "reste", jourChange)
 	Etat.quand(cadre, "nuit", function(v)
 		jourChange()
 		if v then
@@ -229,6 +241,9 @@ return function(parent: Frame, menus: any)
 			end
 		end
 	end)
+
+	-- les joueurs, à gauche des ressources
+	Equipe(cadre, vl - md - 68, mh + 5)
 
 	------------------------------------------------------------ barre rapide
 	local N, COTE = 6, if doigt then 30 else 28

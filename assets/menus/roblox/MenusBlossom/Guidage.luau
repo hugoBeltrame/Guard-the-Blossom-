@@ -163,19 +163,11 @@ return function(parent: Instance, menus: any)
 		return Appareil.phrase(ou)
 	end
 
-	-- la consigne
-	local L, H = 196, 40
-	-- au doigt, à droite de la ligne de boutons
-	local doigt = menus.tactile
-	local px = if doigt then math.max(vl / 2, menus.marges.g + 166 + L / 2) else vl / 2
-	local py = if doigt then 78 else 74
-	local panneau = UI.cadre(cadre, px, py, L, H, nil, 7)
-	panneau.AnchorPoint = Vector2.new(0.5, 0)
+	-- la consigne : un petit panneau à droite, sous les ressources, pour ne pas cacher le jeu
+	local L, H = 176, 30
+	local panneau = UI.cadre(cadre, vl - menus.marges.d - L - 5, 0, L, H, nil, 7)
 	local fond = UI.cadre(panneau, 0, 0, L, H, nil, 1)
-	UI.bouton(panneau, "PASSER", if doigt then L - 58 else L + 5, if doigt then H + 3 else 12, if doigt then 58 else 50, if doigt then 19 else 13, function()
-		Api.actions.PasserTuto:emettre()
-	end, { style = "violet", taille = 6, z = 7, petales = false })
-	local compte: UI.Texte?, jauge: Frame?
+	local compte: UI.Texte?, jauge: Frame?, aide: UI.Texte?
 	local etape = -1
 
 	local function dessiner()
@@ -190,22 +182,21 @@ return function(parent: Instance, menus: any)
 			compte, jauge = nil, nil
 			UI.encart(fond, 0, 0, L, H, 1)
 			if e.icone then
-				UI.objet(fond, e.icone, 21, 20, 28, 6)
+				UI.objet(fond, e.icone, 15, 14, 20, 6)
 			end
-			UI.texte(fond, e.titre, 40, 7, C.or_, if (utf8.len(e.titre) or 0) > 18 then 6 else 8, "gauche", 6)
+			UI.texte(fond, e.titre, 28, 6, C.or_, 6, "gauche", 6)
+			aide = UI.texte(fond, traduire(e.texte), 28, 16, C.blanc, 6, "gauche", 6)
 			if e.compte then
-				UI.cadre(fond, 40, 22, 104, 8, C.encre, 5)
-				jauge = UI.cadre(fond, 41, 23, 0, 6, C.vert, 6)
-				compte = UI.texte(fond, "", L - 8, 22, C.blanc, 8, "droite", 6)
-			elseif e.texte then
-				UI.texte(fond, traduire(e.texte), 40, 23, C.blanc, 6, "gauche", 6)
+				UI.cadre(fond, 3, 25, L - 6, 2, C.encre, 5)
+				jauge = UI.cadre(fond, 3, 25, 0, 2, C.vert, 6)
+				compte = UI.texte(fond, "", L - 6, 6, C.blanc, 6, "droite", 6)
 			end
 			Anim.pulser(panneau, 0.25)
 		end
 		if e.compte and compte and jauge then
 			compte.poser(e.compte)
 			local fait, total = string.match(e.compte, "(%d+)/(%d+)")
-			Anim.vers(jauge, 0.25, { Size = UDim2.fromOffset(math.floor(102 * math.min(1, tonumber(fait) :: number / tonumber(total) :: number)), 6) })
+			Anim.vers(jauge, 0.25, { Size = UDim2.fromOffset(math.floor((L - 6) * math.min(1, tonumber(fait) :: number / tonumber(total) :: number)), 2) })
 		end
 	end
 	Etat.quand(cadre, "tuto", dessiner)
@@ -224,11 +215,14 @@ return function(parent: Instance, menus: any)
 		end
 		-- un grand panneau est ouvert : la lumière suffit
 		panneau.Visible = ouvert == nil or ouvert == "construction"
-		-- sous le bouton NUIT quand c'est lui qu'on éclaire
-		panneau.Position = UDim2.fromOffset(px, if e.nuit and ouvert == nil and not doigt then 112 else py)
+		-- pendant qu'on construit, les ressources sont cachées : il remonte
+		panneau.Position = UDim2.fromOffset(vl - menus.marges.d - L - 5, if ouvert == "construction" then 74 else menus.marges.h + 84)
 		local ou: string?, dit: string? = nil, nil
 		if e.guide and not (ouvert and LIBRES[ouvert]) then
 			ou, dit = GUIDES[e.guide[1]](e.guide[2], e.guide[3])
+		end
+		if aide then
+			aide.poser(dit or traduire(e.texte))
 		end
 		local but = if ou then UI.reperes[ou] else nil
 		local vu = but ~= nil and but:IsDescendantOf(game) and but.AbsoluteSize.X > 1
@@ -264,7 +258,8 @@ return function(parent: Instance, menus: any)
 			fleche.Position = UDim2.fromOffset(cx, if dessus then y - 11 - saut else y2 + 11 + saut)
 			dire((if Appareil.mode == "manette" then nil else dit) or touche(ou :: string), math.clamp(cx, 60, vl - 60), if dessus then y - 32 - saut else y2 + 23 + saut)
 		else
-			dire(dit or (if ouvert == nil and e.compte then traduire(e.texte) else ""), if doigt then px else vl / 2, (if doigt then 147 else 122) + 2 * math.sin(t * 5))
+			bulle.Visible = false
+			mot.poser("")
 		end
 		return false
 	end)
