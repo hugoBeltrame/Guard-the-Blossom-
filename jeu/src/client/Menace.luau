@@ -111,7 +111,7 @@ function Menace.avancer(t: number, cam: Camera)
 			-- derrière nous : au bord, du bon côté
 			x, y = if p.X > 0 then ecran.X else 0, ecran.Y * 0.55
 		end
-		v.etiquette.Position = UDim2.fromOffset(math.clamp(x, 165, ecran.X - 90), math.clamp(y, ecran.Y * 0.4, ecran.Y * 0.7))
+		v.etiquette.Position = UDim2.fromOffset(math.clamp(x, 165, ecran.X - (if ecran.X < 1000 then 190 else 90)), math.clamp(y, ecran.Y * 0.4, ecran.Y * 0.7))
 		local loin = if r then math.floor((r.Position - v.points[1]).Magnitude) else 0
 		local fleche = if p.Z >= 0 then (if p.X > 0 then " >" else "< ") else ""
 		v.etiquette.Text = if fleche == " >" then `INSECTES {loin}m >` else `{fleche}INSECTES {loin}m`

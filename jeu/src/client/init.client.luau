@@ -71,6 +71,7 @@ Reseau.quand("Fermer", function()
 end)
 Reseau.quand("Partie", function()
 	enJeu, fini, boss = true, nil, false
+	Api.changer("choix", 1) -- le serveur repart aussi de la première case
 	Api.partie()
 end)
 Reseau.quand("Fin", function(gagne: boolean)
@@ -302,6 +303,12 @@ Api.maintenir = function(oui: boolean)
 	end
 end
 Api.construire = construire
+Api.sauter = function()
+	local h = moi.Character and moi.Character:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.Jump = true
+	end
+end
 
 UserInputService.InputBegan:Connect(function(input, pris)
 	if pris or game:GetService("GuiService").MenuIsOpen then
@@ -371,14 +378,19 @@ RunService.PreRender:Connect(function(dt)
 	if construit then
 		-- la pièce suit la souris ; au doigt, elle reste où l'on a touché ; à la manette, devant le joueur
 		local p: Vector2
+		local depuis: Vector3?, vers: Vector3? = nil, nil
 		if Appareil.mode == "clavier" then
 			p = UserInputService:GetMouseLocation()
 		elseif Appareil.mode == "tactile" and doigt then
 			p = doigt :: Vector2
 		else
 			p = devant(cam)
+			local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r then
+				depuis, vers = r.Position, (cam.CFrame.LookVector * PLAT).Unit
+			end
 		end
-		Constructions.viser(dt, p.X, p.Y)
+		Constructions.viser(dt, p.X, p.Y, depuis, vers)
 		local _, cible = Constructions.cible()
 		if cible ~= Api.etat.cible then
 			Api.changer("cible", cible)
@@ -438,6 +450,21 @@ moi.CharacterAdded:Connect(corps)
 if moi.Character then
 	task.spawn(corps, moi.Character)
 end
+-- Au téléphone, la caméra de Roblox suit nos déplacements : le saut de la map au lobby la retourne.
+-- On la coupe deux images pour qu'elle oublie d'où l'on vient, et on la remet dans notre dos.
+moi.CharacterAdded:Connect(function(c)
+	local r = c:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if r then
+		task.wait(0.1)
+		local cam = workspace.CurrentCamera
+		cam.CameraType = Enum.CameraType.Scriptable
+		RunService.Heartbeat:Wait()
+		RunService.Heartbeat:Wait()
+		local t = r.Position + Vector3.new(0, 1.5, 0)
+		cam.CFrame = CFrame.lookAt(t - r.CFrame.LookVector * 12 + Vector3.new(0, 4, 0), t)
+		cam.CameraType = Enum.CameraType.Custom
+	end
+end)
 
 while not Api.pret do
 	task.wait()

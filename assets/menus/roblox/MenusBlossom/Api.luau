@@ -60,6 +60,8 @@ Api.pret = false -- vrai quand les fonctions ci-dessus marchent
 
 -- À remplacer par le jeu : le gros bouton « frapper » du téléphone est tenu (true) ou lâché (false)
 Api.maintenir = function(_oui: boolean) end
+-- À remplacer par le jeu : le bouton de saut, quand la barre de construction cache celui de Roblox
+Api.sauter = function() end
 -- À remplacer par le jeu : pose ou améliore, comme un clic en mode construction
 Api.construire = function() end
 -- À remplacer par le jeu : appelé quand on veut ouvrir la table ou le trou, loin des deux

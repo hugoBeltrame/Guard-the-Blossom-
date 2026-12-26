@@ -120,6 +120,11 @@ return function(parent: Frame, menus: any)
 			Api.construire()
 		end, { style = "vert", icone = "ic_coche", taille = 16, z = 6, petales = false })
 		UI.repere("poser", ok.cadre)
+		-- la barre cache le bouton de saut de Roblox : en voici un autre
+		local saut = UI.bouton(cadre, "", vl - md - 116, vh - HB - mb - 46, 36, 34, function()
+			Api.sauter()
+		end, { style = "violet", z = 6, petales = false })
+		UI.imageC(saut.corps, "ic_fleche", 18, 17, 8).Rotation = -90
 	elseif manette then
 		UI.texte(bas, menus.touche("ameliorer"), droite - 4, 21, C.mauve, 6, "droite", 6)
 		UI.texte(bas, menus.touche("tourner"), droite - 4, 51, C.mauve, 6, "droite", 6)

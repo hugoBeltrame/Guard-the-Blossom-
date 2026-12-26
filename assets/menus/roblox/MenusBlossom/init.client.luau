@@ -134,6 +134,8 @@ local base: { nom: string?, arg: any } = { nom = nil, arg = nil }
 -- panneau du dessus
 local calque: any = nil -- { nom, arg, cadre, fermer }
 
+local foyerBase: GuiObject? = nil -- à retrouver quand le panneau se ferme
+
 local function montrerBase(nom: string?, arg: any)
 	bas:ClearAllChildren()
 	menus.gain = function() end
@@ -143,6 +145,7 @@ local function montrerBase(nom: string?, arg: any)
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, nom == nil)
 	end)
 	ECRANS[nom or "accueil"](bas, menus, arg)
+	foyerBase = UI.foyer
 end
 
 function menus.fermer(sec: boolean?)
@@ -151,6 +154,7 @@ function menus.fermer(sec: boolean?)
 	if not c then
 		return
 	end
+	UI.foyer = foyerBase
 	if base.nom == "jeu" then
 		bas.Visible = true
 	end
@@ -316,17 +320,29 @@ end)
 
 ------------------------------------------------------------ manette
 -- le bouton choisi est entouré d'or
-local choix = UI.cadre(gui, 0, 0, 0, 0, nil, 1)
+local choix = UI.cadre(gui, 0, 0, 0, 0, nil, 100)
 choix.Name = "Choix"
 choix.Visible = false
-choix.Position, choix.Size = UDim2.fromOffset(-5, -5), UDim2.new(1, 10, 1, 10)
 for _, r in { { 0, 0, 1, 0 }, { 0, 1, 1, 0 }, { 0, 0, 0, 1 }, { 1, 0, 0, 1 } } do
 	local f = UI.cadre(choix, 0, 0, 0, 0, UI.C.or_)
 	f.AnchorPoint = Vector2.new(r[1], r[2])
 	f.Position, f.Size = UDim2.fromScale(r[1], r[2]), UDim2.new(r[3], if r[3] == 0 then 4 else 0, r[4], if r[4] == 0 then 4 else 0)
 end
 pcall(function()
-	(joueurGui :: any).SelectionImageObject = choix
+	-- on dessine le cadre nous-mêmes : celui de Roblox devient invisible
+	local vide = Instance.new("Frame")
+	vide.BackgroundTransparency = 1;
+	(joueurGui :: any).SelectionImageObject = vide
+end)
+Anim.boucle(racine, function(t)
+	local s = if Appareil.mode == "manette" then GuiService.SelectedObject else nil
+	choix.Visible = s ~= nil and s:IsDescendantOf(gui) and s.AbsoluteSize.X > 1
+	if s and choix.Visible then
+		local p, m = s.AbsolutePosition - gui.AbsolutePosition, 6 + math.sin(t * 6)
+		choix.Position = UDim2.fromOffset(p.X - m, p.Y - m)
+		choix.Size = UDim2.fromOffset(s.AbsoluteSize.X + 2 * m, s.AbsoluteSize.Y + 2 * m)
+	end
+	return false
 end)
 
 local dernier: { x: number, y: number }? = nil -- où était le choix : s'il disparaît, on reprend le bouton le plus proche

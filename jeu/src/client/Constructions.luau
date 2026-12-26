@@ -290,7 +290,8 @@ local filtre = RaycastParams.new()
 filtre.FilterType = Enum.RaycastFilterType.Include
 
 -- (x, y) : le point de l'écran sous la souris ou le doigt
-function Constructions.viser(dt: number, x: number, y: number)
+-- `depuis` et `vers` : sans souris, où est le joueur et où il regarde
+function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?, vers: Vector3?)
 	local cam = workspace.CurrentCamera
 	local map = workspace:FindFirstChild("Map")
 	local col = map and map:FindFirstChild("Collisions")
@@ -306,9 +307,23 @@ function Constructions.viser(dt: number, x: number, y: number)
 	local rayon = cam:ViewportPointToRay(x, y)
 
 	if outil == "ameliorer" then
-		filtre.FilterDescendantsInstances = { workspace:FindFirstChild("Constructions") :: Instance }
-		local r = workspace:Raycast(rayon.Origin, rayon.Direction * 200, filtre)
-		local s = if r then suivis[r.Instance :: BasePart] else nil
+		local s = nil
+		if depuis and vers then
+			-- la construction la plus proche devant le joueur : un mur est trop mince pour le viser au centre
+			local mieux = math.huge
+			for bloc, suivi in suivis do
+				local e = (bloc.Position - depuis) * Vector3.new(1, 0, 1)
+				local d = e.Magnitude
+				local face = if d > 2 then e.Unit:Dot(vers) else 1
+				if d < 18 and face > 0.4 and d * (2 - face) < mieux then
+					s, mieux = suivi, d * (2 - face)
+				end
+			end
+		else
+			filtre.FilterDescendantsInstances = { workspace:FindFirstChild("Constructions") :: Instance }
+			local r = workspace:Raycast(rayon.Origin, rayon.Direction * 200, filtre)
+			s = if r then suivis[r.Instance :: BasePart] else nil
+		end
 		if s ~= survolee then
 			if survolee then
 				abimer(survolee)
