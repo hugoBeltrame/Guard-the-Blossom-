@@ -12,6 +12,9 @@ local gestes: { [string]: Geste } = {}
 local actifs: { [Model]: { geste: Geste, t: number } } = {}
 local tenues: { [Model]: Pose } = {} -- la pose des bras tant que l'arme est en main
 
+local DEUX_MAINS = { Recolte = true, Lourd = true, Estoc = true, Faux = true, TirArbalete = true, TirCanon = true } :: { [string]: boolean }
+local TENDU = { TirArc = true, TirFronde = true } :: { [string]: boolean }
+
 local lire: (string) -> Geste?
 function lire(nom: string): Geste?
 	if gestes[nom] then
@@ -42,21 +45,13 @@ function lire(nom: string): Geste?
 		g.duree = k.Time
 	end
 	-- Sur un corps en blocs, la main gauche ne peut pas rejoindre la droite : le bras passerait à travers le torse.
-	-- Pour l'outil et la masse, il garde l'animation de marche ; pour l'arc et la fronde, il se tend devant pendant le tir.
-	if nom == "Recolte" or nom == "Lourd" or nom == "TirArc" or nom == "TirFronde" then
-		local tir = string.find(nom, "^Tir") ~= nil
-		local modele = if tir then lire("Sort") else nil
-		local tendu = if modele then modele.poses[math.ceil(#modele.poses * 0.55)] else nil
-		for i, pose in g.poses do
-			local f = g.temps[i] / g.duree
+	-- Pour les armes à deux mains, il garde l'animation de marche ; pour l'arc et la fronde, il se tend devant pendant le tir.
+	local modele = if TENDU[nom] then lire("Sort") else nil
+	if modele or DEUX_MAINS[nom] then
+		local tendu: Pose = if modele then modele.poses[math.ceil(#modele.poses * 0.55)] else {}
+		for _, pose in g.poses do
 			for _, piece in { "LeftUpperArm", "LeftLowerArm", "LeftHand" } do
-				if not tir then
-					pose[piece] = nil
-				elseif tendu and f > 0.08 and f < 0.75 then
-					pose[piece] = tendu[piece]
-				else
-					pose[piece] = g.poses[1][piece]
-				end
+				pose[piece] = tendu[piece]
 			end
 		end
 	end
@@ -92,13 +87,14 @@ function Gestes.tenir(corps: Model, nom: string?)
 	end
 	local pose: Pose = { RightUpperArm = debut.RightUpperArm, RightLowerArm = debut.RightLowerArm, RightHand = debut.RightHand }
 	local gauche = debut.LeftUpperArm
-	if gauche and select(2, (LIBRE:Inverse() * gauche):ToAxisAngle()) > 0.3 then
+	if gauche and not TENDU[nom :: string] and select(2, (LIBRE:Inverse() * gauche):ToAxisAngle()) > 0.3 then
 		pose.LeftUpperArm, pose.LeftLowerArm, pose.LeftHand = gauche, debut.LeftLowerArm, debut.LeftHand
 	end
 	tenues[corps] = pose
 end
 
--- Le personnage sort du sol en tournant : seul son image bouge, son corps physique est déjà en place
+-- Le personnage sort du sol : seule son image monte, son corps physique est déjà en place.
+-- Sans le faire tourner : sur les nouveaux avatars, ça ferait aussi tourner le corps physique
 local SORTIE = 1.1
 local sorties: { [Model]: number } = {}
 function Gestes.sortir(corps: Model)
@@ -113,7 +109,7 @@ RunService.Stepped:Connect(function(_, dt)
 		local art = articulation(corps, "LowerTorso")
 		if art and t < SORTIE then
 			local k = 1 - (1 - t / SORTIE) ^ 3
-			art.Transform = CFrame.new(0, -7 * (1 - k), 0) * CFrame.Angles(0, (1 - k) * math.pi * 2, 0)
+			art.Transform = CFrame.new(0, -7 * (1 - k), 0)
 		end
 	end
 	for corps, pose in tenues do

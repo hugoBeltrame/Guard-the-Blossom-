@@ -12,13 +12,13 @@ return function(parent: Instance, vl: number, vh: number, secondes: number): Fra
 	f.Name = "Retour"
 	f.BackgroundTransparency = 1
 	Anim.vers(f, 0.5, { BackgroundTransparency = 0.6 })
-	local bande = UI.cadre(f, 0, vh * 0.5, vl, 0, C.noir, 1)
+	local bande = UI.cadre(f, 0, vh * 0.42, vl, 0, C.noir, 1)
 	bande.AnchorPoint = Vector2.new(0, 0.5)
 	bande.BackgroundTransparency = 0.35
-	Anim.vers(bande, 0.35, { Size = UDim2.fromOffset(vl, 96) }, Anim.sortie, 0.4)
-	local titre = UI.texte(f, "TU ES TOMBÉ", vl / 2, vh * 0.5 - 36, Color3.fromHex("#ff8a8a"), 16, "milieu", 3)
+	Anim.vers(bande, 0.35, { Size = UDim2.fromOffset(vl, 88) }, Anim.sortie, 0.4)
+	local titre = UI.texte(f, "TU ES TOMBÉ", vl / 2, vh * 0.42 - 36, Color3.fromHex("#ff8a8a"), 16, "milieu", 3)
 	Anim.surgir(titre.cadre, 0.5)
-	local sous = UI.texte(f, "Retour dans", vl / 2, vh * 0.5 - 13, C.blanc, 8, "milieu", 3)
+	local sous = UI.texte(f, "Retour dans", vl / 2, vh * 0.42 - 13, C.blanc, 8, "milieu", 3)
 	Anim.surgir(sous.cadre, 0.6)
 	local vu = -1
 	local chiffre: ImageLabel? = nil
@@ -31,9 +31,9 @@ return function(parent: Instance, vl: number, vh: number, secondes: number): Fra
 			end
 			local nom = "titre_" .. n % 10
 			local _, h = Dessins.taille(nom)
-			local im = UI.imageC(f, nom, vl / 2, vh * 0.5 + 21, 4, 32 / h)
+			local im = UI.imageC(f, nom, vl / 2, vh * 0.42 + 21, 4, 32 / h)
 			Anim.surgir(im, 0, 0.25)
-			Particules.eclat(f, vl / 2, vh * 0.5 + 21, 10, "petale", 40)
+			Particules.eclat(f, vl / 2, vh * 0.42 + 21, 10, "petale", 40)
 			chiffre = im
 		end
 		return false
