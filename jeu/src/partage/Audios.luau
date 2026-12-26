@@ -19,6 +19,7 @@ return {
 		jour_oiseaux = { "rbxassetid://9116971175", 6 },
 		nuit_grillons = { "rbxassetid://9117114470", 4 },
 		cascade = { "rbxassetid://9120550276", 0.8 },
+		pluie = { "rbxassetid://9120550276", 0.6 }, -- la cascade, de plus loin
 		vent_mort = { "rbxassetid://9114625552", 0.4 },
 		bourdonnement = { "rbxassetid://9112882157", 1.6 },
 		grouillement = { "rbxassetid://9113983657", 0.35, 0.49 },

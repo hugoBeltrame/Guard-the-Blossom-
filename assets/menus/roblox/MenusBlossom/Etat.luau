@@ -28,11 +28,18 @@ Etat.v = {
 	votes = nil :: { pour: number, total: number }?, -- joueurs qui veulent passer le jour
 	tutoFait = nil :: boolean?, -- false : ce joueur n'a jamais fait le tuto
 	tuto = nil :: any?, -- étape du tuto : { n, total, titre, texte, icone, compte, guide, nuit }
-	groupe = nil :: { taille: number, joueurs: { Joueur }, amis: boolean? }?,
+	groupe = nil :: { taille: number, joueurs: { Joueur }, amis: boolean?, sansFin: boolean? }?,
 	depart = nil :: number?, -- compte à rebours du groupe
-	bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0, pieces = 0 },
+	bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0, pieces = 0, record = nil :: number? }, -- record : seulement en mode sans fin
 	pieces = 0,
 	niveaux = {} :: { [string]: number }, -- améliorations permanentes achetées
+	styles = {} :: { [string]: boolean }, -- styles de la boutique déjà à soi
+	porte = {} :: { [string]: string }, -- famille -> style porté
+	familleStyle = "arme", -- dernier onglet ouvert dans la boutique
+	cadeau = nil :: { jour: number, pret: boolean, attente: number }?, -- cadeau du jour ; attente : secondes avant demain
+	record = 0, -- nuits tenues en mode sans fin
+	classement = nil :: any, -- liste { id, nom, nuits }, ou false si Roblox ne répond pas
+	special = nil :: string?, -- nuit spéciale annoncée
 	decouverts = {} :: { [string]: boolean }, -- insectes déjà tués au moins une fois
 	famille = "tourelles", -- dernier onglet ouvert dans les améliorations
 	atelier = { famille = "", recette = "" }, -- ce que montre la table d'assemblage

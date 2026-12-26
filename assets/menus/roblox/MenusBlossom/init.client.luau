@@ -13,6 +13,7 @@ local Api = require(script.Api)
 local Config = require(script.Config)
 local Decouverte = require(script.Decouverte)
 local Dessins = require(script.Dessins)
+local Etat = require(script.Etat)
 local Guidage = require(script.Guidage)
 local Retour = require(script.Retour)
 local Transition = require(script.Transition)
@@ -25,6 +26,9 @@ local ECRANS = {
 	attente = require(script.Ecrans.Attente),
 	accueil = require(script.Ecrans.Accueil),
 	boutique = require(script.Ecrans.Boutique),
+	styles = require(script.Ecrans.Styles),
+	cadeau = require(script.Ecrans.Cadeau),
+	classement = require(script.Ecrans.Classement),
 	groupe = require(script.Ecrans.Groupe),
 	sac = require(script.Ecrans.Sac),
 	atelier = require(script.Ecrans.Atelier),
@@ -88,6 +92,7 @@ local menus = {
 	vh = 270,
 	marges = { g = 0, h = 0, d = 0, b = 0 },
 	gain = function(_id: string, _n: number) end,
+	cadeau = function(_jour: number, _pieces: number, _style: string?) end,
 } :: any
 
 -- 1 gros pixel = un nombre rond de vrais pixels dès que l'écran est assez grand
@@ -231,11 +236,24 @@ end
 function menus.titre()
 	passer("titre", "vite")
 end
+-- Le cadeau du jour s'ouvre tout seul, une fois, dès qu'on arrive dans le lobby
+local offert = false
+local function offrir()
+	local c = Etat.v.cadeau
+	if not offert and c and c.pret and base.nom == nil and not calque and not passage then
+		offert = true
+		menus.ouvrir("cadeau")
+	end
+end
+Etat.quand(gui, "cadeau", offrir)
+
 -- le jeu réel attend que le joueur entre dans la zone ; la démo ouvre le groupe tout de suite
 function menus.lobby()
 	passer(nil, nil, false, function()
 		if Config.demo then
 			menus.ouvrir("groupe")
+		else
+			offrir()
 		end
 	end)
 end
@@ -255,13 +273,25 @@ Api.fin = function(gagne: boolean)
 	UI.son(if gagne then "victoire" else "defaite")
 	passer("fin", gagne, not gagne)
 end
-Api.annoncer = function(genre: string, n: any)
-	Annonce(dessus, menus.vl, menus.vh, genre, n)
+Api.annoncer = function(genre: string, n: any, special: string?)
+	Annonce(dessus, menus.vl, menus.vh, genre, n, special)
 end
-local tombe: Frame? = nil
-Api.mort = function(secondes: number?)
+Api.cadeau = function(jour: number, pieces: number, style: string?)
+	menus.cadeau(jour, pieces, style)
+end
+local tombe: Retour.Retour? = nil
+Api.releve = function(par: string?, k: number)
 	if tombe then
-		tombe:Destroy()
+		tombe.aider(par, k)
+	end
+end
+Api.mort = function(secondes: number?)
+	if tombe and secondes then
+		tombe.regler(secondes)
+		return
+	end
+	if tombe then
+		tombe.cadre:Destroy()
 		tombe = nil
 	end
 	if secondes then
@@ -433,8 +463,12 @@ UserInputService.InputBegan:Connect(function(input)
 	if base.nom == nil then
 		if k == K.boutique then
 			menus.ouvrir("boutique")
-		elseif k == K.carnet then
-			menus.ouvrir("carnet")
+		else
+			for _, nom in { "carnet", "styles", "cadeau", "classement" } do
+				if k == K[nom] then
+					menus.ouvrir(nom)
+				end
+			end
 		end
 		return
 	elseif base.nom ~= "jeu" then

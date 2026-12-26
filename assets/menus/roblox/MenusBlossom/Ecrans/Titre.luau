@@ -91,7 +91,7 @@ return function(parent: Frame, menus: any, arg: any)
 
 	local choix = {
 		{ "JOUER", "rose", "ic_fleche", menus.lobby },
-		{ "TUTO", "or_", "ic_coche", function() menus.ouvrir("tuto") end },
+		{ "BOUTIQUE", "or_", "ic_couronne", function() menus.ouvrir("styles") end },
 		{ "ARSENAL", "violet", "ic_epee", function() menus.ouvrir("atelier", "voir") end },
 		{ "INSECTES", "violet", "ic_insecte", function() menus.ouvrir("carnet") end },
 		{ "RÉGLAGES", "violet", "ic_rouage", function() menus.ouvrir("reglages") end },

@@ -54,7 +54,7 @@ end
 local function renforcer(p: Piece, t: E.Tourelle): E.Tourelle
 	local r = table.clone(t)
 	r.degats *= 1 + Progres.valeur(p.niveaux, "degatsTourelle")
-	r.portee *= 1 + Progres.valeur(p.niveaux, "portee")
+	r.portee *= (1 + Progres.valeur(p.niveaux, "portee")) * (if Insectes.special == "brume" then 0.75 else 1)
 	r.pause = math.max(t.pause, p.fiche.anims.Tir.duree) / (1 + Progres.valeur(p.niveaux, "cadence"))
 	return r
 end

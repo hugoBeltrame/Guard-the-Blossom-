@@ -40,7 +40,11 @@ return {
 		boutique = Enum.KeyCode.DPadLeft,
 		pause = Enum.KeyCode.DPadRight,
 		nuit = Enum.KeyCode.DPadDown,
-		carnet = Enum.KeyCode.DPadRight, -- dans le lobby
+		-- dans le lobby
+		carnet = Enum.KeyCode.DPadRight,
+		styles = Enum.KeyCode.DPadUp,
+		cadeau = Enum.KeyCode.DPadDown,
+		classement = Enum.KeyCode.ButtonY,
 		fermer = Enum.KeyCode.ButtonB,
 		valider = Enum.KeyCode.ButtonA,
 		frapper = Enum.KeyCode.ButtonR2,

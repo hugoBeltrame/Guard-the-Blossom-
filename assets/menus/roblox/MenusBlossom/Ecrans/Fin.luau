@@ -52,16 +52,38 @@ return function(parent: Frame, menus: any, gagne: any)
 	end
 
 	-- le titre, lettre par lettre
-	local mot = if gagne then "VICTOIRE" else "DÉFAITE"
+	local record = Etat.v.bilan.record -- mode sans fin
+	local mot = if record then `NUIT {Etat.v.bilan.nuits + 1}` elseif gagne then "VICTOIRE" else "DÉFAITE"
 	local total, lettres = 0, {}
 	for _, code in utf8.codes(mot) do
+		if code == 32 then
+			total += 20
+			table.insert(lettres, { nom = "", l = 22, h = 0 })
+			continue
+		end
 		local nom = "titre_" .. utf8.char(code)
 		local l, h = Dessins.taille(nom)
 		table.insert(lettres, { nom = nom, l = l * 2, h = h * 2 })
 		total += l * 2 - 2
 	end
 	local x = (vl - total) / 2
+	if record then
+		local n = Etat.v.bilan.nuits
+		local t = UI.texte(cadre, if n > record then "NOUVEAU RECORD !" else `Ton record : {record} nuits tenues`, vl / 2, 84, if n > record then C.or_ else C.blanc, if n > record then 16 else 8, "milieu", 14)
+		Anim.surgir(t.cadre, debut + 0.9)
+		if n > record then
+			for i = 0, 5 do
+				Anim.apres(cadre, debut + 1 + i * 0.3, function()
+					Particules.eclat(cadre, vl * (0.25 + 0.5 * ((i * 3) % 6) / 5), 80, 22, "petale", 30)
+				end)
+			end
+		end
+	end
 	for i, k in lettres do
+		if k.nom == "" then
+			x += k.l - 2
+			continue
+		end
 		local cx, cy = x + k.l / 2, 62 - k.h / 2
 		local im = UI.imageC(cadre, k.nom, cx, -50, 10 + i, 2)
 		if not gagne then

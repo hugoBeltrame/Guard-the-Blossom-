@@ -25,7 +25,7 @@ bord.Color, bord.Thickness, bord.LineJoinMode = Color3.fromHex("#f6b93b"), 3, En
 bord.Parent = cadre
 
 local tour = 0
-return function(texte: string)
+return function(texte: string, duree: number?)
 	tour += 1
 	local moi = tour
 	-- sur un petit écran, le texte rétrécit pour tenir, et laisse la place aux pouces
@@ -35,7 +35,7 @@ return function(texte: string)
 	cadre.Text, cadre.Visible = texte, true
 	cadre.Position = UDim2.fromScale(0.5, y + 0.03)
 	TweenService:Create(cadre, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, y) }):Play()
-	task.delay(2.4, function()
+	task.delay(duree or 2.4, function()
 		if moi == tour then
 			cadre.Visible = false
 		end

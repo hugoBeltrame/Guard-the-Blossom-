@@ -229,4 +229,12 @@ D.insectes = {
 	{ id = "Colosse", nom = "Colosse des racines", vole = false, boss = true, texte = "Une colline qui marche. Le dernier gardien.", butin = { "carapace", "essence" } },
 } :: { { id: string, nom: string, vole: boolean, fort: boolean?, boss: boolean?, texte: string, butin: { string } } }
 
+-- Les nuits spéciales, annoncées dès le matin
+D.speciales = {
+	lune = { nom = "Lune de sang", texte = "Insectes plus rapides, butin doublé !", couleur = "#ff5a5a", bandes = { "#1c0410", "#5c0f24", "#b3202e" }, grain = "braise" },
+	brume = { nom = "Nuit de brume", texte = "Tes tourelles voient moins loin.", couleur = "#c4c9ec", bandes = { "#1f2338", "#4a5078", "#8f93b8" }, grain = "cendre" },
+	pluie = { nom = "Nuit de pluie", texte = "Le feu s'éteint, les volants ralentissent.", couleur = "#8fc4ff", bandes = { "#0a1430", "#1d3a6e", "#3f78b8" }, grain = "luciole" },
+	petales = { nom = "Nuit des pétales", texte = "Le sakura guérit toute la nuit.", couleur = "#ff9fe0", bandes = { "#3a1050", "#8a2690", "#e07ae0" }, grain = "petale" },
+} :: { [string]: { nom: string, texte: string, couleur: string, bandes: { string }, grain: string } }
+
 return D

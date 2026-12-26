@@ -64,4 +64,7 @@ return {
 	TroncBalancier={famille="pieges",anims={Repos={duree=2.0},Declenche={duree=1.2,impacts={0.264,0.66}},Construction={duree=0.8},Destruction={duree=1.0}},modeles={TroncBalancier={rang=1,taille=Vector3.new(8.3,9.0,3.8),bas=0},TroncBraise={rang=2,taille=Vector3.new(8.3,9.0,3.8),bas=0},}},
 	ChampignonRebond={famille="pieges",anims={Repos={duree=2.0},Declenche={duree=1.2,impacts={0.192}},Construction={duree=0.8},Destruction={duree=1.0}},modeles={ChampignonRebond={rang=1,taille=Vector3.new(7.7,3.5,7.7),bas=0},RebondLunaire={rang=2,taille=Vector3.new(7.7,3.5,7.7),bas=0},}},
 	FlaqueMiel={famille="pieges",anims={Repos={duree=2.0},Declenche={duree=1.2,impacts={0.24}},Construction={duree=0.8},Destruction={duree=1.0}},modeles={FlaqueMiel={rang=1,taille=Vector3.new(9.0,1.9,7.7),bas=0},FlaqueSeve={rang=2,taille=Vector3.new(9.0,1.9,7.7),bas=0},}},
+	Corps={famille="joueur",anims={Mort={duree=2.6},Apparition={duree=2.6}},modeles={Corps={rang=1,taille=Vector3.new(4.0,5.6,1.4),bas=0},}},
+	Bouton={famille="joueur",anims={Pousse={duree=1.2},Repos={duree=2.0},Eclot={duree=0.8}},modeles={Bouton={rang=1,taille=Vector3.new(2.6,5.6,1.6),bas=0},}},
+	Fleur={famille="joueur",anims={Eclosion={duree=2.8}},modeles={Fleur={rang=1,taille=Vector3.new(7.5,7.2,8.5),bas=0},}},
 }

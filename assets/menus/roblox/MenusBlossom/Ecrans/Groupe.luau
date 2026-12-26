@@ -39,6 +39,14 @@ return function(parent: Frame, menus: any)
 	end
 	UI.bouton(e1, "", 132, 15, 24, 20, function() regler(-1) end, { style = "violet", icone = "ic_flecheg" })
 	UI.bouton(e1, "", 216, 15, 24, 20, function() regler(1) end, { style = "violet", icone = "ic_fleche" })
+	-- dix nuits, ou jusqu'à ce que l'arbre tombe
+	local sansFin = false
+	local mode: UI.Bouton
+	mode = UI.bouton(e1, "10 NUITS", 258, 15, 100, 20, function()
+		sansFin = not sansFin
+		mode.texte(if sansFin then "SANS FIN" else "10 NUITS")
+		mode.style(if sansFin then "or_" else "violet")
+	end, { style = "violet" })
 	-- qui peut entrer
 	local amis = false
 	local qui: UI.Bouton
@@ -48,7 +56,7 @@ return function(parent: Frame, menus: any)
 		qui.style(if amis then "or_" else "violet")
 	end, { style = "violet", icone = "ic_joueur" })
 	local creer = UI.bouton(e1, "CRÉER LE GROUPE", 192, 46, 166, 22, function()
-		Api.actions.CreerGroupe:emettre(taille, amis)
+		Api.actions.CreerGroupe:emettre(taille, amis, sansFin)
 	end, { style = "rose", reflet = true })
 	UI.foyer = creer.cadre
 

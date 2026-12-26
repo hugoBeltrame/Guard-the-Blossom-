@@ -85,8 +85,50 @@ local function poses(a: Anim): { { CFrame } }
 	return res
 end
 
+-- Un style de la boutique : `tons` du plus foncé au plus clair remplacent les couleurs du modèle.
+-- `selon` : couleur d'origine -> numéro du ton ; les autres couleurs ne changent pas.
+export type Teinte = { id: string, tons: { string }, brille: boolean?, selon: { [string]: number }? }
+
+local function clarte(c: Color3): number
+	return 0.3 * c.R + 0.55 * c.G + 0.15 * c.B
+end
+
+local function teindre(g: Gabarit, t: Teinte): Gabarit
+	local n: Gabarit = { pieces = {}, os = g.os, decale = g.decale }
+	local mini, maxi = 1, 0
+	for _, p in g.pieces do
+		mini, maxi = math.min(mini, clarte(p.Color)), math.max(maxi, clarte(p.Color))
+	end
+	for i, p in g.pieces do
+		local c = p:Clone() :: Part
+		local k: number? = nil -- place dans les tons, de 1 au dernier
+		if t.selon then
+			k = t.selon["#" .. p.Color:ToHex()]
+		else
+			k = 1 + (clarte(p.Color) - mini) / math.max(0.01, maxi - mini) * (#t.tons - 1)
+		end
+		if k then
+			local bas = math.clamp(math.floor(k), 1, #t.tons)
+			local haut = math.min(bas + 1, #t.tons)
+			c.Color = Color3.fromHex(t.tons[bas]):Lerp(Color3.fromHex(t.tons[haut]), k - bas)
+			if t.brille and k > #t.tons * 0.62 then
+				c.Material = Enum.Material.Neon
+			end
+		end
+		n.pieces[i] = c
+	end
+	return n
+end
+
 -- Les Parts d'un modèle, fabriquées une fois puis copiées
-local function gabarit(id: string, s: Source): Gabarit
+local function gabarit(id: string, s: Source, teinte: Teinte?): Gabarit
+	if teinte then
+		local cle = id .. "|" .. teinte.id
+		if not gabarits[cle] then
+			gabarits[cle] = teindre(gabarit(id, s), teinte)
+		end
+		return gabarits[cle]
+	end
 	if gabarits[id] then
 		return gabarits[id]
 	end
@@ -123,6 +165,25 @@ function Modeles.dessiner()
 	end
 end
 
+-- La pose d'une animation à l'instant `t`, os par os : sert à animer le corps du joueur
+function Modeles.pose(id: string, nom: string, t: number): { [string]: CFrame }
+	local f = Catalogue[id]
+	local s = charger(f.objet, f.famille)
+	local a = s.anims[nom]
+	local p, temps = poses(a), a.temps
+	t = math.clamp(t, 0, a.duree)
+	local k = 1
+	while k < #temps - 1 and temps[k + 1] <= t do
+		k += 1
+	end
+	local x = math.clamp((t - temps[k]) / (temps[k + 1] - temps[k]), 0, 1)
+	local res = {}
+	for i, piste in a.pistes do
+		res[s.os[piste[1]][1]] = p[k][i]:Lerp(p[k + 1][i], x)
+	end
+	return res
+end
+
 local Vue = {}
 Vue.__index = Vue
 
@@ -150,7 +211,7 @@ export type Vue = typeof(setmetatable({} :: {
 	fini: boolean,
 }, Vue))
 
-function Modeles.creer(id: string, parent: Instance): Vue
+function Modeles.creer(id: string, parent: Instance, teinte: Teinte?): Vue
 	local f = Catalogue[id]
 	local s = charger(f.objet, f.famille)
 	local dossier = Instance.new("Model")
@@ -162,7 +223,8 @@ function Modeles.creer(id: string, parent: Instance): Vue
 	}, Vue) :: any
 	local maillages = RS:FindFirstChild("Maillages")
 	local source = maillages and maillages:FindFirstChild(id)
-	if source and source:IsA("MeshPart") then
+	-- un maillage a ses couleurs peintes : avec un style, on prend toujours les Parts
+	if not teinte and source and source:IsA("MeshPart") then
 		local peau = source:Clone()
 		peau.Anchored, peau.CanCollide, peau.CanQuery, peau.CanTouch = true, false, false, false
 		for _, b in peau:GetDescendants() do
@@ -185,7 +247,7 @@ function Modeles.creer(id: string, parent: Instance): Vue
 		self.peauDecale = CFrame.new(c[1], c[2], c[3])
 		peau.Parent = dossier
 	else
-		local g = gabarit(id, s)
+		local g = gabarit(id, s, teinte)
 		self.os, self.decale = g.os, g.decale
 		for i, p in g.pieces do
 			local c = p:Clone()

@@ -11,10 +11,11 @@ local Cercle = require(script.Parent.Cercle)
 local Ile = require(script.Parent.Ile)
 local Memoire = require(script.Parent.Memoire)
 
-local Lobby = { ouvert = false, surPlace = nil :: (() -> ())? }
+local Lobby = { ouvert = false, surPlace = nil :: ((boolean) -> ())? }
 
 type Place = { cadre: Frame, ombre: Frame, photo: ImageLabel }
 type Zone = { pos: Vector3, taille: number?, amis: boolean, -- amis : réservé aux amis du premier joueur
+	sansFin: boolean, -- la partie ne s'arrête pas à la dixième nuit
 	joueurs: { Player }, depart: boolean, texte: TextLabel, places: { Place }, colorer: (boolean) -> (), tuto: boolean }
 local zones: { Zone } = {}
 local dans: { [Player]: Zone } = {}
@@ -31,7 +32,7 @@ local function dire(z: Zone)
 		for i, j in z.joueurs do
 			liste[i] = { nom = j.DisplayName, perso = 1 + j.UserId % 6, id = j.UserId }
 		end
-		etat = { taille = z.taille, joueurs = liste, amis = z.amis }
+		etat = { taille = z.taille, joueurs = liste, amis = z.amis, sansFin = z.sansFin }
 	end
 	for j, autre in dans do
 		if autre == z then
@@ -42,7 +43,7 @@ local function dire(z: Zone)
 		z.texte.Text = "C'EST PARTI !"
 	elseif z.taille then
 		local n = #z.joueurs
-		z.texte.Text = `{n} {if n > 1 then "JOUEURS" else "JOUEUR"} SUR {z.taille}\n{if z.amis then "AMIS SEULEMENT" else "REJOINS-LES"}`
+		z.texte.Text = `{n} {if n > 1 then "JOUEURS" else "JOUEUR"} SUR {z.taille}\n{if z.sansFin then "SANS FIN" elseif z.amis then "AMIS SEULEMENT" else "REJOINS-LES"}`
 	else
 		z.texte.Text = "CRÉER\nUN GROUPE"
 	end
@@ -81,7 +82,7 @@ local function partir(z: Zone)
 	if RunService:IsStudio() then
 		-- Studio ne sait pas changer de serveur : la partie se joue sur place
 		if Lobby.surPlace then
-			Lobby.surPlace()
+			Lobby.surPlace(z.sansFin)
 		end
 		return
 	end
@@ -93,7 +94,7 @@ local function partir(z: Zone)
 	local ok, erreur = pcall(function()
 		local options = Instance.new("TeleportOptions")
 		options.ReservedServerId = HttpService:GenerateGUID(false) -- un nouvel identifiant crée un serveur privé
-		options:SetTeleportData({ joueurs = #groupe })
+		options:SetTeleportData({ joueurs = #groupe, sansFin = z.sansFin })
 		TeleportService:TeleportAsync(game.PlaceId, groupe, options)
 	end)
 	if not ok then
@@ -103,7 +104,7 @@ local function partir(z: Zone)
 			Reseau.a(j, "Etat", "depart", nil)
 		end
 	end
-	z.depart, z.taille, z.amis = false, nil, false
+	z.depart, z.taille, z.amis, z.sansFin = false, nil, false, false
 	table.clear(z.joueurs)
 	dire(z)
 end
@@ -118,7 +119,7 @@ local function sortir(j: Player)
 	if i then
 		table.remove(z.joueurs, i)
 		if #z.joueurs == 0 then
-			z.taille, z.amis = nil, false
+			z.taille, z.amis, z.sansFin = nil, false, false
 		end
 	end
 	if j.Parent then
@@ -173,13 +174,14 @@ local function essayer(j: Player, z: Zone)
 	rejoindre(j, z)
 end
 
-function Lobby.creer(j: Player, taille: any, amis: any)
+function Lobby.creer(j: Player, taille: any, amis: any, sansFin: any)
 	local z = dans[j]
 	if not z or z.tuto or z.taille or type(taille) ~= "number" or taille ~= taille then
 		return
 	end
 	z.taille = math.clamp(math.floor(taille), 1, 6)
 	z.amis = amis == true
+	z.sansFin = sansFin == true
 	rejoindre(j, z)
 	-- ceux qui choisissaient aussi dans ce cercle
 	for autre, ou in table.clone(dans) do
@@ -249,7 +251,7 @@ local function construire()
 		for n = 1, if tuto then 0 else 6 do
 			places[n] = place(gui)
 		end
-		zones[i] = { pos = pos, taille = nil, amis = false, joueurs = {}, depart = false, texte = texte, places = places, colorer = colorer, tuto = tuto }
+		zones[i] = { pos = pos, taille = nil, amis = false, sansFin = false, joueurs = {}, depart = false, texte = texte, places = places, colorer = colorer, tuto = tuto }
 		dire(zones[i])
 	end
 	d.Parent = workspace

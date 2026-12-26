@@ -2,14 +2,16 @@
 -- L'arme tenue par chaque joueur, avec son animation et le geste du personnage.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 local Catalogue = require(RS.Jeu.Catalogue)
 local Reseau = require(RS.Jeu.Reseau)
 local Gestes = require(script.Parent.Gestes)
 local Modeles = require(script.Parent.Modeles)
 local Sons = require(script.Parent.Sons)
+local S: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Styles)
 
 local Armes = {}
-type Tenue = { id: string, corps: Model, vues: { { vue: Modeles.Vue, main: Attachment } } }
+type Tenue = { id: string, style: string?, corps: Model, vues: { { vue: Modeles.Vue, main: Attachment } } }
 local tenues: { [Player]: Tenue } = {}
 local dossier = Instance.new("Folder")
 dossier.Name = "VueArmes"
@@ -35,11 +37,13 @@ local function verifier(j: Player)
 	local id = j:GetAttribute("Arme") :: string?
 	local corps = j.Character
 	local h = corps and corps:FindFirstChildOfClass("Humanoid")
-	if h and h.Health <= 0 then
-		id = nil -- il est en pixels
+	if h and h.Health <= 0 or corps and corps:GetAttribute("Cache") then
+		id = nil -- il est tombé, ou encore dans sa fleur
 	end
+	local style = S.porte(j, "arme")
+	local nomStyle = if style then style.id else nil
 	local t = tenues[j]
-	if t and (t.id ~= id or t.corps ~= corps) then
+	if t and (t.id ~= id or t.corps ~= corps or t.style ~= nomStyle) then
 		lacher(j)
 		t = nil :: any
 	end
@@ -48,15 +52,15 @@ local function verifier(j: Player)
 		if not droite then
 			return
 		end
-		local vues = { { vue = Modeles.creer(id, dossier), main = droite } }
+		local vues = { { vue = Modeles.creer(id, dossier, style), main = droite } }
 		local gauche = prise(corps, "Left")
 		if gauche and Catalogue[id].objet == "DagueDard" then
-			table.insert(vues, { vue = Modeles.creer(id, dossier), main = gauche })
+			table.insert(vues, { vue = Modeles.creer(id, dossier, style), main = gauche })
 		end
 		for _, v in vues do
 			v.vue:jouer("Repos")
 		end
-		tenues[j] = { id = id, corps = corps, vues = vues }
+		tenues[j] = { id = id, style = nomStyle, corps = corps, vues = vues }
 		Gestes.tenir(corps, Catalogue[id].geste)
 	end
 end

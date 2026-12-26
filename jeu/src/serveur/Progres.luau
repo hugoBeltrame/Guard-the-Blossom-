@@ -9,6 +9,8 @@ local Memoire = require(script.Parent.Memoire)
 local A: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Ameliorations)
 local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
 
+local S: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Styles)
+
 local Progres = {}
 
 local insectes: { [string]: any } = {}
@@ -62,6 +64,15 @@ function Progres.envoyer(j: Player)
 	Reseau.a(j, "Etat", "pieces", p.pieces)
 	Reseau.a(j, "Etat", "niveaux", p.niveaux)
 	Reseau.a(j, "Etat", "decouverts", p.insectes)
+	Reseau.a(j, "Etat", "styles", p.styles)
+	Reseau.a(j, "Etat", "porte", p.porte)
+	Reseau.a(j, "Etat", "record", p.record)
+	Reseau.a(j, "Etat", "cadeau", if Memoire.sur(j) then Progres.cadeau(j) else nil)
+	-- ce qu'il porte se voit chez tout le monde
+	for _, f in S.familles do
+		local id = p.porte[f.id]
+		j:SetAttribute("Style_" .. f.id, if id and p.styles[id] then id else nil)
+	end
 end
 
 function Progres.acheter(j: Player, id: any)
@@ -85,6 +96,71 @@ function Progres.acheter(j: Player, id: any)
 	Progres.corps(j)
 	Progres.envoyer(j)
 	Reseau.a(j, "Bravo")
+end
+
+------------------------------------------------------------ styles
+-- Un clic achète le style et l'enfile ; un autre clic l'enlève ou le remet
+function Progres.style(j: Player, id: any)
+	local s = if type(id) == "string" then S.par[id] else nil
+	if not s then
+		return
+	end
+	if not Memoire.sur(j) then
+		Reseau.a(j, "Message", "Tes pièces ne sont pas encore chargées")
+		return
+	end
+	local p = Memoire.profil(j)
+	if p.styles[id] then
+		Memoire.changer(j, { porte = { [s.famille] = if p.porte[s.famille] == id then "" else id } })
+	elseif not s.prix then
+		Reseau.a(j, "Message", "C'est un cadeau du jour " .. s.cadeau)
+		return
+	elseif p.pieces < s.prix then
+		Reseau.a(j, "Message", "Il te manque " .. s.prix - p.pieces .. " pièces")
+		return
+	else
+		Memoire.changer(j, { pieces = -s.prix, styles = { [id] = true }, porte = { [s.famille] = id } })
+		Reseau.a(j, "Bravo")
+	end
+	Progres.envoyer(j)
+end
+
+------------------------------------------------------------ cadeau du jour
+Progres.decalage = 0 -- pour les essais dans Studio : avance de quelques jours
+local function aujourdhui(): number
+	return os.time() // 86400 + Progres.decalage
+end
+
+-- Un cadeau par jour. Sauter un jour ne fait rien perdre : la suite attend le joueur.
+function Progres.cadeau(j: Player): { jour: number, pret: boolean, attente: number }
+	local c = Memoire.profil(j).cadeau
+	return { jour = c.n % #S.cadeaux + 1, pret = aujourdhui() > c.date, attente = 86400 - os.time() % 86400 }
+end
+
+function Progres.prendre(j: Player)
+	if not Memoire.sur(j) then
+		return
+	end
+	local info, p = Progres.cadeau(j), Memoire.profil(j)
+	if not info.pret then
+		return
+	end
+	local c = S.cadeaux[info.jour]
+	local pieces = c.pieces
+	local styles, porte = {}, {}
+	if c.style then
+		if p.styles[c.style] then
+			pieces += S.DEJA
+		else
+			local famille = S.par[c.style].famille
+			styles[c.style] = true
+			porte[famille] = c.style
+		end
+	end
+	Memoire.changer(j, { pieces = pieces, styles = styles, porte = porte, cadeau = { n = p.cadeau.n + 1, date = aujourdhui() } })
+	Progres.envoyer(j)
+	Reseau.a(j, "Cadeau", info.jour, pieces, next(styles))
+	task.spawn(Memoire.sauver, j)
 end
 
 -- Une espèce tuée pour la première fois : chaque joueur de la partie la découvre

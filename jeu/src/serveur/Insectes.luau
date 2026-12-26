@@ -32,6 +32,7 @@ export type Vivant = {
 	butin: number,
 }
 Insectes.vivants = {} :: { Vivant }
+Insectes.special = nil :: string? -- la nuit spéciale en cours (voir Equilibrage.speciales)
 -- branchés par les autres modules, pour éviter qu'ils ne se demandent les uns les autres
 Insectes.obstacle = nil :: ((Vector3, Vector3, number) -> any)? -- construction qui bloque le passage
 Insectes.casser = nil :: ((any, number) -> ())?
@@ -77,10 +78,11 @@ function Insectes.creer(id: string, chemin: { Vector3 }, force: number): Vivant
 		piece = piece, fiche = fiche, stats = s, pos = chemin[1], dir = Vector3.zAxis,
 		pv = pv, max = pv,
 		degats = s.degats * (if elite then E.ELITE.degats else 1),
-		allure = s.allure * (if elite then E.ELITE.allure else 1) * (0.92 + math.random() * 0.16),
+		allure = s.allure * (if elite then E.ELITE.allure else 1) * (0.92 + math.random() * 0.16)
+			* (if Insectes.special == "lune" then 1.2 elseif Insectes.special == "pluie" and fiche.vole then 0.7 else 1),
 		chemin = chemin, etape = 2, decale = Vector3.new(cote, 0, cote), rayon = rayon,
 		occupe = 0, coups = 0, etat = "", mort = false, furie = false, effets = {}, recul = Vector3.zero,
-		butin = if elite then E.ELITE.butin else 1,
+		butin = (if elite then E.ELITE.butin else 1) * (if Insectes.special == "lune" then 2 elseif Insectes.special == "brume" then 1.5 else 1),
 	}
 	v.pos += Vector3.new(0, altitude(v), 0)
 	v.dir = ((chemin[2] - chemin[1]) * PLAT).Unit
@@ -134,6 +136,9 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 	Reseau.effet("Degats", v.pos + Vector3.new(0, v.fiche.taille.Y, 0), math.ceil(n))
 	if recul then
 		v.recul += recul * (if v.fiche.boss then 0.08 else 4 / (2 + v.rayon))
+	end
+	if effet == "feu" and Insectes.special == "pluie" then
+		effet = nil -- la pluie éteint le feu
 	end
 	if effet then
 		local duree = ({ feu = 4, poison = 6, gel = 3, eblouir = 3 } :: { [string]: number })[effet] or 0

@@ -19,7 +19,7 @@ import bpy  # noqa: F401  (donne mathutils)
 
 RACINE = Path(__file__).resolve().parents[2]
 SORTIE = RACINE / "jeu" / "src" / "modeles"
-sys.path[:0] = [str(RACINE / "assets" / d / "src") for d in ("insectes", "arsenal")]
+sys.path[:0] = [str(RACINE / "assets" / d / "src") for d in ("insectes", "arsenal", "joueur")]
 IPS, PAS = 30, 2           # une pose sur deux : le jeu calcule les poses entre deux
 UNITE = 200                # 1 stud = 200, dans des entiers de 16 bits
 
@@ -36,6 +36,7 @@ def charger(nom_module, dossier):
 INS = charger("cat_insectes", "insectes")
 ARS = charger("cat_arsenal", "arsenal")
 import blocs  # noqa: E402
+import joueur as J  # noqa: E402
 import mouvements as M  # noqa: E402
 
 
@@ -114,6 +115,14 @@ def exporter(nom):
         poses = {a: INS.echantillonner(m, nom, a) for a in INS.DUREES[nom]}
         fiche = json.loads((RACINE / "assets/insectes/insectes.json").read_text())[nom]
         extra = f"vole={str(fiche['vole']).lower()},boss={str(fiche.get('boss', False)).lower()},"
+    elif nom in J.CATALOGUE:
+        famille, extra = "joueur", ""
+        fabrique, anims = J.CATALOGUE[nom]
+        m = fabrique()
+        modeles = [(nom, m)]
+        poses = {a: J.echantillonner(m, n, fn) for a, (n, fn, _) in anims.items()}
+        t = [round((max(c) - min(c) + 1) * m.taille, 1) for c in zip(*m.blocs)]
+        fiche = {"modeles": {nom: {"taille_studs": t}}, "animations": {a: {"duree_s": round(n / IPS, 3), "boucle": b} for a, (n, _, b) in anims.items()}}
     else:
         f = ARS.CATALOGUE[nom]
         famille = f["famille"]
@@ -152,12 +161,16 @@ def exporter(nom):
 
 
 if __name__ == "__main__":
-    noms = sys.argv[1:] or [*INS.ESPECES, *ARS.CATALOGUE]
+    noms = sys.argv[1:] or [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE]
     index = {}
     with Pool(4) as p:
         for nom, comptes, ligne in p.imap_unordered(exporter, noms):
             index[nom] = ligne
             print(nom, comptes, flush=True)
-    if len(noms) == len(INS.ESPECES) + len(ARS.CATALOGUE):
-        (SORTIE / "Index.luau").write_text("-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.\nreturn {\n"
-                                           + "\n".join(index[n] for n in noms) + "\n}\n")
+    # les objets qu'on n'a pas refaits gardent leur ligne
+    fichier = SORTIE / "Index.luau"
+    for ligne in fichier.read_text().splitlines() if fichier.exists() else []:
+        if ligne.startswith("\t"):
+            index.setdefault(ligne.strip().split("=")[0], ligne)
+    ordre = [n for n in [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE] if n in index]
+    fichier.write_text("-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.\nreturn {\n" + "\n".join(index[n] for n in ordre) + "\n}\n")

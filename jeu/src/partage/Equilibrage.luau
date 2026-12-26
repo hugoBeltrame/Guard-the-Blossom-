@@ -10,7 +10,10 @@ E.SOIN_MATIN = 0.25 -- part de sa vie que l'arbre retrouve chaque matin
 E.REPARE_MATIN = 0.5 -- part des dégâts réparée sur les constructions
 E.JOUEUR_PV = 100
 E.JOUEUR_VITESSE = 22
-E.RETOUR = 6 -- secondes entre la mort et le retour
+E.RETOUR = 6 -- secondes entre la mort et le retour, quand personne ne peut nous relever
+E.RETOUR_GROUPE = 15 -- quand un coéquipier est encore debout
+E.RELEVER = { rayon = 8, duree = 3, vie = 0.6 } -- rester près de sa fleur, pendant ce temps ; il revient avec cette part de sa vie
+E.PROTEGE = 3 -- secondes sans pouvoir être blessé, le temps de sortir de la fleur
 E.DEPART = { HachePierre = 1, PiochePierre = 1, bois = 10, pierre = 6 }
 E.CASES_BARRE = 6
 
@@ -19,7 +22,9 @@ function E.nombre(joueurs: number): number
 	return 0.7 + 0.3 * joueurs
 end
 function E.solidite(nuit: number, joueurs: number): number
-	return (1 + 0.03 * (nuit - 1)) * (0.85 + 0.15 * joueurs)
+	-- en mode sans fin, chaque nuit après la dixième compte beaucoup plus
+	local plus = math.max(0, nuit - 10)
+	return (1 + 0.03 * (nuit - 1) + 0.1 * plus + 0.012 * plus * plus) * (0.85 + 0.15 * joueurs)
 end
 
 ------------------------------------------------------------ récolte
@@ -212,6 +217,37 @@ E.nuits = {
 	{ terriers = 6, duree = 65, liste = { { "MillePattes", 4 }, { "ScorpionJade", 4 }, { "LibelluleFeu", 5 }, { "BombardierAcide", 4 }, { "VerLotus", 1 } } },
 	{ terriers = 6, duree = 75, liste = { { "MillePattesSpectral", 3 }, { "BousierMagma", 3 }, { "ManteOrchidee", 4 }, { "FourmiBraise", 10 }, { "PhaleneSang", 1 }, { "Colosse", 1 } } },
 } :: { { terriers: number, duree: number, liste: { { any } } } }
+
+-- Le plan de la nuit `n` ; après la dernière (mode sans fin), les nuits 6 à 10 reviennent avec plus d'insectes
+export type Plan = { terriers: number, duree: number, liste: { { any } } }
+function E.plan(n: number): Plan
+	if n <= E.NUITS then
+		return E.nuits[n]
+	end
+	local plus = n - E.NUITS
+	local base = E.nuits[6 + (plus - 1) % 5]
+	local liste = {}
+	for i, l in base.liste do
+		liste[i] = { l[1], math.ceil(l[2] * math.min(2.5, 1 + 0.08 * plus)) }
+	end
+	return { terriers = 6, duree = base.duree, liste = liste }
+end
+
+------------------------------------------------------------ nuits spéciales
+-- Elles tombent les nuits 3, 5, 7 et 9, une fois chacune, dans le désordre ; en mode sans fin, ça continue une nuit sur deux.
+-- Leur nom et leur texte sont dans MenusBlossom/Donnees.
+E.speciales = { "lune", "brume", "pluie", "petales" }
+E.PETALES = 0.004 -- part de sa vie que l'arbre retrouve chaque seconde pendant la nuit des pétales
+function E.ordreSpecial(): { string }
+	local ordre: { string } = {}
+	for _, id in E.speciales do
+		table.insert(ordre, math.random(#ordre + 1), id)
+	end
+	return ordre
+end
+function E.special(n: number, ordre: { string }): string?
+	return if n >= 3 and n % 2 == 1 then ordre[((n - 3) // 2) % #ordre + 1] else nil
+end
 
 E.MAX_INSECTES = 45 -- vivants en même temps ; les autres attendent dans les terriers
 

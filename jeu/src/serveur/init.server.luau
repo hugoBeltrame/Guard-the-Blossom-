@@ -1,5 +1,6 @@
 --!strict
 -- Démarre le serveur : la même place sert de lobby (serveur public) et de partie (serveur privé réservé).
+local Debris = game:GetService("Debris")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -8,6 +9,8 @@ local TeleportService = game:GetService("TeleportService")
 
 local Reseau = require(RS.Jeu.Reseau)
 local E = require(RS.Jeu.Equilibrage)
+local Chute = require(script.Chute)
+local Classement = require(script.Classement)
 local Combat = require(script.Combat)
 local Construction = require(script.Construction)
 local Inventaire = require(script.Inventaire)
@@ -21,7 +24,6 @@ local Tuto = require(script.Tuto)
 local prive = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 local prets: { [Player]: boolean } = {}
 
-Players.RespawnTime = E.RETOUR
 -- le serveur public ne sert que de lobby : la map n'y est pas ; dans Studio, tout est au même endroit
 if prive or RunService:IsStudio() then
 	Monde.construire()
@@ -38,17 +40,25 @@ local function joueur(j: Player)
 			h.Health = h.MaxHealth
 			h.UseJumpPower = false
 			h.JumpHeight = 9
-			-- le corps reste debout : chez les joueurs, il part en pixels (client/Mort)
 			h.BreakJointsOnDeath = false
 			h.Died:Connect(function()
-				local r = c:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if r then
-					r.Anchored = true
+				if j.Character == c then
+					Chute.tomber(j, c)
 				end
 			end)
+			if Partie.active then
+				-- le temps de sortir de sa fleur, rien ne peut le blesser
+				local garde = Instance.new("ForceField")
+				garde.Visible = false
+				garde.Parent = c
+				Debris:AddItem(garde, E.PROTEGE)
+			end
 		end
 	end
-	j.CharacterAdded:Connect(corps)
+	j.CharacterAdded:Connect(function(c)
+		Chute.oublier(j)
+		corps(c)
+	end)
 	if j.Character then
 		task.spawn(corps, j.Character)
 	end
@@ -68,6 +78,7 @@ Players.PlayerRemoving:Connect(function(j)
 	Partie.quitter(j)
 	Inventaire.oublier(j)
 	Combat.oublier(j)
+	Chute.oublier(j)
 	Memoire.oublier(j)
 end)
 
@@ -151,6 +162,11 @@ Reseau.quand("Pret", limiter(2, function(j)
 end))
 Reseau.quand("CreerGroupe", limiter(4, Lobby.creer))
 Reseau.quand("Acheter", limiter(6, Progres.acheter))
+Reseau.quand("Style", limiter(6, Progres.style))
+Reseau.quand("PrendreCadeau", limiter(2, Progres.prendre))
+Reseau.quand("Classement", limiter(1, function(j)
+	Reseau.a(j, "Etat", "classement", Classement.lire() or false)
+end))
 Reseau.quand("QuitterGroupe", limiter(4, Lobby.quitter))
 Reseau.quand("Frapper", limiter(12, enJeu(Combat.frapper)))
 Reseau.quand("ChoisirCase", limiter(20, enJeu(function(j, n)
@@ -236,7 +252,7 @@ Reseau.quand("FaireTuto", limiter(1, faireTuto))
 if prive then
 	task.spawn(function()
 		-- on attend tout le groupe, 40 secondes au plus
-		local debut, attendus, guide = os.clock(), 1, false
+		local debut, attendus, guide, sansFin = os.clock(), 1, false, false
 		while os.clock() - debut < 40 do
 			local n = 0
 			for j in prets do
@@ -245,6 +261,7 @@ if prive then
 				if type(info) == "table" and type((info :: any).joueurs) == "number" then
 					attendus = (info :: any).joueurs
 					guide = (info :: any).tuto == true
+					sansFin = (info :: any).sansFin == true
 				end
 			end
 			if n > 0 and n >= attendus then
@@ -252,12 +269,12 @@ if prive then
 			end
 			task.wait(0.5)
 		end
-		Partie.lancer(if guide then Tuto.derouler else nil)
+		Partie.lancer(if guide then Tuto.derouler else nil, sansFin)
 	end)
 else
-	Lobby.surPlace = function()
+	Lobby.surPlace = function(sansFin: boolean)
 		Lobby.fermer()
-		Partie.lancer()
+		Partie.lancer(nil, sansFin)
 	end
 	Lobby.ouvrir()
 end
@@ -268,7 +285,10 @@ if RunService:IsStudio() then
 	essai.OnInvoke = function(code: string, ...: any): any
 		local o = Partie.essai()
 		if code == "lancer" then
-			(Lobby.surPlace :: () -> ())()
+			-- (sans fin ?, première nuit)
+			local sansFin, n = ...
+			o.aller(n or 1);
+			(Lobby.surPlace :: (boolean) -> ())(sansFin == true)
 		elseif code == "etat" then
 			return { v = o.v, arbre = o.Arbre.pv, vivants = #o.Insectes.vivants, trou = o.Inventaire.trou, noeuds = #o.Monde.noeuds, bilan = o.Inventaire.bilan }
 		elseif code == "jour" then
@@ -286,6 +306,21 @@ if RunService:IsStudio() then
 			o.Inventaire.ajouter(j, id, n)
 		elseif code == "blesser" then
 			o.Arbre.blesser(...)
+		elseif code == "speciale" then
+			o.speciale(...) -- "lune", "brume", "pluie" ou "petales"
+		elseif code == "atterre" then
+			-- un faux coéquipier à terre, à dix pas du joueur
+			local j = ...
+			Chute.essai((j.Character :: Model):GetPivot().Position + Vector3.new(10, -3, 0))
+		elseif code == "style" then
+			local j, id = ...
+			Memoire.changer(j, { styles = { [id] = true } })
+			Progres.style(j, id)
+		elseif code == "demain" then
+			-- (joueur, nombre de jours)
+			local j, n = ...
+			Progres.decalage += n or 1
+			Progres.envoyer(j)
 		elseif code == "pieces" then
 			local j, n = ...
 			Memoire.changer(j, { pieces = n })

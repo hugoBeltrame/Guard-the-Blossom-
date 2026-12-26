@@ -13,12 +13,17 @@ local Monde = require(script.Parent.Monde)
 local Memoire = require(script.Parent.Memoire)
 local Progres = require(script.Parent.Progres)
 
-local Partie = { active = false, finie = false, tuto = false }
+local Classement = require(script.Parent.Classement)
+
+local Partie = { active = false, finie = false, tuto = false, sansFin = false }
 local numero = 0 -- change à chaque partie, pour arrêter l'ancienne
 local v = { jour = 1, nuit = false, temps = 0, insectes = 0, insectesTotal = 0 } :: { [string]: any }
 local votes: { [Player]: boolean } = {}
 local presses: { [Player]: boolean } = {} -- ceux qui veulent passer le jour
 local saute = false
+local speciales: { string } = {} -- l'ordre des nuits spéciales de cette partie
+local prochaine: string? = nil -- pour les essais : impose la nuit spéciale
+local premiere = 1 -- pour les essais : première nuit
 
 local butins = Instance.new("Folder")
 butins.Name = "Butin"
@@ -71,16 +76,30 @@ local function ramasser()
 end
 
 ------------------------------------------------------------ déroulé
+local function noterRecord(j: Player, nuits: number)
+	if Partie.sansFin and Memoire.sur(j) and nuits > Memoire.profil(j).record then
+		Memoire.changer(j, { record = nuits })
+		Progres.envoyer(j)
+		task.spawn(Classement.noter, j, nuits)
+	end
+end
+
 local function finir(gagne: boolean)
 	numero += 1
 	Partie.finie = true
 	dire("terriers", nil)
 	dire("reste", nil)
 	table.clear(votes)
+	dire("special", nil)
+	workspace:SetAttribute("Special", nil)
 	Inventaire.bilan.nuits = if gagne then E.NUITS else v.jour - 1
 	for _, j in Players:GetPlayers() do
 		local bilan: { [string]: number } = table.clone(Inventaire.bilan) :: any
 		bilan.pieces = Progres.payer(j, Inventaire.bilan.nuits, gagne)
+		if Partie.sansFin then
+			bilan.record = Memoire.profil(j).record
+			noterRecord(j, bilan.nuits)
+		end
 		Reseau.a(j, "Etat", "bilan", bilan)
 		task.spawn(Memoire.sauver, j)
 	end
@@ -98,7 +117,7 @@ local function choisirTerriers(n: number)
 	for i = 1, #Monde.chemins do
 		table.insert(prevus, math.random(#prevus + 1), i)
 	end
-	for i = #prevus, E.nuits[n].terriers + 1, -1 do
+	for i = #prevus, E.plan(n).terriers + 1, -1 do
 		table.remove(prevus, i)
 	end
 	local chemins = {}
@@ -118,6 +137,9 @@ local function jour(moi: number, n: number): boolean
 	dire("votes", nil)
 	workspace:SetAttribute("Nuit", false)
 	Reseau.tous("Annonce", "jour", n)
+	-- on prévient dès le matin : on ne se prépare pas pareil
+	dire("special", prochaine or E.special(n, speciales))
+	prochaine = nil
 	local duree = if n == 1 then E.PREMIER_JOUR else E.JOUR
 	local debut = os.clock()
 	local seconde = 0
@@ -156,9 +178,9 @@ function Partie.passerJour(j: Player)
 	end
 end
 
-type Plan = { terriers: number, duree: number, liste: { { any } } }
-local function nuit(moi: number, n: number, special: Plan?): boolean
-	local plan = special or E.nuits[n]
+local function nuit(moi: number, n: number, imposee: E.Plan?): boolean
+	local plan = imposee or E.plan(n)
+	local special = if imposee then nil else v.special
 	local joueurs = math.max(1, #Players:GetPlayers())
 	local force = E.solidite(n, joueurs)
 	local file: { string } = {}
@@ -187,7 +209,9 @@ local function nuit(moi: number, n: number, special: Plan?): boolean
 	dire("nuit", true)
 	workspace:SetAttribute("Nuit", true)
 	dire("reste", nil)
-	Reseau.tous("Annonce", "nuit", n)
+	Insectes.special = special
+	workspace:SetAttribute("Special", special)
+	Reseau.tous("Annonce", "nuit", n, special)
 	-- à la tombée de la nuit, ce qui a été récolté repousse
 	Monde.repousser(Arbre.pv / Arbre.max)
 
@@ -217,14 +241,23 @@ local function nuit(moi: number, n: number, special: Plan?): boolean
 			return false
 		end
 	end
-	return moi == numero
+	if moi ~= numero then
+		return false
+	end
+	Insectes.special = nil
+	workspace:SetAttribute("Special", nil)
+	return true
 end
 
 -- `guide` : la partie du tuto (voir Tuto.luau) remplace les dix nuits
-function Partie.lancer(guide: ((number) -> ())?)
+function Partie.lancer(guide: ((number) -> ())?, sansFin: boolean?)
 	numero += 1
 	local moi = numero
-	Partie.active, Partie.finie, Partie.tuto = true, false, guide ~= nil
+	Partie.active, Partie.finie, Partie.tuto, Partie.sansFin = true, false, guide ~= nil, sansFin == true
+	speciales = E.ordreSpecial()
+	v.special = nil
+	Insectes.special = nil
+	workspace:SetAttribute("Special", nil)
 	Monde.ouvrir(true)
 	v.jour, v.nuit, v.temps, v.insectes, v.insectesTotal = 1, false, 0, 0, 0
 	Insectes.vider()
@@ -245,7 +278,7 @@ function Partie.lancer(guide: ((number) -> ())?)
 	end
 	task.spawn(function()
 		task.wait(3)
-		for n = 1, E.NUITS do
+		for n = premiere, if Partie.sansFin then math.huge else E.NUITS do
 			if moi ~= numero or not jour(moi, n) or not nuit(moi, n) then
 				return
 			end
@@ -253,7 +286,7 @@ function Partie.lancer(guide: ((number) -> ())?)
 			if moi ~= numero then
 				return
 			end
-			if n < E.NUITS then
+			if n < E.NUITS or Partie.sansFin then
 				Arbre.soigner(Arbre.max * (E.SOIN_MATIN + Progres.meilleur("soin")))
 				Construction.reparer(math.min(1, E.REPARE_MATIN + Progres.meilleur("reparation")))
 				Monde.repousser(Arbre.pv / Arbre.max)
@@ -267,6 +300,7 @@ end
 function Partie.quitter(j: Player)
 	if Partie.active and not Partie.finie and not Partie.tuto then
 		Progres.payer(j, v.jour - 1, false)
+		noterRecord(j, v.jour - 1)
 	end
 end
 
@@ -281,6 +315,9 @@ function Partie.arreter()
 	dire("votes", nil)
 	dire("reste", nil)
 	dire("terriers", nil)
+	dire("special", nil)
+	Insectes.special = nil
+	workspace:SetAttribute("Special", nil)
 	Insectes.vider()
 	Construction.vider()
 	butins:ClearAllChildren()
@@ -326,7 +363,7 @@ function Partie.rejouer(j: Player)
 	end
 	local total = #Players:GetPlayers()
 	if n >= total then
-		Partie.lancer()
+		Partie.lancer(nil, Partie.sansFin)
 		return
 	end
 	Reseau.tous("Message", "Rejouer : " .. n .. "/" .. total)
@@ -334,7 +371,7 @@ function Partie.rejouer(j: Player)
 		local moi = numero
 		task.delay(15, function()
 			if moi == numero and Partie.finie then
-				Partie.lancer()
+				Partie.lancer(nil, Partie.sansFin)
 			end
 		end)
 	end
@@ -356,6 +393,9 @@ function Partie.boucle()
 			n += 1
 			Insectes.tic(math.min(dt, 0.25))
 			Construction.tic(v.nuit)
+			if Insectes.special == "petales" then
+				Arbre.soigner(Arbre.max * E.PETALES * dt)
+			end
 			if n % 3 == 0 then
 				ramasser()
 			end
@@ -365,7 +405,18 @@ end
 
 -- Pour les tests dans Studio : saute la fin du jour ou tue la vague
 function Partie.essai(): { [string]: any }
-	return { v = v, Arbre = Arbre, Insectes = Insectes, Inventaire = Inventaire, Construction = Construction, Monde = Monde, E = E }
+	return {
+		speciale = function(id: string?) -- la prochaine nuit
+			if v.nuit then
+				prochaine = id
+			else
+				dire("special", id)
+			end
+		end,
+		aller = function(n: number) -- la prochaine partie commence à cette nuit
+			premiere = n
+		end,
+		v = v, Arbre = Arbre, Insectes = Insectes, Inventaire = Inventaire, Construction = Construction, Monde = Monde, E = E }
 end
 
 return Partie

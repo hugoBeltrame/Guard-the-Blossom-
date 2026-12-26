@@ -5,6 +5,7 @@ local A = require(M.Ameliorations)
 local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
+local Styles = require(M.Styles)
 
 local Demo = {}
 
@@ -84,6 +85,10 @@ end
 function Demo.lancer()
 	Demo.remplir()
 	Etat.changer("pieces", 600)
+	Etat.changer("cadeau", { jour = 2, pret = true, attente = 30000 })
+	Etat.changer("styles", { arme_sakura = true, titre_fleurs = true })
+	Etat.changer("porte", { arme = "arme_sakura" })
+	Etat.changer("record", 13)
 	Etat.changer("decouverts", { Fourmi = true, Chenille = true, Frelon = true })
 	local a = Api.actions
 	a.Acheter:quand(function(id: string)
@@ -95,6 +100,35 @@ function Demo.lancer()
 			Etat.changer("niveaux", niveaux)
 			Etat.changer("pieces", Etat.v.pieces - prix)
 		end
+	end)
+	a.Style:quand(function(id: string)
+		local s = Styles.par[id]
+		local porte = table.clone(Etat.v.porte)
+		if Etat.v.styles[id] then
+			porte[s.famille] = if porte[s.famille] == id then "" else id
+		elseif s.prix and Etat.v.pieces >= s.prix then
+			local styles = table.clone(Etat.v.styles)
+			styles[id] = true
+			porte[s.famille] = id
+			Etat.changer("pieces", Etat.v.pieces - s.prix)
+			Etat.changer("styles", styles)
+		end
+		Etat.changer("porte", porte)
+	end)
+	a.PrendreCadeau:quand(function()
+		local c = Etat.v.cadeau
+		if c and c.pret then
+			Etat.changer("pieces", Etat.v.pieces + Styles.cadeaux[c.jour].pieces)
+			Etat.changer("cadeau", { jour = c.jour % #Styles.cadeaux + 1, pret = false, attente = 30000 })
+			Api.cadeau(c.jour, Styles.cadeaux[c.jour].pieces, Styles.cadeaux[c.jour].style)
+		end
+	end)
+	a.Classement:quand(function()
+		local liste = {}
+		for i, nom in AMIS do
+			liste[i] = { id = i, nom = nom, nuits = 24 - i * 3 }
+		end
+		Etat.changer("classement", liste)
 	end)
 	local groupe = 0
 	a.CreerGroupe:quand(function(taille: number)

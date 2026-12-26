@@ -43,6 +43,17 @@ local prochainVent = 6
 local MapBuilder: any
 local map: Instance?
 local butins: Instance?
+-- Les nuits spéciales : chacune a son ciel, sa brume et ce qui tombe
+local SPECIALES = {
+	lune = { ambiant = Color3.fromRGB(196, 92, 104), dehors = Color3.fromRGB(206, 88, 96), brume = Color3.fromHex("#7a1626"), densite = 0.3, teinte = Color3.fromHex("#ffc4bc") },
+	brume = { ambiant = Color3.fromRGB(150, 150, 186), dehors = Color3.fromRGB(158, 160, 196), brume = Color3.fromHex("#8f93b8"), densite = 0.52, teinte = Color3.fromHex("#dfe2f4") },
+	pluie = { ambiant = Color3.fromRGB(104, 122, 176), dehors = Color3.fromRGB(108, 130, 188), brume = Color3.fromHex("#2f4a78"), densite = 0.36, teinte = Color3.fromHex("#c4d8ff") },
+	petales = { ambiant = Color3.fromRGB(196, 150, 204), dehors = Color3.fromRGB(210, 156, 214), brume = Color3.fromHex("#b45cb0"), densite = 0.24, teinte = Color3.fromHex("#ffdcf6") },
+} :: { [string]: { ambiant: Color3, dehors: Color3, brume: Color3, densite: number, teinte: Color3 } }
+local special = SPECIALES.lune -- la dernière vue, pour s'effacer en douceur
+local s, nomSpecial = 0, nil :: string?
+local gouttes: ParticleEmitter?
+local nuee: Part -- au-dessus de la caméra
 local petales: ParticleEmitter?
 local cendres: ParticleEmitter?
 
@@ -77,6 +88,20 @@ local function pluie(couleurs: ColorSequence, taille: number, debit: number): Pa
 	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Acceleration = Vector3.new(0.8, -0.3, 0.4)
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.1), NumberSequenceKeypoint.new(0.85, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	return e
+end
+
+-- De longues gouttes, tout autour de la caméra
+local function averse(): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color, e.LightEmission = ColorSequence.new(Color3.fromHex("#a9d4ff")), 0.3
+	e.Size, e.Squash = NumberSequence.new(0.55), NumberSequence.new(2.6)
+	e.Transparency = NumberSequence.new(0.35)
+	e.Orientation = Enum.ParticleOrientation.VelocityParallel
+	e.Lifetime, e.Rate = NumberRange.new(0.7, 0.9), 0
+	e.Speed, e.SpreadAngle = NumberRange.new(70, 85), Vector2.new(3, 3)
+	e.EmissionDirection = Enum.NormalId.Bottom
 	return e
 end
 
@@ -130,6 +155,12 @@ function Decor.commencer()
 	(petales :: ParticleEmitter).Parent = nuage;
 	(cendres :: ParticleEmitter).Parent = nuage
 	nuage.Parent = workspace
+	nuee = nuage:Clone()
+	nuee:ClearAllChildren()
+	nuee.Name, nuee.Size = "Averse", Vector3.new(90, 1, 90)
+	gouttes = averse();
+	(gouttes :: ParticleEmitter).Parent = nuee
+	nuee.Parent = workspace
 	butins = workspace:WaitForChild("Butin")
 	workspace.ChildAdded:Connect(function(d)
 		if d.Name == "Lobby" then
@@ -155,18 +186,24 @@ function Decor.avancer(dt: number)
 		cPose, dernierePose = c, 0
 		MapBuilder.SetCorruption(map, c)
 	end
+	local id = workspace:GetAttribute("Special") :: string?
+	if id and SPECIALES[id] then
+		special, nomSpecial = SPECIALES[id], id
+	end
+	s += math.clamp((if id then 1 else 0) - s, -dt / 4, dt / 4)
 	-- de 15 h à minuit le soir, puis de minuit à 15 h le matin
 	Lighting.ClockTime = (JOUR.heure + (NUIT.heure - JOUR.heure) * k) % 24
 	local gris = c * 0.75
 	-- la nuit reste assez claire pour voir les insectes, même quand tout est en cendre
 	local mort = Color3.fromRGB(82, 74, 74):Lerp(Color3.fromRGB(122, 112, 140), k)
-	Lighting.Ambient = JOUR.ambiant:Lerp(NUIT.ambiant, k):Lerp(mort, gris)
-	Lighting.OutdoorAmbient = JOUR.dehors:Lerp(NUIT.dehors, k):Lerp(mort, gris)
+	Lighting.Ambient = JOUR.ambiant:Lerp(NUIT.ambiant, k):Lerp(special.ambiant, s):Lerp(mort, gris)
+	Lighting.OutdoorAmbient = JOUR.dehors:Lerp(NUIT.dehors, k):Lerp(special.dehors, s):Lerp(mort, gris)
 	Lighting.Brightness = (JOUR.lumiere + (NUIT.lumiere - JOUR.lumiere) * k) * (1 - (0.45 - 0.2 * k) * c)
-	atmos.Color = JOUR.brume:Lerp(NUIT.brume, k):Lerp(Color3.fromRGB(110, 100, 100), gris)
+	atmos.Color = JOUR.brume:Lerp(NUIT.brume, k):Lerp(special.brume, s):Lerp(Color3.fromRGB(110, 100, 100), gris)
 	atmos.Decay = atmos.Color
-	atmos.Density = JOUR.densite + (NUIT.densite - JOUR.densite) * k + 0.12 * c * (1 - k)
-	couleur.TintColor = JOUR.teinte:Lerp(NUIT.teinte, k)
+	local densite = JOUR.densite + (NUIT.densite - JOUR.densite) * k + 0.12 * c * (1 - k)
+	atmos.Density = densite + (special.densite - densite) * s
+	couleur.TintColor = JOUR.teinte:Lerp(NUIT.teinte, k):Lerp(special.teinte, s)
 	-- la cendre ramène toujours l'image au même gris, même si la map vivante est très colorée
 	local vive = JOUR.saturation + (NUIT.saturation - JOUR.saturation) * k
 	couleur.Saturation = vive + (-0.75 - vive) * c
@@ -183,7 +220,13 @@ function Decor.avancer(dt: number)
 	end
 	Sons.ambiance("vent_mort", math.clamp(c * 1.4, 0, 1))
 	if petales and cendres then
-		petales.Rate, cendres.Rate = 45 * (1 - c), 60 * c
+		-- la nuit des pétales, il en tombe cinq fois plus
+		petales.Rate, cendres.Rate = 45 * (1 - c) + (if nomSpecial == "petales" then 200 * s else 0), 60 * c
+	end
+	if gouttes then
+		gouttes.Rate = if nomSpecial == "pluie" then 420 * s else 0
+		nuee.Position = workspace.CurrentCamera.CFrame.Position + Vector3.new(0, 34, 0)
+		Sons.ambiance("pluie", if nomSpecial == "pluie" then s else 0)
 	end
 end
 

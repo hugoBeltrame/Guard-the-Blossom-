@@ -191,6 +191,27 @@ return function(parent: Frame, menus: any)
 		Etat.quand(cadre, cle, passerChange)
 	end
 	passerChange()
+	-- la nuit spéciale, annoncée dès le matin
+	local ls = 150
+	local badge = UI.cadre(cad, lc / 2, 0, ls, 13, nil, 1)
+	badge.AnchorPoint = Vector2.new(0.5, 0)
+	UI.encart(badge, 0, 0, ls, 13, 1)
+	local motBadge = UI.texte(badge, "", ls / 2, 4, C.blanc, 6, "milieu", 6)
+	local function badgeChange()
+		local s = if Etat.v.special then Donnees.speciales[Etat.v.special] else nil
+		badge.Visible = s ~= nil
+		badge.Position = UDim2.fromOffset(lc / 2, if Etat.v.nuit then 61 elseif doigt then 75 else 69)
+		if s then
+			motBadge.poser((if Etat.v.nuit then "" else "Ce soir : ") .. s.nom)
+			motBadge.couleur(hex(s.couleur))
+		end
+	end
+	Etat.quand(cadre, "special", function()
+		badgeChange()
+		Anim.pulser(badge, 0.3)
+	end)
+	Etat.quand(cadre, "nuit", badgeChange)
+	badgeChange()
 	local function insectesChange(n: number, avant: number?)
 		reste.poser(n .. "/" .. Etat.v.insectesTotal)
 		if avant and n < avant then

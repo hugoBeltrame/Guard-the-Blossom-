@@ -93,25 +93,8 @@ function Gestes.tenir(corps: Model, nom: string?)
 	tenues[corps] = pose
 end
 
--- Le personnage sort du sol : seule son image monte, son corps physique est déjà en place.
--- Sans le faire tourner : sur les nouveaux avatars, ça ferait aussi tourner le corps physique
-local SORTIE = 1.1
-local sorties: { [Model]: number } = {}
-function Gestes.sortir(corps: Model)
-	sorties[corps] = 0
-end
-
 -- Après l'animation de marche, avant la physique : on remplace le haut du corps
 RunService.Stepped:Connect(function(_, dt)
-	for corps, t in sorties do
-		t += dt
-		sorties[corps] = if t < SORTIE and corps.Parent then t else nil :: any
-		local art = articulation(corps, "LowerTorso")
-		if art and t < SORTIE then
-			local k = 1 - (1 - t / SORTIE) ^ 3
-			art.Transform = CFrame.new(0, -7 * (1 - k), 0)
-		end
-	end
 	for corps, pose in tenues do
 		if not corps.Parent then
 			tenues[corps] = nil

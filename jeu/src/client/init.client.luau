@@ -12,6 +12,7 @@ local Grille = require(RS.Jeu.Grille)
 local Reseau = require(RS.Jeu.Reseau)
 local Menus = script.Parent:WaitForChild("MenusBlossom")
 local Api: any = require(Menus:WaitForChild("Api"))
+local Donnees: any = require(Menus:WaitForChild("Donnees"))
 local Appareil: any = require(Menus:WaitForChild("Appareil"))
 local Armes = require(script.Armes)
 local Constructions = require(script.Constructions)
@@ -22,6 +23,7 @@ local Menace = require(script.Menace)
 local Message = require(script.Message)
 local Modeles = require(script.Modeles)
 local Mort = require(script.Mort)
+local Parures = require(script.Parures)
 local Sons = require(script.Sons)
 require(script.Effets)
 
@@ -48,6 +50,10 @@ Reseau.quand("Etat", function(cle: string, valeur: any)
 			Sons.jouer("compte")
 		end
 	end
+	if cle == "special" and valeur then
+		local s = Donnees.speciales[valeur]
+		Message(`Cette nuit : {s.nom}. {s.texte}`, 5)
+	end
 	if cle == "depart" and valeur then
 		Sons.jouer(if valeur > 1 then "compte" else "depart")
 	end
@@ -56,14 +62,18 @@ Reseau.quand("Gain", function(id: string, n: number)
 	Api.gain(id, n)
 	Sons.jouer("ramasser")
 end)
-Reseau.quand("Annonce", function(genre: string, n: any)
-	Api.annoncer(genre, n)
+Reseau.quand("Annonce", function(genre: string, n: any, special: string?)
+	Api.annoncer(genre, n, special)
 	boss = genre == "boss"
 	Sons.attenuer(2.5)
 end)
 Reseau.quand("Message", Message)
 Reseau.quand("Decouverte", function(id: string, pieces: number)
 	Api.decouverte(id, pieces)
+end)
+Reseau.quand("Cadeau", function(jour: number, pieces: number, style: string?)
+	Api.cadeau(jour, pieces, style)
+	Sons.jouer("fabriquer")
 end)
 Reseau.quand("Bravo", function()
 	Sons.jouer("fabriquer")
@@ -109,7 +119,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Rejouer", "RetourLobby" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Rejouer", "RetourLobby" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)
@@ -186,10 +196,11 @@ task.spawn(function()
 		end)
 		for i, j in tous do
 			local h = j.Character and j.Character:FindFirstChildOfClass("Humanoid")
-			local retour = Mort.retours[j]
-			local pv = if h and not retour then math.ceil(h.Health / math.max(1, h.MaxHealth) * 20) / 20 else 0
-			liste[i] = { id = j.UserId, nom = j.DisplayName, vivant = retour == nil, pv = pv, retour = retour }
-			cle ..= `{j.UserId} {pv} {retour};`
+			local retour = Mort.retour(j)
+			local debout = h ~= nil and h.Health > 0 and not retour
+			local pv = if h and debout then math.ceil(h.Health / math.max(1, h.MaxHealth) * 20) / 20 else 0
+			liste[i] = { id = j.UserId, nom = j.DisplayName, vivant = debout, pv = pv, retour = retour }
+			cle ..= `{j.UserId} {pv} {if retour then math.round(retour) else debout};`
 		end
 		if cle ~= avant then
 			avant = cle
@@ -361,6 +372,7 @@ RunService.PreRender:Connect(function(dt)
 	Constructions.avancer(dt, cam.CFrame)
 	Armes.avancer(dt)
 	Mort.avancer(dt)
+	Parures.avancer()
 	Modeles.dessiner()
 	Decor.avancer(dt)
 	local nuit = workspace:GetAttribute("Nuit") == true
@@ -440,10 +452,14 @@ end
 Insectes.commencer()
 Constructions.commencer()
 Armes.commencer()
-Mort.commencer(function()
+Mort.commencer(function(secondes: number)
 	maintenu = false
 	if enJeu then
-		Api.mort(E.RETOUR)
+		Api.mort(secondes)
+	end
+end, function(par: string?, k: number)
+	if enJeu then
+		Api.releve(par, k)
 	end
 end)
 moi.CharacterAdded:Connect(function()
