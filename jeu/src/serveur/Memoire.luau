@@ -121,7 +121,8 @@ local function garder(j: Player, f: Fiche)
 	while f.ecrit do
 		task.wait(0.1)
 	end
-	if not f.change then
+	-- accès fermé dans Studio : inutile de réessayer sans fin
+	if not f.change or (f.lu == false and RunService:IsStudio()) then
 		return
 	end
 	local d = coffre()

@@ -31,7 +31,8 @@ return function(parent: Frame, menus: any)
 	end, { style = "violet", icone = "ic_insecte", z = 3 })
 
 	-- le groupe : on y reste tant qu'on ne sort pas du cercle
-	local salle = UI.cadre(cadre, vl / 2, y, 210, 34, nil, 3)
+	-- au milieu, ou juste à droite des boutons si l'écran est étroit
+	local salle = UI.cadre(cadre, math.max(vl / 2, x + 154 + 8 + 105), y, 210, 34, nil, 3)
 	salle.AnchorPoint = Vector2.new(0.5, 0)
 	UI.encart(salle, 0, 0, 210, 34, 1)
 	local compte = UI.texte(salle, "", 105, 7, C.or_, 8, "milieu", 6)
