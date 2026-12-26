@@ -1,5 +1,5 @@
 --!strict
--- La partie guidée : une étape à la fois, puis une toute petite nuit. Le temps ne presse pas et on ne peut pas perdre.
+-- La partie guidée, lancée d'office la première fois : une étape à la fois, puis une toute petite nuit. Le temps ne presse pas et on ne peut pas perdre.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Reseau = require(RS.Jeu.Reseau)
@@ -14,7 +14,8 @@ local Tuto = { fin = nil :: ((Player) -> ())? }
 local passe, nuitDemandee = false, false
 
 type Etape = {
-	titre: string, texte: string,
+	titre: string, texte: string?, icone: string,
+	guide: { string }, -- ce que l'écran éclaire (voir MenusBlossom/Guidage)
 	but: ((Player) -> Vector3?)?, -- là où pointe la flèche
 	compte: (Player) -> (number, number), -- fait, à faire
 	avant: (() -> ())?,
@@ -44,30 +45,35 @@ local function sac(id: string, n: number): (Player) -> (number, number)
 	end
 end
 
+local function laTable(): Vector3
+	return Monde.table
+end
+
 local VAGUE = { "Fourmi", "Fourmi", "Fourmi", "Chenille", "Fourmi", "Fourmi" }
 
 local ETAPES: { Etape } = {
 	{
-		titre = "COUPE DU BOIS", texte = "Suis la flèche jusqu'à un arbre et garde le clic gauche enfoncé.",
+		titre = "COUPE DU BOIS", texte = "GARDE LE CLIC APPUYÉ", icone = "obj_bois", guide = { "outil", "HachePierre" },
 		but = proche("Bois"), compte = sac("bois", 12),
 	},
 	{
-		titre = "CASSE UN ROCHER", texte = "Prends la pioche avec la touche 2, puis frappe un rocher.",
+		titre = "CASSE DE LA PIERRE", texte = "GARDE LE CLIC APPUYÉ", icone = "obj_pierre", guide = { "outil", "PiochePierre" },
 		but = proche("Pierre"), compte = sac("pierre", 6),
 	},
 	{
-		titre = "RAMASSE DES FEUILLES", texte = "Frappe un buisson. Les lianes, elles, donnent de la corde.",
+		titre = "COUPE UN BUISSON", texte = "GARDE LE CLIC APPUYÉ", icone = "obj_feuille", guide = { "outil", "HachePierre" },
 		but = proche("Feuille"), compte = sac("feuille", 8),
 	},
 	{
-		titre = "FABRIQUE UNE ÉPÉE", texte = "À la table, appuie sur F. Fabrique des planches, puis l'épée pétale.",
-		but = function()
-			return Monde.table
-		end,
-		compte = sac("EpeePetale", 1),
+		titre = "FAIS DES PLANCHES", texte = "VA À LA TABLE", icone = "obj_planche", guide = { "fabriquer", "planche", "materiaux" },
+		but = laTable, compte = sac("planche", 2),
 	},
 	{
-		titre = "NOURRIS L'ARBRE", texte = "Au trou des racines, appuie sur F puis sur TOUT POSER. Le trou paie tes constructions.",
+		titre = "FAIS UNE ÉPÉE", texte = "VA À LA TABLE", icone = "ars_EpeePetale", guide = { "fabriquer", "EpeePetale", "armes" },
+		but = laTable, compte = sac("EpeePetale", 1),
+	},
+	{
+		titre = "REMPLIS LE TROU", texte = "VA AU TROU", icone = "ic_trou", guide = { "trou" },
 		but = function()
 			return Monde.trou
 		end,
@@ -80,7 +86,7 @@ local ETAPES: { Etape } = {
 		end,
 	},
 	{
-		titre = "POSE TROIS MURS", texte = "Appuie sur B, choisis le mur et clique sur le bord des cases. L'arbre t'offre de quoi bâtir.",
+		titre = "POSE TROIS MURS", icone = "ars_MurBois", guide = { "construire", "MurBois", "murs" },
 		avant = function()
 			Inventaire.offrir({ bois = 40, feuille = 40, corde = 12, pierretaillee = 10 })
 		end,
@@ -89,20 +95,19 @@ local ETAPES: { Etape } = {
 		end,
 	},
 	{
-		titre = "POSE UNE TOURELLE", texte = "Toujours avec B, ouvre l'onglet du tournesol, choisis le Crache-graines et pose-le.",
+		titre = "POSE UNE TOURELLE", icone = "ars_CracheGraines", guide = { "construire", "CracheGraines", "tourelles" },
 		compte = function()
 			return Construction.faits.tourelles, 1
 		end,
 	},
 	{
-		titre = "AMÉLIORE UN MUR", texte = "Appuie sur AMÉLIORER, ou sur V, puis clique sur un de tes murs.",
+		titre = "AMÉLIORE UN MUR", icone = "ic_marteau", guide = { "ameliorer" },
 		compte = function()
 			return Construction.faits.ameliorations, 1
 		end,
 	},
 	{
-		titre = "LANCE LA NUIT", texte = "Quand tu es prêt, le bouton NUIT en haut, ou la touche N, passe le reste du jour.",
-		nuit = true,
+		titre = "LANCE LA NUIT", icone = "lune", guide = { "nuit" }, nuit = true,
 		compte = function()
 			return if nuitDemandee then 1 else 0, 1
 		end,
@@ -126,12 +131,14 @@ local function vague(moi: number): boolean
 	Partie.dire("nuit", true)
 	workspace:SetAttribute("Nuit", true)
 	Reseau.tous("Annonce", "nuit", 1)
-	montrer({ n = #ETAPES + 1, total = #ETAPES + 1, titre = "PROTÈGE LE SAKURA", texte = "Les insectes arrivent. Prends l'épée avec la touche 3 et frappe-les avec le clic gauche !" })
+	montrer({ n = #ETAPES + 1, total = #ETAPES + 1, titre = "DÉFENDS L'ARBRE", texte = "FRAPPE LES INSECTES", icone = "ic_insecte", guide = { "outil", "EpeePetale" } })
+	-- ils partent de la moitié du chemin : c'est une nuit en accéléré
+	local long = Monde.chemins[1]
+	local chemin = table.move(long, math.ceil(#long * 0.6), #long, 1, {})
+	Partie.dire("terriers", { chemin })
 	task.wait(3)
 	for _, id in VAGUE do
-		-- ils partent de la moitié du chemin : c'est une nuit en accéléré
-		local chemin = Monde.chemins[1]
-		Insectes.creer(id, table.move(chemin, math.ceil(#chemin * 0.6), #chemin, 1, {}), 0.7)
+		Insectes.creer(id, chemin, 0.7)
 		task.wait(1.2)
 	end
 	while #Insectes.vivants > 0 do
@@ -163,7 +170,7 @@ function Tuto.derouler(moi: number)
 			local cle = `{fait} {but}`
 			if cle ~= vu then
 				vu = cle
-				montrer({ n = i, total = #ETAPES + 1, titre = e.titre, texte = e.texte, compte = `{fait}/{total}`, but = but, nuit = e.nuit })
+				montrer({ n = i, total = #ETAPES + 1, titre = e.titre, texte = e.texte, icone = e.icone, guide = e.guide, compte = `{fait}/{total}`, but = but, nuit = e.nuit })
 			end
 			if fait >= total then
 				Reseau.tous("Bravo")
@@ -184,6 +191,7 @@ function Tuto.derouler(moi: number)
 		return
 	end
 	montrer(nil)
+	Partie.dire("terriers", nil)
 	if gagne then
 		workspace:SetAttribute("Nuit", false)
 		Partie.dire("nuit", false)

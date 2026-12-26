@@ -19,6 +19,7 @@ local V2 = class("Vector2", {})
 local function vec2(x, y) return setmetatable({ X = x or 0, Y = y or 0 }, V2) end
 V2.__sub = function(a, b) return vec2(a.X - b.X, a.Y - b.Y) end
 V2.__add = function(a, b) return vec2(a.X + b.X, a.Y + b.Y) end
+G.Vector3 = { new = function(x, y, z) return { X = x, Y = y, Z = z } end }
 G.Vector2 = { new = vec2, zero = vec2(0, 0) }
 
 local U2
@@ -141,7 +142,7 @@ local GUI = {
 	BackgroundColor3 = BLANC, BackgroundTransparency = 0, BorderSizePixel = 1, ClipsDescendants = false, Active = false,
 }
 local TEXTE = { Text = "", TextSize = 14, TextColor3 = NOIR, TextTransparency = 0, Font = false, TextXAlignment = false, TextYAlignment = false, MaxVisibleGraphemes = -1 }
-local IMAGE = { Image = "", ImageContent = false, ImageRectOffset = vec2(0, 0), ImageRectSize = vec2(0, 0), ImageColor3 = BLANC, ImageTransparency = 0, ResampleMode = false }
+local IMAGE = { Image = "", ImageContent = false, ImageRectOffset = vec2(0, 0), ImageRectSize = vec2(0, 0), ImageColor3 = BLANC, ImageTransparency = 0, ResampleMode = false, IsLoaded = false }
 local function fusion(...)
 	local r = {}
 	for _, t in { ... } do
@@ -257,6 +258,11 @@ end
 function Meth:ClearAllChildren()
 	for _, c in table.clone(self._c) do c:Destroy() end
 end
+function Meth:IsDescendantOf()
+	local p = self
+	while p and p ~= joueurGuiRacine do p = p._parent end
+	return p == joueurGuiRacine and p ~= nil
+end
 function Meth:GetChildren() return table.clone(self._c) end
 function Meth:FindFirstChildOfClass(n)
 	for _, c in self._c do
@@ -281,6 +287,7 @@ end
 local rendu = signal()
 local UIS = { InputBegan = signal(), InputChanged = signal(), InputEnded = signal(), KeyboardEnabled = true }
 local joueurGui = creer("Folder", "PlayerGui")
+joueurGuiRacine = joueurGui
 local services = {
 	RunService = { RenderStepped = rendu },
 	UserInputService = UIS,
@@ -368,7 +375,7 @@ local function visiter(i, px, py, pl, ph, e, pcx, pcy, vx, vy, rot, x0, y0, x1, 
 			n += 8
 		end
 		if classe == "ImageLabel" then
-			if p.ImageTransparency < 1 then
+			if p.ImageTransparency < 1 and p.Image ~= "" and not string.find(p.Image, "rbxthumb") then
 				clip(x0, y0, x1, y1)
 				local b, ro, rs = p.ImageColor3, p.ImageRectOffset, p.ImageRectSize
 				out[n + 1], out[n + 2], out[n + 3], out[n + 4], out[n + 5], out[n + 6], out[n + 7], out[n + 8] = 2, r2(sx), r2(sy), r2(l), r2(h), r2(rot), e8(b.R) * 65536 + e8(b.G) * 256 + e8(b.B), r2(1 - p.ImageTransparency)
@@ -531,7 +538,22 @@ end, function(code)
 	elseif c[1] == "fin" then Demo.arreter() Api.fin(c[2] == "1")
 	elseif c[1] == "annonce" then Api.annoncer(c[2], tonumber(c[3]))
 	elseif c[1] == "vie" then Api.changer("vie", tonumber(c[2]))
-	elseif c[1] == "nuit" then Api.changer("nuit", c[2] == "1") end
+	elseif c[1] == "nuit" then Api.changer("nuit", c[2] == "1")
+	elseif c[1] == "demo" then Demo.lancer()
+	elseif c[1] == "attente" then Api.attente("Ta première partie arrive")
+	elseif c[1] == "lieu" then Api.changer("lieu", c[2])
+	elseif c[1] == "decouvre" then G.task.spawn(Api.decouverte, c[2], 10)
+	elseif c[1] == "salon" then
+		-- salon <places> <joueurs présents>
+		local js = {}
+		for i = 1, tonumber(c[3]) do js[i] = { nom = "Joueur" .. i, perso = i, id = i } end
+		Api.changer("groupe", { taille = tonumber(c[2]), joueurs = js })
+	elseif c[1] == "etape" then
+		-- etape <n>|<titre>|<icone>|<compte>|<texte>|<guide séparé par des virgules>
+		local e = string.split(string.sub(code, 7), "|")
+		Api.changer("tuto", { n = tonumber(e[1]), total = 11, titre = e[2], icone = e[3], compte = if e[4] ~= "" then e[4] else nil,
+			texte = if e[5] ~= "" then e[5] else nil, guide = if e[6] ~= "" then string.split(e[6], ",") else nil, nuit = e[6] == "nuit" })
+	end
 end, function(nom)
 	-- pixels d'un dessin en hexadécimal, pour les tests
 	local b, l, h = G.require(instances["MenusBlossom/Dessins"]).pixels(nom)

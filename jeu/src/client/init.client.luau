@@ -16,6 +16,7 @@ local Constructions = require(script.Constructions)
 local Decor = require(script.Decor)
 local Guide = require(script.Guide)
 local Insectes = require(script.Insectes)
+local Menace = require(script.Menace)
 local Message = require(script.Message)
 local Modeles = require(script.Modeles)
 local Sons = require(script.Sons)
@@ -31,6 +32,9 @@ Reseau.quand("Etat", function(cle: string, valeur: any)
 	Api.changer(cle, valeur)
 	if cle == "tuto" then
 		Guide.montrer(if valeur then valeur.but else nil)
+	end
+	if cle == "terriers" then
+		Menace.montrer(valeur)
 	end
 	if cle == "depart" and valeur then
 		Sons.jouer(if valeur > 1 then "compte" else "depart")
@@ -81,8 +85,13 @@ Reseau.quand("Lobby", function(prive: boolean)
 		Api.lobby()
 	end
 	if prive then
-		Message("On attend le reste du groupe")
+		Api.attente("On attend le reste du groupe")
+	elseif Api.base() == "attente" then
+		Api.titre()
 	end
+end)
+Reseau.quand("Attente", function(phrase: string)
+	Api.attente(phrase)
 end)
 
 ------------------------------------------------------------ menus -> serveur
@@ -272,6 +281,7 @@ RunService.PreRender:Connect(function(dt)
 		end
 	end
 	Guide.avancer(horloge)
+	Menace.avancer(horloge, cam)
 	Insectes.avancer(dt, cam.CFrame)
 	Constructions.avancer(dt, cam.CFrame)
 	Armes.avancer(dt)

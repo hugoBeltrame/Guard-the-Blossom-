@@ -48,6 +48,7 @@ Api.ouvrir = function(_nom: string, _arg: any?) end
 Api.fermer = function() end
 Api.titre = function() end
 Api.partie = function() end
+Api.attente = function(_phrase: string) end -- écran « la partie se prépare »
 Api.lobby = function() end
 Api.fin = function(_gagne: boolean) end
 Api.annoncer = function(_genre: string, _n: number?) end

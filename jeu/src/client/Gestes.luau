@@ -10,6 +10,7 @@ type Pose = { [string]: CFrame }
 type Geste = { temps: { number }, poses: { Pose }, duree: number }
 local gestes: { [string]: Geste } = {}
 local actifs: { [Model]: { geste: Geste, t: number } } = {}
+local tenues: { [Model]: Pose } = {} -- la pose des bras tant que l'arme est en main
 
 local function lire(nom: string): Geste?
 	if gestes[nom] then
@@ -59,8 +60,38 @@ local function articulation(corps: Model, piece: string): any
 	return p:FindFirstChildOfClass("Motor6D") or p:FindFirstChildOfClass("AnimationConstraint")
 end
 
+-- Sans ça, l'arme suit le balancement des bras de l'animation de marche et part dans tous les sens.
+-- Chaque geste commence par la prise en main de son arme : on garde cette pose entre deux coups.
+local LIBRE = CFrame.Angles(math.rad(69), math.rad(57), math.rad(-19)) -- bras gauche qui ne tient rien
+function Gestes.tenir(corps: Model, nom: string?)
+	local g = if nom then lire(nom) else nil
+	local debut = g and g.poses[1]
+	if not debut then
+		tenues[corps] = nil
+		return
+	end
+	local pose: Pose = { RightUpperArm = debut.RightUpperArm, RightLowerArm = debut.RightLowerArm, RightHand = debut.RightHand }
+	local gauche = debut.LeftUpperArm
+	if gauche and select(2, (LIBRE:Inverse() * gauche):ToAxisAngle()) > 0.3 then
+		pose.LeftUpperArm, pose.LeftLowerArm, pose.LeftHand = gauche, debut.LeftLowerArm, debut.LeftHand
+	end
+	tenues[corps] = pose
+end
+
 -- Après l'animation de marche, avant la physique : on remplace le haut du corps
 RunService.Stepped:Connect(function(_, dt)
+	for corps, pose in tenues do
+		if not corps.Parent then
+			tenues[corps] = nil
+			continue
+		end
+		for nom, cf in pose do
+			local art = articulation(corps, nom)
+			if art then
+				art.Transform = cf
+			end
+		end
+	end
 	for corps, a in actifs do
 		a.t += dt
 		local g = a.geste

@@ -12,6 +12,7 @@ local Api = require(script.Api)
 local Config = require(script.Config)
 local Decouverte = require(script.Decouverte)
 local Dessins = require(script.Dessins)
+local Guidage = require(script.Guidage)
 local Transition = require(script.Transition)
 local UI = require(script.UI)
 
@@ -19,6 +20,7 @@ local ECRANS = {
 	titre = require(script.Ecrans.Titre),
 	jeu = require(script.Ecrans.Jeu),
 	fin = require(script.Ecrans.Fin),
+	attente = require(script.Ecrans.Attente),
 	accueil = require(script.Ecrans.Accueil),
 	boutique = require(script.Ecrans.Boutique),
 	groupe = require(script.Ecrans.Groupe),
@@ -170,6 +172,9 @@ function menus.lieu()
 end
 
 local passage = false
+function menus.passage(): boolean
+	return passage
+end
 local function passer(nom: string?, arg: any, sombre: boolean?, apres: (() -> ())?)
 	if passage then
 		return
@@ -201,6 +206,10 @@ Api.ouvrir = menus.ouvrir
 Api.fermer = menus.fermer
 Api.titre = menus.titre
 Api.lobby = menus.lobby
+Api.attente = function(phrase: string)
+	menus.fermer(true)
+	montrerBase("attente", phrase)
+end
 Api.partie = function()
 	passer("jeu")
 end
@@ -274,6 +283,7 @@ while gui.AbsoluteSize.X < 2 do
 end
 mesurer()
 montrerBase("titre")
+local guidage = Guidage(dessus, menus)
 Api.pret = true
 
 -- l'écran change de taille (fenêtre, rotation du téléphone) : on redessine au calme
@@ -292,6 +302,8 @@ local function change()
 		if c then
 			menus.ouvrir(c.nom, c.arg)
 		end
+		guidage:Destroy()
+		guidage = Guidage(dessus, menus)
 	end)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(change)

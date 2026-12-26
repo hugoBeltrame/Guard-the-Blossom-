@@ -91,10 +91,10 @@ local function montrer(n: Noeud, visible: boolean)
 end
 
 -- Le noeud le plus proche à portée, devant le joueur
-function Monde.viser(origine: Vector3, dir: Vector3, portee: number): Noeud?
+function Monde.viser(origine: Vector3, dir: Vector3, portee: number, accepte: ((string) -> boolean)?): Noeud?
 	local choix, mieux = nil, math.huge
 	for _, n in Monde.noeuds do
-		if n.coups > 0 then
+		if n.coups > 0 and (not accepte or accepte(n.tag)) then
 			local v = (n.pos - origine) * Vector3.new(1, 0, 1)
 			local d = v.Magnitude - n.rayon
 			local haut = origine.Y - n.pos.Y

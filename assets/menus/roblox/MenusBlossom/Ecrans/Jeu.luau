@@ -167,6 +167,7 @@ return function(parent: Frame, menus: any)
 	local passer = UI.bouton(cad, if toucheNuit then `NUIT ({toucheNuit})` else "NUIT", lc / 2 - 40, 47, 80, 16, function()
 		Api.actions.PasserJour:emettre()
 	end, { style = "violet", icone = "lune", z = 6, petales = false })
+	UI.repere("nuit", passer.cadre)
 	local function passerChange()
 		local v = Etat.v.votes
 		passer.cadre.Visible = not Etat.v.nuit and (Etat.v.tuto == nil or Etat.v.tuto.nuit == true)
@@ -238,6 +239,7 @@ return function(parent: Frame, menus: any)
 			Etat.changer("choix", i)
 			Api.actions.ChoisirCase:emettre(i)
 		end)
+		UI.repere("case" .. i, cases[i].bouton)
 		UI.texte(cases[i].bouton, tostring(i), 3, 2, C.gris, 6, "gauche", 9)
 	end
 	local nomChoisi = UI.texte(rapide, "", lb / 2, -13, C.blanc, 8, "milieu", 9)
@@ -272,35 +274,6 @@ return function(parent: Frame, menus: any)
 	remplir()
 	choixChange(Etat.v.choix)
 
-	------------------------------------------------------------ tuto
-	local guide = UI.cadre(cadre, mg + 44, mh + 56, 180, 86, nil, 6)
-	guide.Visible = false
-	local etape = 0
-	local function tutoChange()
-		local e = Etat.v.tuto
-		guide.Visible = e ~= nil
-		if not e then
-			return
-		end
-		guide:ClearAllChildren()
-		UI.encart(guide, 0, 0, 180, 86, 1)
-		UI.texte(guide, e.titre, 10, 7, C.or_, 8, "gauche", 6)
-		UI.texte(guide, `{e.n}/{e.total}`, 170, 8, C.mauve, 6, "droite", 6)
-		UI.paragraphe(UI.cadre(guide, 0, 0, 180, 86, nil, 6), e.texte, 10, 20, 160, C.blanc, 6, "gauche", true)
-		if e.compte then
-			UI.texte(guide, e.compte, 10, 72, Color3.fromHex("#b8ff7a"), 8, "gauche", 6)
-		end
-		UI.bouton(guide, "PASSER", 114, 69, 58, 12, function()
-			Api.actions.PasserTuto:emettre()
-		end, { style = "violet", taille = 6, z = 7, petales = false })
-		if e.n ~= etape then
-			etape = e.n
-			Anim.surgir(guide, 0)
-		end
-	end
-	Etat.quand(cadre, "tuto", tutoChange)
-	tutoChange()
-
 	------------------------------------------------------------ boutons
 	local liste = {
 		{ "ic_sac", "sac", "violet" }, { "ic_marteau", "lieu", "violet" },
@@ -316,6 +289,7 @@ return function(parent: Frame, menus: any)
 			end
 		end, { style = b[3], icone = b[1], z = 4 })
 		Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(mg + 6, y) }, Anim.elan, 0.3 + i * 0.07)
+		UI.repere(if b[2] == "lieu" then "boutonLieu" else b[2], bt.cadre)
 		local touche = menus.touche(b[2])
 		if touche then
 			UI.texte(bt.cadre, touche, 28, 7, C.blanc, 6, "gauche", 6)
@@ -328,6 +302,7 @@ return function(parent: Frame, menus: any)
 	invite = UI.bouton(cadre, "", vl / 2 - 80, vh - mb - 74, 160, 18, function()
 		menus.lieu()
 	end, { style = "or_", z = 4, petales = false })
+	UI.repere("lieu", invite.cadre)
 	local texteInvite = UI.texte(invite.corps, "", 80, 5, C.blanc, 8, "milieu", 8)
 	local function lieuChange()
 		local l = Etat.v.lieu

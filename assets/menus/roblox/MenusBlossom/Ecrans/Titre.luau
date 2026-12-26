@@ -4,7 +4,6 @@ local UserInputService = game:GetService("UserInputService")
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Dessins = require(M.Dessins)
-local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local Scene = require(M.Scene)
 local UI = require(M.UI)
@@ -91,14 +90,7 @@ return function(parent: Frame, menus: any, arg: any)
 	end)
 
 	local choix = {
-		{ "JOUER", "rose", "ic_fleche", function()
-			-- la première fois, on propose d'apprendre à jouer
-			if Etat.v.tutoFait == false then
-				menus.ouvrir("tuto")
-			else
-				menus.lobby()
-			end
-		end },
+		{ "JOUER", "rose", "ic_fleche", menus.lobby },
 		{ "TUTO", "or_", "ic_coche", function() menus.ouvrir("tuto") end },
 		{ "ARSENAL", "violet", "ic_epee", function() menus.ouvrir("atelier", "voir") end },
 		{ "INSECTES", "violet", "ic_insecte", function() menus.ouvrir("carnet") end },

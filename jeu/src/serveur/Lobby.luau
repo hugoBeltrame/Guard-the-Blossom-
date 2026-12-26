@@ -13,8 +13,9 @@ local Memoire = require(script.Parent.Memoire)
 
 local Lobby = { ouvert = false, surPlace = nil :: (() -> ())? }
 
+type Place = { cadre: Frame, ombre: Frame, photo: ImageLabel }
 type Zone = { pos: Vector3, taille: number?, amis: boolean, -- amis : réservé aux amis du premier joueur
-	joueurs: { Player }, depart: boolean, texte: TextLabel, colorer: (boolean) -> (), tuto: boolean }
+	joueurs: { Player }, depart: boolean, texte: TextLabel, places: { Place }, colorer: (boolean) -> (), tuto: boolean }
 local zones: { Zone } = {}
 local dans: { [Player]: Zone } = {}
 local dossier: Folder? = nil
@@ -28,7 +29,7 @@ local function dire(z: Zone)
 	if z.taille then
 		local liste = {}
 		for i, j in z.joueurs do
-			liste[i] = { nom = j.DisplayName, perso = 1 + j.UserId % 6 }
+			liste[i] = { nom = j.DisplayName, perso = 1 + j.UserId % 6, id = j.UserId }
 		end
 		etat = { taille = z.taille, joueurs = liste, amis = z.amis }
 	end
@@ -44,6 +45,16 @@ local function dire(z: Zone)
 		z.texte.Text = `{n} {if n > 1 then "JOUEURS" else "JOUEUR"} SUR {z.taille}\n{if z.amis then "AMIS SEULEMENT" else "REJOINS-LES"}`
 	else
 		z.texte.Text = "CRÉER\nUN GROUPE"
+	end
+	-- en haut le texte, dessous une estrade par place : la photo de ceux qui sont là, une ombre pour les autres
+	z.texte.Position, z.texte.Size = UDim2.fromScale(0, if z.taille then 0 else 0.46), UDim2.fromScale(1, if z.taille then 0.32 else 0.54)
+	for i, p in z.places do
+		local n = z.taille or 0
+		p.cadre.Visible = i <= n
+		p.cadre.Position = UDim2.fromScale(0.5 + (i - (n + 1) / 2) * 0.165, 1)
+		local j = z.joueurs[i]
+		p.ombre.Visible = j == nil
+		p.photo.Image = if j then `rbxthumb://type=Avatar&id={j.UserId}&w=150&h=150` else ""
 	end
 	z.colorer(z.taille ~= nil)
 end
@@ -184,6 +195,33 @@ end
 
 Lobby.oublier = sortir
 
+local function bloc(parent: Instance, x: number, y: number, l: number, h: number, couleur: string): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel, f.BackgroundColor3 = 0, Color3.fromHex(couleur)
+	f.Position, f.Size = UDim2.fromScale(x, y), UDim2.fromScale(l, h)
+	f.Parent = parent
+	return f
+end
+
+local function place(parent: Instance): Place
+	local cadre = bloc(parent, 0, 1, 0.155, 0.66, "#000000")
+	cadre.AnchorPoint, cadre.BackgroundTransparency = Vector2.new(0.5, 1), 1
+	bloc(cadre, 0, 0.84, 1, 0.16, "#1a0f2e")
+	bloc(cadre, 0.03, 0.85, 0.94, 0.13, "#d92b2b")
+	bloc(cadre, 0.03, 0.85, 0.94, 0.03, "#ff9d3c")
+	local ombre = bloc(cadre, 0, 0, 1, 0.84, "#000000")
+	ombre.BackgroundTransparency = 1
+	bloc(ombre, 0.27, 0.12, 0.46, 0.3, "#3d3166")
+	bloc(ombre, 0.2, 0.42, 0.6, 0.34, "#3d3166")
+	bloc(ombre, 0.32, 0.76, 0.36, 0.24, "#3d3166")
+	local photo = Instance.new("ImageLabel")
+	photo.BackgroundTransparency, photo.ScaleType = 1, Enum.ScaleType.Fit
+	photo.AnchorPoint = Vector2.new(0.5, 1)
+	photo.Position, photo.Size = UDim2.fromScale(0.5, 0.88), UDim2.fromScale(1.3, 0.92)
+	photo.Parent = cadre
+	return { cadre = cadre, ombre = ombre, photo = photo }
+end
+
 local function construire()
 	local d = Instance.new("Folder")
 	d.Name = "Lobby"
@@ -194,7 +232,7 @@ local function construire()
 		local tuto = i == #lieux
 		local dalle, colorer = Cercle(d, pos, "Cercle" .. i, tuto)
 		local gui = Instance.new("BillboardGui")
-		gui.Size = UDim2.fromScale(13, 4.6)
+		gui.Size = UDim2.fromScale(15, 8.5)
 		gui.LightInfluence, gui.MaxDistance = 0, 160
 		local repere = Instance.new("Attachment")
 		repere.Parent = dalle
@@ -206,7 +244,11 @@ local function construire()
 		texte.TextStrokeTransparency, texte.TextStrokeColor3 = 0, Color3.fromHex("#2c2442")
 		texte.Text = "APPRENDRE\nÀ JOUER"
 		texte.Parent = gui
-		zones[i] = { pos = pos, taille = nil, amis = false, joueurs = {}, depart = false, texte = texte, colorer = colorer, tuto = tuto }
+		local places = {}
+		for n = 1, if tuto then 0 else 6 do
+			places[n] = place(gui)
+		end
+		zones[i] = { pos = pos, taille = nil, amis = false, joueurs = {}, depart = false, texte = texte, places = places, colorer = colorer, tuto = tuto }
 		dire(zones[i])
 	end
 	d.Parent = workspace

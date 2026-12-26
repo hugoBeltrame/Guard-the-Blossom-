@@ -6,6 +6,7 @@ local Anim = require(M.Anim)
 local Dessins = require(M.Dessins)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
+local Places = require(M.Places)
 local UI = require(M.UI)
 local C = UI.C
 
@@ -23,32 +24,45 @@ return function(parent: Frame, menus: any)
 		Anim.pulser(bourse, 0.2)
 	end)
 	local touche = menus.touche("boutique")
-	UI.bouton(cadre, if touche then `AMÉLIORATIONS ({touche})` else "AMÉLIORATIONS", x, y + 26, 154, 20, function()
+	UI.bouton(cadre, if touche then `AMÉLIORATIONS ({touche})` else "AMÉLIORATIONS", x, y + 26, 176, 20, function()
 		menus.ouvrir("boutique")
 	end, { style = "rose", icone = "ic_couronne", z = 3 })
 	UI.bouton(cadre, "INSECTES", x, y + 54, 100, 20, function()
 		menus.ouvrir("carnet")
 	end, { style = "violet", icone = "ic_insecte", z = 3 })
 
-	-- le groupe : on y reste tant qu'on ne sort pas du cercle
-	-- au milieu, ou juste à droite des boutons si l'écran est étroit
-	local salle = UI.cadre(cadre, math.max(vl / 2, x + 154 + 8 + 105), y, 210, 34, nil, 3)
+	-- le groupe, en haut : la photo de ceux qui sont là, les autres places en sombre
+	local gauche = x + 176 + 8
+	local salle = UI.cadre(cadre, vl / 2, y, 10, 112, nil, 3)
 	salle.AnchorPoint = Vector2.new(0.5, 0)
-	UI.encart(salle, 0, 0, 210, 34, 1)
-	local compte = UI.texte(salle, "", 105, 7, C.or_, 8, "milieu", 6)
-	UI.texte(salle, "Sors du cercle pour quitter le groupe", 105, 21, C.blanc, 5, "milieu", 6)
+	salle.Visible = false
+	local taille = 0
+	local montrer: (number, { Etat.Joueur }?) -> ()
+	local compte: UI.Texte
 	local function groupeChange()
 		local g = Etat.v.groupe
-		if g and not salle.Visible then
+		salle.Visible = g ~= nil
+		if not g then
+			taille = 0
+			return
+		end
+		if g.taille ~= taille then
+			taille = g.taille
+			salle:ClearAllChildren()
+			local L = math.clamp(g.taille * 54 + 16, 206, vl - gauche - 6)
+			salle.Size = UDim2.fromOffset(L, 112)
+			-- au milieu, ou juste à droite des boutons si l'écran est étroit
+			salle.Position = UDim2.fromOffset(math.max(vl / 2, gauche + L / 2), y)
+			UI.encart(salle, 0, 0, L, 112, 1)
+			compte = UI.texte(salle, "", L / 2, 7, C.or_, 8, "milieu", 6)
+			montrer = Places(salle, L / 2, 57, g.taille, L - 14, 5)
+			UI.texte(salle, "Sors du cercle pour quitter", L / 2, 101, C.blanc, 6, "milieu", 6)
 			Anim.surgir(salle, 0)
 		end
-		salle.Visible = g ~= nil
-		if g then
-			local n = #g.joueurs
-			compte.poser(`{n} {if n > 1 then "JOUEURS" else "JOUEUR"} SUR {g.taille}`)
-		end
+		local n = #g.joueurs
+		compte.poser(`{n} {if n > 1 then "JOUEURS" else "JOUEUR"} SUR {g.taille}`)
+		montrer(g.taille, g.joueurs)
 	end
-	salle.Visible = false
 	Etat.quand(cadre, "groupe", groupeChange)
 	groupeChange()
 

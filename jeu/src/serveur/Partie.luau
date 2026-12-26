@@ -74,6 +74,7 @@ end
 local function finir(gagne: boolean)
 	numero += 1
 	Partie.finie = true
+	dire("terriers", nil)
 	table.clear(votes)
 	Inventaire.bilan.nuits = if gagne then E.NUITS else v.jour - 1
 	for _, j in Players:GetPlayers() do
@@ -89,7 +90,25 @@ local function finir(gagne: boolean)
 	end
 end
 
+-- Les terriers de la prochaine nuit, choisis dès le matin pour que les joueurs sachent où construire
+local prevus: { number } = {}
+local function choisirTerriers(n: number)
+	prevus = {}
+	for i = 1, #Monde.chemins do
+		table.insert(prevus, math.random(#prevus + 1), i)
+	end
+	for i = #prevus, E.nuits[n].terriers + 1, -1 do
+		table.remove(prevus, i)
+	end
+	local chemins = {}
+	for i, t in prevus do
+		chemins[i] = Monde.chemins[t]
+	end
+	dire("terriers", chemins)
+end
+
 local function jour(moi: number, n: number): boolean
+	choisirTerriers(n)
 	dire("jour", n)
 	dire("nuit", false)
 	dire("temps", 0)
@@ -166,13 +185,7 @@ local function nuit(moi: number, n: number, special: Plan?): boolean
 	workspace:SetAttribute("Nuit", true)
 	Reseau.tous("Annonce", "nuit", n)
 
-	local terriers = {}
-	for i = 1, #Monde.chemins do
-		table.insert(terriers, math.random(#terriers + 1), i)
-	end
-	for i = #terriers, plan.terriers + 1, -1 do
-		table.remove(terriers, i)
-	end
+	local terriers = prevus
 	task.wait(4)
 	local pause = plan.duree / #ordre
 	for _, id in ordre do
@@ -260,6 +273,7 @@ function Partie.arreter()
 	Monde.ouvrir(false)
 	dire("tuto", nil)
 	dire("votes", nil)
+	dire("terriers", nil)
 	Insectes.vider()
 	Construction.vider()
 	butins:ClearAllChildren()

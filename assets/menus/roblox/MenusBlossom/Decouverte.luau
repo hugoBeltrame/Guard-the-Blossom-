@@ -22,7 +22,7 @@ local function montrer(parent: Instance, menus: any, id: string, pieces: number)
 		return
 	end
 	local L, H = 190, 48
-	local x, y = menus.vl - menus.marges.d - L - 6, menus.marges.h + 90
+	local x, y = menus.vl - menus.marges.d - L - 6, menus.marges.h + 130
 	local f = UI.cadre(parent, menus.vl + 10, y, L, H, nil, 70)
 	f.Name = "Decouverte"
 	UI.encart(f, 0, 0, L, H, 1)

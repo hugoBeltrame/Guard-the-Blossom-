@@ -92,6 +92,39 @@ local function pres(j: Player, lieu: Vector3): boolean
 	return r ~= nil and ((r.Position - lieu) * Vector3.new(1, 0, 1)).Magnitude < 24
 end
 
+-- Le tuto se joue seul, sur son propre serveur
+local function faireTuto(j: Player)
+	if prive or Partie.active then
+		return
+	end
+	Lobby.oublier(j)
+	if RunService:IsStudio() then
+		Lobby.fermer()
+		Partie.lancer(Tuto.derouler)
+		return
+	end
+	Memoire.sauver(j)
+	local ok, erreur = pcall(function()
+		local options = Instance.new("TeleportOptions")
+		options.ReservedServerId = HttpService:GenerateGUID(false)
+		options:SetTeleportData({ joueurs = 1, tuto = true })
+		TeleportService:TeleportAsync(game.PlaceId, { j }, options)
+	end)
+	if not ok then
+		warn("Départ du tuto impossible : " .. tostring(erreur))
+		Reseau.a(j, "Lobby", false)
+		Reseau.a(j, "Message", "Le départ a raté, réessaie !")
+	end
+end
+
+-- Jamais joué : on commence par le tuto, sans passer par le menu
+local function premiereFois(j: Player): boolean
+	if RunService:IsStudio() and (workspace:GetAttribute("SansTuto") or #Players:GetPlayers() > 1) then
+		return false -- pour tester le lobby
+	end
+	return Memoire.sur(j) and not Memoire.tutoFait(j)
+end
+
 Reseau.quand("Pret", limiter(2, function(j)
 	-- la partie a besoin des améliorations de tout le groupe
 	if not Memoire.attendre(j) or not j.Parent then
@@ -101,11 +134,11 @@ Reseau.quand("Pret", limiter(2, function(j)
 	prets[j] = true
 	if Partie.active then
 		Partie.accueillir(j)
+	elseif not prive and premiereFois(j) then
+		Reseau.a(j, "Attente", "Ta première partie arrive")
+		faireTuto(j)
 	else
 		Reseau.a(j, "Lobby", prive)
-	end
-	if not prive then
-		Reseau.a(j, "Etat", "tutoFait", Memoire.tutoFait(j))
 	end
 end))
 Reseau.quand("CreerGroupe", limiter(4, Lobby.creer))
@@ -187,7 +220,6 @@ local function rentrer(j: Player)
 		Lobby.ouvrir()
 		Reseau.tous("Lobby", false)
 		for _, q in Players:GetPlayers() do
-			Reseau.a(q, "Etat", "tutoFait", Memoire.tutoFait(q))
 			task.spawn(q.LoadCharacterAsync, q)
 		end
 	end
@@ -195,29 +227,7 @@ end
 Reseau.quand("RetourLobby", limiter(2, rentrer))
 Tuto.fin = rentrer
 
--- Le tuto se joue seul, sur son propre serveur
-Reseau.quand("FaireTuto", limiter(1, function(j)
-	if prive or Partie.active then
-		return
-	end
-	Lobby.oublier(j)
-	if RunService:IsStudio() then
-		Lobby.fermer()
-		Partie.lancer(Tuto.derouler)
-		return
-	end
-	Memoire.sauver(j)
-	local ok, erreur = pcall(function()
-		local options = Instance.new("TeleportOptions")
-		options.ReservedServerId = HttpService:GenerateGUID(false)
-		options:SetTeleportData({ joueurs = 1, tuto = true })
-		TeleportService:TeleportAsync(game.PlaceId, { j }, options)
-	end)
-	if not ok then
-		warn("Départ du tuto impossible : " .. tostring(erreur))
-		Reseau.a(j, "Message", "Le départ a raté, réessaie !")
-	end
-end))
+Reseau.quand("FaireTuto", limiter(1, faireTuto))
 
 ------------------------------------------------------------ départ
 if prive then

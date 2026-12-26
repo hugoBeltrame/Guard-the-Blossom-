@@ -93,19 +93,22 @@ return function(parent: Frame, menus: any)
 	boutonAmeliorer = UI.bouton(bas, "AMÉLIORER", vl - 128, 12, 118, 24, function()
 		Etat.changer("outil", if Etat.v.outil == "ameliorer" then "poser" else "ameliorer")
 	end, { style = "violet", icone = "ic_marteau", z = 6, petales = false })
+	UI.repere("ameliorer", boutonAmeliorer.cadre)
 	UI.bouton(bas, "", vl - 128, 44, 56, 20, function()
 		Api.actions.Tourner:emettre()
 	end, { style = "violet", icone = "ic_tourner", z = 6 })
-	UI.bouton(bas, "", vl - 66, 44, 56, 20, function()
+	local quitter = UI.bouton(bas, "", vl - 66, 44, 56, 20, function()
 		Api.actions.QuitterConstruction:emettre()
 		menus.fermer()
 	end, { style = "rouge", icone = "ic_croix", z = 6 })
+	UI.repere("quitterConstruction", quitter.cadre)
 
 	local onglets: { any } = {}
 	local function famille(n: number, garde: boolean?)
 		for i, o in onglets do
 			o.style(if i == n then "or_" else "violet")
 		end
+		Etat.v.familleConstruire = familles[n].id
 		fen:ClearAllChildren()
 		table.clear(cases)
 		local liste = familles[n].liste
@@ -117,6 +120,7 @@ return function(parent: Frame, menus: any)
 			end)
 			UI.objet(k.contenu, r.image, COTE / 2, COTE / 2, 32)
 			cases[r.id] = k
+			UI.repere("piece_" .. r.id, k.bouton)
 			if i < 14 then
 				Anim.surgir(k.bouton, (if garde then 0.3 else 0) + i * 0.03)
 			end
@@ -132,6 +136,7 @@ return function(parent: Frame, menus: any)
 		onglets[i] = UI.bouton(bas, "", 8 + (i - 1) * 27, 24, 24, 34, function()
 			famille(i)
 		end, { style = "violet", icone = f.icone, z = 6, petales = false })
+		UI.repere("construire_" .. f.id, onglets[i].cadre)
 	end
 	for _, cle in { "piece", "trou", "outil", "cible" } do
 		Etat.quand(cadre, cle, montrer)

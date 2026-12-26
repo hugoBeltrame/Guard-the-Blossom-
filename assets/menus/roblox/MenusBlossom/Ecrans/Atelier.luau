@@ -34,7 +34,7 @@ return function(parent: Frame, menus: any, arg: any)
 
 	local function possible(r: Donnees.Recette): boolean
 		for id, n in r.cout do
-			if Etat.compte(id) < n then
+			if Etat.dispo(id) < n then
 				return false
 			end
 		end
@@ -80,6 +80,7 @@ return function(parent: Frame, menus: any, arg: any)
 
 	local function montrer(r: Donnees.Recette)
 		courant = r
+		Etat.v.atelier.recette = r.id
 		for id, k in cases do
 			k.choisir(id == r.id)
 		end
@@ -137,10 +138,11 @@ return function(parent: Frame, menus: any, arg: any)
 					fabriquer(r, im)
 				end
 			end, { style = "rose", reflet = true, z = 6 })
+			UI.repere("fabriquer", bouton.cadre)
 		end
 		actualiserFiche = function()
 			for id, q in couts do
-				local a = Etat.compte(id)
+				local a = Etat.dispo(id)
 				q.tx.poser(if voir then "x" .. q.besoin else a .. "/" .. q.besoin)
 				q.tx.couleur(if voir then C.blanc elseif a >= q.besoin then Color3.fromHex("#b8ff7a") else Color3.fromHex("#ff8a8a"))
 			end
@@ -158,6 +160,7 @@ return function(parent: Frame, menus: any, arg: any)
 			o.style(if i == n then "or_" else "violet")
 			Anim.vers(o.cadre, 0.2, { Position = UDim2.fromOffset(if i == n then 14 else 9, 32 + (i - 1) * 32) }, Anim.elan)
 		end
+		Etat.v.atelier.famille = f.id
 		titre.poser(f.nom)
 		grille:ClearAllChildren()
 		table.clear(cases)
@@ -170,6 +173,7 @@ return function(parent: Frame, menus: any, arg: any)
 			end)
 			UI.objet(k.contenu, r.image, COTE / 2, COTE / 2, 32)
 			cases[r.id] = k
+			UI.repere("recette_" .. r.id, k.bouton)
 			if y < 5 then
 				Anim.surgir(k.bouton, (if debut then 0.45 else 0) + (x + y) * 0.03, 0.28)
 			end
@@ -183,12 +187,16 @@ return function(parent: Frame, menus: any, arg: any)
 				ouvrirFamille(i)
 			end
 		end, { style = "violet", icone = f.icone, z = 5, petales = false })
+		UI.repere("famille_" .. f.id, onglets[i].cadre)
 	end
 	ouvrirFamille(1, true)
-	Etat.quand(c, "sac", function()
-		if courant then
-			actualiserFiche()
-		end
-	end)
+	-- ce qui est dans le trou sert aussi à fabriquer
+	for _, cle in { "sac", "trou" } do
+		Etat.quand(c, cle, function()
+			if courant then
+				actualiserFiche()
+			end
+		end)
+	end
 	return p.fermer
 end

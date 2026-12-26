@@ -101,6 +101,8 @@ return function(parent: Frame, menus: any)
 		Api.actions.ToutJeter:emettre()
 	end, { style = "vert", icone = "ic_trou", reflet = true, z = 8 })
 
+	UI.repere("tout", tout.cadre)
+
 	local function actualiser()
 		local reste = 0
 		for id, g in gauche do

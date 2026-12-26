@@ -96,16 +96,24 @@ function Inventaire.fabriquer(j: Player, id: any)
 		return
 	end
 	for m, n in r.cout do
-		if (f.sac[m] or 0) < n then
+		if (f.sac[m] or 0) + (Inventaire.trou[m] or 0) < n then
 			return
 		end
 	end
+	-- on prend d'abord dans le sac, puis ce qui manque dans le trou
 	for m, n in r.cout do
-		f.sac[m] -= n
-		if f.sac[m] <= 0 then
-			f.sac[m] = nil :: any
+		local pris = math.min(n, f.sac[m] or 0)
+		if pris > 0 then
+			f.sac[m] -= pris
+			if f.sac[m] <= 0 then
+				f.sac[m] = nil :: any
+			end
+		end
+		if n > pris then
+			Inventaire.trou[m] -= n - pris
 		end
 	end
+	Reseau.tous("Etat", "trou", Inventaire.trou)
 	Inventaire.ajouter(j, id, r.donne)
 end
 

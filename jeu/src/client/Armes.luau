@@ -22,6 +22,7 @@ local function lacher(j: Player)
 			v.vue:detruire()
 		end
 		tenues[j] = nil
+		Gestes.tenir(t.corps, nil)
 	end
 end
 
@@ -52,6 +53,7 @@ local function verifier(j: Player)
 			v.vue:jouer("Repos")
 		end
 		tenues[j] = { id = id, corps = corps, vues = vues }
+		Gestes.tenir(corps, Catalogue[id].geste)
 	end
 end
 

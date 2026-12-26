@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
+local Butins = require(RS.Jeu.Butins)
 local Sons = require(script.Parent.Sons)
 
 local Decor = {}
@@ -187,35 +188,75 @@ function Decor.avancer(dt: number)
 end
 
 ------------------------------------------------------------ butin
-local COULEURS = {
-	carapace = "#9568dd", dard = "#ffb01f", aile = "#6ff2ff", lueur = "#ffd84a", essence = "#ff8cf0", toile = "#ffd0f3",
-	corde = "#e6c07a", feuille = "#7ad13a", pierre = "#b1abc7", bois = "#a9653a",
-} :: { [string]: string }
-local vus: { [Instance]: Part } = {}
+-- Les modèles viennent de Blender (assets/butin), assemblés ici en petites boîtes
+local PIED = 1.4
+type Butin = { modele: Model, pieces: { BasePart }, decales: { CFrame }, tour: number }
+local gabarits: { [string]: { modele: Model, decales: { CFrame } } } = {}
+local vus: { [Instance]: Butin } = {}
+
+local function gabarit(id: string): { modele: Model, decales: { CFrame } }
+	if gabarits[id] then
+		return gabarits[id]
+	end
+	local m = Instance.new("Model")
+	m.Name = id
+	local decales = {}
+	for i, b in Butins[id] or Butins.essence do
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Size, p.Color = Vector3.new(b[4], b[5], b[6]), Color3.fromHex(b[7])
+		p.Material = if b[8] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Name = tostring(i)
+		p.Parent = m
+		decales[i] = CFrame.new(b[1], b[2], b[3])
+		if i == 1 then
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness = p.Color, 7, 1.2
+			l.Parent = p
+		end
+	end
+	gabarits[id] = { modele = m, decales = decales }
+	return gabarits[id]
+end
+
 function Decor.butin(t: number)
 	if not butins then
 		return
 	end
 	for _, b in butins:GetChildren() do
 		if b:IsA("BasePart") and not vus[b] then
-			local p = Instance.new("Part")
-			p.Size = Vector3.one * 1.1
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-			p.Material, p.Color = Enum.Material.Neon, Color3.fromHex(COULEURS[b.Name] or "#ffffff")
-			local l = Instance.new("PointLight")
-			l.Color, l.Range, l.Brightness = p.Color, 7, 1.5
-			l.Parent = p
-			p.Parent = workspace
-			vus[b] = p
+			local g = gabarit(b.Name)
+			local m = g.modele:Clone()
+			local pieces = {}
+			for i = 1, #g.decales do
+				pieces[i] = (m :: any)[tostring(i)]
+			end
+			m.Parent = workspace
+			vus[b] = { modele = m, pieces = pieces, decales = g.decales, tour = -1 }
 		end
 	end
-	for b, p in vus do
+	local oeil = workspace.CurrentCamera.CFrame.Position
+	local lot: { BasePart }, cadres: { CFrame } = {}, {}
+	for b, v in vus do
 		if b.Parent then
-			p.CFrame = CFrame.new((b :: BasePart).Position + Vector3.new(0, 0.5 * math.sin(t * 3 + (b :: BasePart).Position.X), 0)) * CFrame.Angles(0.6, t * 2, 0.6)
+			-- de loin, le butin est posé une fois et ne tourne plus
+			local pos = (b :: BasePart).Position
+			if v.tour < 0 or (pos - oeil).Magnitude < 90 then
+				v.tour = t
+				local cf = CFrame.new(pos + Vector3.new(0, PIED + 0.35 * math.sin(t * 3 + pos.X), 0)) * CFrame.Angles(0, t * 1.6 + pos.Z, 0)
+				for i, p in v.pieces do
+					table.insert(lot, p)
+					table.insert(cadres, cf * v.decales[i])
+				end
+			end
 		else
-			p:Destroy()
+			v.modele:Destroy()
 			vus[b] = nil
 		end
+	end
+	if #lot > 0 then
+		workspace:BulkMoveTo(lot, cadres, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

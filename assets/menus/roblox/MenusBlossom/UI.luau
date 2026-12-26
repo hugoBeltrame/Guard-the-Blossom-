@@ -9,6 +9,12 @@ local Particules = require(script.Parent.Particules)
 local UI = {}
 
 local hex = Color3.fromHex
+-- Les endroits que le tuto peut éclairer
+UI.reperes = {} :: { [string]: GuiObject }
+function UI.repere(nom: string, gui: GuiObject)
+	UI.reperes[nom] = gui
+end
+
 UI.C = {
 	encre = hex("#1a0f2e"),
 	nuit = hex("#2a1c4e"),
@@ -474,7 +480,9 @@ function UI.panneau(parent: Instance, vl: number, vh: number, l: number, h: numb
 end
 
 function UI.boutonFermer(p: Panneau, clic: () -> ()): Bouton
-	return UI.bouton(p.contenu, "", p.largeur - 25, 9, 16, 15, clic, { style = "rouge", icone = "ic_croix", z = 6 })
+	local b = UI.bouton(p.contenu, "", p.largeur - 25, 9, 16, 15, clic, { style = "rouge", icone = "ic_croix", z = 6 })
+	UI.repere("fermer", b.cadre)
+	return b
 end
 
 -- Une pièce d'or, centrée en (x, y)

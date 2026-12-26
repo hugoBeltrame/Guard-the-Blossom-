@@ -11,6 +11,7 @@ local Progres = require(script.Parent.Progres)
 
 local Combat = {}
 local pret: { [Player]: number } = {}
+local rappel: { [Player]: number } = {} -- pas plus d'un message toutes les trois secondes
 local PLAT = Vector3.new(1, 0, 1)
 
 -- Moment où l'arme touche, pris dans l'animation de l'arme (la même durée que le geste)
@@ -39,7 +40,14 @@ local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, di
 			end
 		end
 		if not touche and a.genre == "coup" then
-			local n = Monde.viser(origine, plat, a.portee)
+			-- la pioche ne sert qu'aux rochers, et il n'y a qu'elle pour les casser
+			local n = Monde.viser(origine, plat, a.portee, function(tag)
+				return (tag == "Pierre") == (a.pierre ~= nil)
+			end)
+			if not n and Monde.viser(origine, plat, a.portee) and os.clock() > (rappel[j] or 0) then
+				rappel[j] = os.clock() + 3
+				Reseau.a(j, "Message", if a.pierre then "La pioche ne casse que la pierre" else "Prends la pioche pour casser la pierre")
+			end
 			if n then
 				local force = if n.tag == "Bois" then a.bois or 1 elseif n.tag == "Pierre" then a.pierre or 1 else 2
 				Monde.recolter(j, n, math.max(1, math.floor(force / coups)))
@@ -131,7 +139,7 @@ function Combat.frapper(j: Player, dir: any)
 end
 
 function Combat.oublier(j: Player)
-	pret[j] = nil
+	pret[j], rappel[j] = nil, nil
 end
 
 return Combat

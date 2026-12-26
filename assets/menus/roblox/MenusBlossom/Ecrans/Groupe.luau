@@ -5,6 +5,7 @@ local Anim = require(M.Anim)
 local Api = require(M.Api)
 local Config = require(M.Config)
 local Etat = require(M.Etat)
+local Places = require(M.Places)
 local UI = require(M.UI)
 local C = UI.C
 
@@ -15,37 +16,8 @@ return function(parent: Frame, menus: any)
 
 	UI.boutonFermer(p, menus.fermer)
 
-	-- une estrade par joueur
-	local MAX = Config.joueursMax
-	local pas = math.min(56, 344 / MAX)
-	local x0 = 186 - pas * (MAX - 1) / 2
-	local places: { Frame } = {}
-	for i = 1, MAX do
-		local f = UI.cadre(c, x0 + (i - 1) * pas, 82, 48, 74, nil, 3)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		UI.bloc(f, 6, 58, 36, 8, C.encre, 2)
-		UI.bloc(f, 7, 58, 34, 6, C.rouge, 3)
-		UI.cadre(f, 8, 58, 32, 1, C.orange, 4)
-		local vide = UI.imageC(f, "perso_vide", 24, 43, 4)
-		places[i] = f
-		Anim.surgir(f, 0.55 + i * 0.06)
-		Anim.boucle(f, function(tt)
-			vide.ImageTransparency = 0.25 + 0.25 * math.sin(tt * 3 + i)
-			return false
-		end)
-	end
-
-	local function montrer(n: number)
-		for i, f in places do
-			local ouvert = i <= n
-			f.Visible = ouvert
-			-- les places ouvertes restent centrées
-			local x = 186 + (i - (n + 1) / 2) * pas
-			if ouvert then
-				Anim.vers(f, 0.3, { Position = UDim2.fromOffset(x, 82) }, Anim.elan)
-			end
-		end
-	end
+	-- une estrade par place
+	local montrer = Places(c, 186, 84, Config.joueursMax, 344, 3)
 
 	-- étape 1 : le nombre de joueurs
 	local e1 = UI.cadre(c, 0, 122, 372, 80, nil, 4)

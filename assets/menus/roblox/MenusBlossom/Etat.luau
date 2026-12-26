@@ -3,7 +3,7 @@
 -- et les écrans ouverts se mettent à jour tout seuls, avec leur animation.
 local Signal = require(script.Parent.Signal)
 
-export type Joueur = { nom: string, perso: number }
+export type Joueur = { nom: string, perso: number, id: number? }
 
 local Etat = {}
 
@@ -23,7 +23,7 @@ Etat.v = {
 	cible = nil :: string?, -- construction montrée avec l'outil « améliorer »
 	votes = nil :: { pour: number, total: number }?, -- joueurs qui veulent passer le jour
 	tutoFait = nil :: boolean?, -- false : ce joueur n'a jamais fait le tuto
-	tuto = nil :: any?, -- étape du tuto : { n, total, titre, texte, reste }
+	tuto = nil :: any?, -- étape du tuto : { n, total, titre, texte, icone, compte, guide, nuit }
 	groupe = nil :: { taille: number, joueurs: { Joueur }, amis: boolean? }?,
 	depart = nil :: number?, -- compte à rebours du groupe
 	bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0, pieces = 0 },
@@ -31,6 +31,8 @@ Etat.v = {
 	niveaux = {} :: { [string]: number }, -- améliorations permanentes achetées
 	decouverts = {} :: { [string]: boolean }, -- insectes déjà tués au moins une fois
 	famille = "tourelles", -- dernier onglet ouvert dans les améliorations
+	atelier = { famille = "", recette = "" }, -- ce que montre la table d'assemblage
+	familleConstruire = "", -- onglet ouvert dans le mode construction
 	lieu = nil :: string?, -- "atelier" ou "trou" quand le joueur est à côté
 	reglages = { musique = 0.7, effets = 0.8, petales = 1, secousses = true },
 }
@@ -60,6 +62,11 @@ end
 
 function Etat.compte(id: string): number
 	return Etat.v.sac[id] or 0
+end
+
+-- Pour fabriquer, le sac et le trou comptent ensemble
+function Etat.dispo(id: string): number
+	return (Etat.v.sac[id] or 0) + (Etat.v.trou[id] or 0)
 end
 
 function Etat.ajouter(id: string, n: number)
