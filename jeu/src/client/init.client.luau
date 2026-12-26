@@ -305,8 +305,9 @@ end
 Api.construire = construire
 Api.sauter = function()
 	local h = moi.Character and moi.Character:FindFirstChildOfClass("Humanoid")
-	if h then
-		h.Jump = true
+	-- pas h.Jump : les commandes tactiles de Roblox le remettent à false avant qu'il serve
+	if h and h.FloorMaterial ~= Enum.Material.Air then
+		h:ChangeState(Enum.HumanoidStateType.Jumping)
 	end
 end
 
@@ -452,19 +453,27 @@ if moi.Character then
 end
 -- Au téléphone, la caméra de Roblox suit nos déplacements : le saut de la map au lobby la retourne.
 -- On la coupe deux images pour qu'elle oublie d'où l'on vient, et on la remet dans notre dos.
-moi.CharacterAdded:Connect(function(c)
+-- Au lancement, deux personnages se suivent de très près et elle garde parfois le premier : on lui redonne le bon.
+local function dos(c: Model)
 	local r = c:WaitForChild("HumanoidRootPart", 10) :: BasePart?
-	if r then
-		task.wait(0.1)
-		local cam = workspace.CurrentCamera
-		cam.CameraType = Enum.CameraType.Scriptable
-		RunService.Heartbeat:Wait()
-		RunService.Heartbeat:Wait()
-		local t = r.Position + Vector3.new(0, 1.5, 0)
-		cam.CFrame = CFrame.lookAt(t - r.CFrame.LookVector * 12 + Vector3.new(0, 4, 0), t)
-		cam.CameraType = Enum.CameraType.Custom
+	local h = c:WaitForChild("Humanoid", 10) :: Humanoid?
+	task.wait(0.1)
+	if not r or not h or moi.Character ~= c then
+		return
 	end
-end)
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	RunService.Heartbeat:Wait()
+	RunService.Heartbeat:Wait()
+	local t = r.Position + Vector3.new(0, 1.5, 0)
+	cam.CFrame = CFrame.lookAt(t - r.CFrame.LookVector * 12 + Vector3.new(0, 4, 0), t)
+	cam.CameraSubject = h
+	cam.CameraType = Enum.CameraType.Custom
+end
+moi.CharacterAdded:Connect(dos)
+if moi.Character then
+	task.spawn(dos, moi.Character)
+end
 
 while not Api.pret do
 	task.wait()
