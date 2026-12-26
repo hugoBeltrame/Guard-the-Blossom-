@@ -1,0 +1,66 @@
+--!strict
+--[[
+Le seul module dont le reste du jeu a besoin.
+
+	local Api = require(game.Players.LocalPlayer.PlayerScripts.MenusBlossom.Api)
+
+	Api.ouvrir("groupe")            -- quand le joueur entre dans la zone du lobby
+	Api.fermer()                    -- quand il en sort
+	Api.partie()                    -- affiche l'écran de jeu
+	Api.changer("vie", 0.8)         -- vie du sakura, de 0 à 1 (voir Etat pour toute la liste)
+	Api.annoncer("nuit", 3)         -- "jour", "nuit" ou "boss"
+	Api.fin(true)                   -- victoire (true) ou défaite (false)
+
+	Api.actions.Fabriquer:quand(function(id) ... end)   -- ce que le joueur demande
+
+Les menus demandent, le serveur décide : vérifie toujours les coûts côté serveur.
+]]
+local Etat = require(script.Parent.Etat)
+local Signal = require(script.Parent.Signal)
+
+local Api = {}
+
+Api.changer = Etat.changer
+Api.etat = Etat.v
+
+Api.actions = {
+	CreerGroupe = Signal.nouveau(), -- (nombre de joueurs, amis seulement)
+	Acheter = Signal.nouveau(), -- (amélioration)
+	QuitterGroupe = Signal.nouveau(),
+	LancerPartie = Signal.nouveau(),
+	ChoisirCase = Signal.nouveau(), -- (numéro)
+	Fabriquer = Signal.nouveau(), -- (identifiant)
+	Jeter = Signal.nouveau(), -- (identifiant, nombre)
+	ToutJeter = Signal.nouveau(),
+	ChoisirPiece = Signal.nouveau(), -- (identifiant)
+	Tourner = Signal.nouveau(),
+	PasserJour = Signal.nouveau(),
+	FaireTuto = Signal.nouveau(),
+	PasserTuto = Signal.nouveau(),
+	QuitterConstruction = Signal.nouveau(),
+	Rejouer = Signal.nouveau(),
+	RetourLobby = Signal.nouveau(),
+	Reglage = Signal.nouveau(), -- (nom, valeur)
+}
+
+-- Remplies par le script principal
+Api.ouvrir = function(_nom: string, _arg: any?) end
+Api.fermer = function() end
+Api.titre = function() end
+Api.partie = function() end
+Api.attente = function(_phrase: string) end -- écran « la partie se prépare »
+Api.lobby = function() end
+Api.fin = function(_gagne: boolean) end
+Api.annoncer = function(_genre: string, _n: number?) end
+Api.gain = function(_id: string, _n: number) end
+Api.decouverte = function(_id: string, _pieces: number) end
+Api.base = function(): string? return nil end -- écran du dessous : "titre", "jeu", "fin", ou nil dans le lobby
+Api.calque = function(): string? return nil end -- panneau ouvert par-dessus, ou nil
+Api.pret = false -- vrai quand les fonctions ci-dessus marchent
+
+-- À remplacer par le jeu : appelé quand on veut ouvrir la table ou le trou, loin des deux
+Api.troploin = function() end
+-- À remplacer par le jeu : dit si un panneau peut s'ouvrir maintenant
+Api.peutOuvrir = function(_nom: string): boolean return true end
+
+return Api

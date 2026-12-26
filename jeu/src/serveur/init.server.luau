@@ -1,0 +1,296 @@
+--!strict
+-- Démarre le serveur : la même place sert de lobby (serveur public) et de partie (serveur privé réservé).
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+
+local Reseau = require(RS.Jeu.Reseau)
+local E = require(RS.Jeu.Equilibrage)
+local Combat = require(script.Combat)
+local Construction = require(script.Construction)
+local Inventaire = require(script.Inventaire)
+local Lobby = require(script.Lobby)
+local Memoire = require(script.Memoire)
+local Monde = require(script.Monde)
+local Partie = require(script.Partie)
+local Progres = require(script.Progres)
+local Tuto = require(script.Tuto)
+
+local prive = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
+local prets: { [Player]: boolean } = {}
+
+Players.RespawnTime = 6
+-- le serveur public ne sert que de lobby : la map n'y est pas ; dans Studio, tout est au même endroit
+if prive or RunService:IsStudio() then
+	Monde.construire()
+	Monde.ouvrir(prive)
+end
+workspace:SetAttribute("Nuit", false)
+workspace:SetAttribute("Vie", 1)
+
+local function joueur(j: Player)
+	local function corps(c: Model)
+		local h = c:WaitForChild("Humanoid", 10) :: Humanoid?
+		if h then
+			Progres.corps(j)
+			h.Health = h.MaxHealth
+			h.UseJumpPower = false
+			h.JumpHeight = 9
+		end
+	end
+	j.CharacterAdded:Connect(corps)
+	if j.Character then
+		task.spawn(corps, j.Character)
+	end
+	if Memoire.attendre(j) then
+		Progres.corps(j)
+		Progres.envoyer(j)
+	end
+end
+Players.PlayerAdded:Connect(joueur)
+for _, j in Players:GetPlayers() do
+	task.spawn(joueur, j)
+end
+
+Players.PlayerRemoving:Connect(function(j)
+	prets[j] = nil
+	Lobby.oublier(j)
+	Partie.quitter(j)
+	Inventaire.oublier(j)
+	Combat.oublier(j)
+	Memoire.oublier(j)
+end)
+
+------------------------------------------------------------ demandes des joueurs
+-- Au plus `max` demandes par seconde et par joueur
+local function limiter(max: number, fn: (Player, ...any) -> ()): (Player, ...any) -> ()
+	local comptes: { [Player]: { t: number, n: number } } = setmetatable({}, { __mode = "k" }) :: any
+	return function(j, ...)
+		local c = comptes[j]
+		if not c or os.clock() - c.t > 1 then
+			c = { t = os.clock(), n = 0 }
+			comptes[j] = c
+		end
+		c.n += 1
+		if c.n <= max then
+			fn(j, ...)
+		end
+	end
+end
+local function enJeu(fn: (Player, ...any) -> ()): (Player, ...any) -> ()
+	return function(j, ...)
+		if Partie.active and not Partie.finie and Inventaire.a(j) then
+			fn(j, ...)
+		end
+	end
+end
+local function pres(j: Player, lieu: Vector3): boolean
+	local c = j.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return r ~= nil and ((r.Position - lieu) * Vector3.new(1, 0, 1)).Magnitude < 24
+end
+
+-- Le tuto se joue seul, sur son propre serveur
+local function faireTuto(j: Player)
+	if prive or Partie.active then
+		return
+	end
+	Lobby.oublier(j)
+	if RunService:IsStudio() then
+		Lobby.fermer()
+		Partie.lancer(Tuto.derouler)
+		return
+	end
+	Memoire.sauver(j)
+	local ok, erreur = pcall(function()
+		local options = Instance.new("TeleportOptions")
+		options.ReservedServerId = HttpService:GenerateGUID(false)
+		options:SetTeleportData({ joueurs = 1, tuto = true })
+		TeleportService:TeleportAsync(game.PlaceId, { j }, options)
+	end)
+	if not ok then
+		warn("Départ du tuto impossible : " .. tostring(erreur))
+		Reseau.a(j, "Lobby", false)
+		Reseau.a(j, "Message", "Le départ a raté, réessaie !")
+	end
+end
+
+-- Jamais joué : on commence par le tuto, sans passer par le menu
+local function premiereFois(j: Player): boolean
+	if RunService:IsStudio() and (workspace:GetAttribute("SansTuto") or #Players:GetPlayers() > 1) then
+		return false -- pour tester le lobby
+	end
+	return Memoire.sur(j) and not Memoire.tutoFait(j)
+end
+
+Reseau.quand("Pret", limiter(2, function(j)
+	-- la partie a besoin des améliorations de tout le groupe
+	if not Memoire.attendre(j) or not j.Parent then
+		return
+	end
+	Progres.envoyer(j)
+	prets[j] = true
+	if Partie.active then
+		Partie.accueillir(j)
+	elseif not prive and premiereFois(j) then
+		Reseau.a(j, "Attente", "Ta première partie arrive")
+		faireTuto(j)
+	else
+		Reseau.a(j, "Lobby", prive)
+	end
+end))
+Reseau.quand("CreerGroupe", limiter(4, Lobby.creer))
+Reseau.quand("Acheter", limiter(6, Progres.acheter))
+Reseau.quand("QuitterGroupe", limiter(4, Lobby.quitter))
+Reseau.quand("Frapper", limiter(12, enJeu(Combat.frapper)))
+Reseau.quand("ChoisirCase", limiter(20, enJeu(function(j, n)
+	if type(n) == "number" and n % 1 == 0 and n >= 1 and n <= E.CASES_BARRE then
+		Inventaire.equiper(j, n)
+	end
+end)))
+Reseau.quand("Fabriquer", limiter(10, enJeu(function(j, id)
+	if pres(j, Monde.table) then
+		Inventaire.fabriquer(j, id)
+	else
+		Reseau.a(j, "Message", "Va à la table d'assemblage")
+	end
+end)))
+Reseau.quand("Jeter", limiter(20, enJeu(function(j, id, n)
+	if pres(j, Monde.trou) then
+		Inventaire.jeter(j, id, n)
+	else
+		Reseau.a(j, "Message", "Va au trou près de l'arbre")
+	end
+end)))
+Reseau.quand("ToutJeter", limiter(4, enJeu(function(j)
+	if pres(j, Monde.trou) then
+		Inventaire.toutJeter(j)
+	else
+		Reseau.a(j, "Message", "Va au trou près de l'arbre")
+	end
+end)))
+Reseau.quand("Ameliorer", limiter(8, enJeu(function(j, bloc)
+	local raison = Construction.ameliorer(j, bloc)
+	if raison then
+		Reseau.a(j, "Message", raison)
+	end
+end)))
+Reseau.quand("PasserJour", limiter(3, enJeu(function(j)
+	if Partie.tuto then
+		Tuto.demanderNuit()
+	else
+		Partie.passerJour(j)
+	end
+end)))
+Reseau.quand("PasserTuto", limiter(2, function()
+	if Partie.tuto then
+		Tuto.passer()
+	end
+end))
+-- « Je sais jouer » : on ne propose plus le tuto
+Reseau.quand("TutoVu", limiter(1, function(j)
+	Memoire.finirTuto(j)
+end))
+Reseau.quand("Poser", limiter(8, enJeu(function(j, id, i, k, tour)
+	local raison = Construction.poser(j, id, i, k, tour)
+	if raison then
+		Reseau.a(j, "Message", raison)
+	end
+end)))
+Reseau.quand("Rejouer", limiter(2, function(j)
+	Partie.rejouer(j)
+end))
+local function rentrer(j: Player)
+	if prive then
+		-- le lobby doit retrouver les pièces : on garde tout avant de partir
+		Partie.quitter(j)
+		Memoire.sauver(j)
+		local ok, erreur = pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, { j })
+		end)
+		if not ok then
+			warn("Retour au lobby impossible : " .. tostring(erreur))
+			Reseau.a(j, "Message", "Le retour a raté, réessaie !")
+		end
+	elseif Partie.active then
+		-- dans Studio, tout se passe sur le même serveur
+		Partie.arreter()
+		Lobby.ouvrir()
+		Reseau.tous("Lobby", false)
+		for _, q in Players:GetPlayers() do
+			task.spawn(q.LoadCharacterAsync, q)
+		end
+	end
+end
+Reseau.quand("RetourLobby", limiter(2, rentrer))
+Tuto.fin = rentrer
+
+Reseau.quand("FaireTuto", limiter(1, faireTuto))
+
+------------------------------------------------------------ départ
+if prive then
+	task.spawn(function()
+		-- on attend tout le groupe, 40 secondes au plus
+		local debut, attendus, guide = os.clock(), 1, false
+		while os.clock() - debut < 40 do
+			local n = 0
+			for j in prets do
+				n += 1
+				local info = j:GetJoinData().TeleportData
+				if type(info) == "table" and type((info :: any).joueurs) == "number" then
+					attendus = (info :: any).joueurs
+					guide = (info :: any).tuto == true
+				end
+			end
+			if n > 0 and n >= attendus then
+				break
+			end
+			task.wait(0.5)
+		end
+		Partie.lancer(if guide then Tuto.derouler else nil)
+	end)
+else
+	Lobby.surPlace = function()
+		Lobby.fermer()
+		Partie.lancer()
+	end
+	Lobby.ouvrir()
+end
+
+if RunService:IsStudio() then
+	local essai = Instance.new("BindableFunction")
+	essai.Name = "Essai"
+	essai.OnInvoke = function(code: string, ...: any): any
+		local o = Partie.essai()
+		if code == "lancer" then
+			(Lobby.surPlace :: () -> ())()
+		elseif code == "etat" then
+			return { v = o.v, arbre = o.Arbre.pv, vivants = #o.Insectes.vivants, trou = o.Inventaire.trou, noeuds = #o.Monde.noeuds, bilan = o.Inventaire.bilan }
+		elseif code == "jour" then
+			local duree = ...
+			o.E.JOUR, o.E.PREMIER_JOUR = duree, duree
+		elseif code == "tuer" then
+			for _, x in table.clone(o.Insectes.vivants) do
+				o.Insectes.blesser(x, 1e6)
+			end
+		elseif code == "insecte" then
+			local id, chemin = ...
+			o.Insectes.sortir(id, { chemin or 1 }, 1)
+		elseif code == "donner" then
+			local j, id, n = ...
+			o.Inventaire.ajouter(j, id, n)
+		elseif code == "blesser" then
+			o.Arbre.blesser(...)
+		elseif code == "pieces" then
+			local j, n = ...
+			Memoire.changer(j, { pieces = n })
+			Progres.envoyer(j)
+		end
+		return true
+	end
+	essai.Parent = script
+end
+
+Partie.boucle()

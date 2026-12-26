@@ -1,0 +1,377 @@
+--!strict
+-- Dessine et anime les murs, tourelles et pièges ; montre les cases et l'aperçu du mode construction.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Catalogue = require(RS.Jeu.Catalogue)
+local E = require(RS.Jeu.Equilibrage)
+local Grille = require(RS.Jeu.Grille)
+local Reseau = require(RS.Jeu.Reseau)
+local Effets = require(script.Parent.Effets)
+local Modeles = require(script.Parent.Modeles)
+local Sons = require(script.Parent.Sons)
+
+local Constructions = {}
+type Suivi = { bloc: BasePart, vue: Modeles.Vue, famille: string, dort: boolean, attente: number, cible: Vector3?, lacet: number, tangage: number, places: { string } }
+local suivis: { [BasePart]: Suivi } = {}
+local dossier = Instance.new("Folder")
+dossier.Name = "VueConstructions"
+dossier.Parent = workspace
+
+-- Dans un angle droit, un petit pilier bouche le coin entre les deux murs
+local coins: { [string]: { id: string, vue: Modeles.Vue } } = {}
+local COINS_BAS = { Muret = 7 } :: { [string]: number } -- pilier enfoncé derrière les murets
+local function refaireCoins()
+	local murs: { [string]: Suivi } = {}
+	local pris: { [string]: boolean } = {}
+	for _, s in suivis do
+		if s.vue.nom ~= "Destruction" then
+			for _, cle in s.places do
+				murs[cle] = s
+				pris[cle] = true
+			end
+		end
+	end
+	local voulus: { [string]: { id: string, cf: CFrame } } = {}
+	for cle, s in murs do
+		local sens, a, b = string.match(cle, "^(%a),(%-?%d+),(%-?%d+)$")
+		if sens == "x" then
+			local i, j = tonumber(a) :: number, tonumber(b) :: number
+			for bout = 0, 1 do
+				local haut, bas = murs[`z,{i + bout},{j - 1}`], murs[`z,{i + bout},{j}`]
+				local suite = murs[`x,{i + (if bout == 0 then -1 else 1)},{j}`]
+				local autre = haut or bas
+				-- un vrai coin : deux murs seulement, à angle droit
+				if autre and not (haut and bas) and not suite and not pris[`c,{i + bout},{j}`] then
+					local f, g = Catalogue[s.vue.id], Catalogue[autre.vue.id]
+					local bois = if f.rang < g.rang then f else g
+					local y = math.min(s.vue.racine.Y, autre.vue.racine.Y)
+					local creux = math.max(COINS_BAS[f.objet] or 0, COINS_BAS[g.objet] or 0)
+					voulus[`{i + bout},{j}`] = {
+						id = Catalogue.PilierBois.modeles[bois.rang],
+						cf = CFrame.new((i + bout) * E.CASE, y - creux, j * E.CASE),
+					}
+				end
+			end
+		end
+	end
+	for cle, c in coins do
+		local v = voulus[cle]
+		if not v or v.id ~= c.id or (v.cf.Position - c.vue.racine.Position).Magnitude > 0.1 then
+			c.vue:detruire()
+			coins[cle] = nil
+		end
+	end
+	for cle, v in voulus do
+		if not coins[cle] then
+			local vue = Modeles.creer(v.id, dossier)
+			vue:placer(v.cf)
+			vue:avancer(0)
+			coins[cle] = { id = v.id, vue = vue }
+		end
+	end
+end
+
+local BRUITS = { Ouvrir = "porte_ouvre", Fermer = "porte_ferme", Declenche = "piege", Tir = "tourelle_tir" } :: { [string]: string }
+
+local function abimer(s: Suivi)
+	local pv = s.bloc:GetAttribute("Pv") :: number
+	s.vue:teinter(if pv < 0.35 then Color3.fromHex("#ff3a3a") else nil, 0.75)
+end
+
+local function suivre(bloc: BasePart)
+	local id = bloc:GetAttribute("Modele") :: string
+	local pied = bloc:GetAttribute("Pied") :: CFrame
+	local famille = Catalogue[id].famille
+	local boucle = if famille == "murs" then nil else "Repos"
+	local s: Suivi = { bloc = bloc, vue = Modeles.creer(id, dossier), famille = famille, dort = false, attente = 0, cible = nil, lacet = 0, tangage = 0, places = {} }
+	suivis[bloc] = s
+	s.vue:placer(pied)
+	s.vue:jouer("Construction", 1, boucle)
+	s.places = string.split(bloc:GetAttribute("Places") :: string, ";")
+	refaireCoins()
+	Effets.eclats(pied.Position + Vector3.new(0, 1, 0), Color3.fromHex("#e6c07a"), 12, 26)
+	Sons.jouer("poser", pied.Position)
+	bloc:GetAttributeChangedSignal("Etat"):Connect(function()
+		local nom = string.split(bloc:GetAttribute("Etat") :: string, ":")[1]
+		s.dort = false
+		s.cible = bloc:GetAttribute("Cible") :: Vector3?
+		local bruit = BRUITS[nom]
+		if nom == "Destruction" or nom == "Touche" then
+			bruit = if string.find(s.vue.id, "Pierre") then "casse_pierre" else "casse_bois"
+		end
+		if bruit then
+			Sons.jouer(bruit, pied.Position, if nom == "Touche" then 0.45 else 1)
+		end
+		-- une porte ouverte le reste quand elle est touchée
+		if nom == "Touche" and (s.vue.nom == "Ouvrir" or s.vue.nom == "Construction" and not s.vue.fini) then
+			return
+		end
+		s.vue:jouer(nom, 1, if nom == "Destruction" then nil else boucle)
+		if nom == "Destruction" then
+			refaireCoins()
+			Effets.eclats(bloc.Position, Color3.fromHex("#8f88a8"), 14, 34)
+		end
+	end)
+	bloc:GetAttributeChangedSignal("Pv"):Connect(function()
+		abimer(s)
+	end)
+	bloc:GetAttributeChangedSignal("Modele"):Connect(function()
+		-- améliorée : le nouveau modèle se monte à la place de l'ancien
+		local vieux = s.vue
+		s.vue = Modeles.creer(bloc:GetAttribute("Modele") :: string, dossier)
+		s.vue:placer(pied)
+		s.vue:jouer("Construction", 1, boucle)
+		s.dort = false
+		vieux:detruire()
+		abimer(s)
+		refaireCoins()
+		Effets.eclats(pied.Position + Vector3.new(0, 3, 0), Color3.fromHex("#ffd84a"), 22, 34, true)
+		Sons.jouer("fabriquer", pied.Position)
+	end)
+end
+
+function Constructions.commencer()
+	local source = workspace:WaitForChild("Constructions")
+	source.ChildAdded:Connect(function(b)
+		suivre(b :: BasePart)
+	end)
+	for _, b in source:GetChildren() do
+		suivre(b :: BasePart)
+	end
+	source.ChildRemoved:Connect(function(b)
+		local s = suivis[b :: BasePart]
+		if s then
+			s.vue:detruire()
+			suivis[b :: BasePart] = nil
+			refaireCoins()
+		end
+	end)
+end
+
+function Constructions.avancer(dt: number, camera: CFrame)
+	for bloc, s in suivis do
+		if s.dort then
+			continue
+		end
+		s.attente += dt
+		local d = (bloc.Position - camera.Position).Magnitude
+		if s.attente < (if s.famille ~= "murs" and s.vue.nom == "Repos" and d > 90 then 0.2 else 0) then
+			continue
+		end
+		if s.cible then
+			local rel = (s.vue.racine :: CFrame):PointToObjectSpace(s.cible)
+			local but = math.atan2(-rel.X, -rel.Z)
+			local ecart = (but - s.lacet + math.pi) % (2 * math.pi) - math.pi
+			s.lacet += ecart * math.min(1, s.attente * 9)
+			s.tangage += (math.clamp(math.atan2(rel.Y - 5, Vector2.new(rel.X, rel.Z).Magnitude), -0.6, 0.6) - s.tangage) * math.min(1, s.attente * 9)
+			s.vue:tourner("Tourelle", CFrame.Angles(0, s.lacet, 0))
+			s.vue:tourner("Canon", CFrame.Angles(s.tangage, 0, 0))
+		end
+		s.vue:avancer(s.attente)
+		s.attente = 0
+		-- un mur posé ne bouge plus : on arrête de le calculer
+		if s.famille == "murs" and s.vue.fini then
+			s.dort = true
+		end
+	end
+end
+
+------------------------------------------------------------ mode construction
+type Visee = { i: number, k: number, tour: number, ok: boolean, raison: string? }
+local actif, outil, piece, pivot = false, "", "", 0
+local apercu: Modeles.Vue? = nil
+local visee: Visee? = nil
+local survolee: Suivi? = nil -- la construction montrée avec l'outil « améliorer »
+
+local VERT, ROUGE, OR = Color3.fromHex("#7dff6a"), Color3.fromHex("#ff3a3a"), Color3.fromHex("#ffd84a")
+
+-- Ce qui est posé en haut de chaque place
+local function occupation(): { [string]: string }
+	local res: { [string]: string }, hauts: { [string]: number } = {}, {}
+	for bloc, s in suivis do
+		if bloc.Parent and s.vue.nom ~= "Destruction" then
+			local y = s.vue.racine.Y
+			for _, cle in s.places do
+				if y > (hauts[cle] or -math.huge) then
+					res[cle], hauts[cle] = Catalogue[s.vue.id].objet, y
+				end
+			end
+		end
+	end
+	return res
+end
+
+-- Les carrés au sol autour du joueur
+local RAYON = 5
+local carres: { Part } = {}
+local plateau = Instance.new("Folder")
+plateau.Name = "Cases"
+local sols: { [string]: number } = {} -- hauteur de chaque case, mesurée une fois
+local dernierPlateau = 0
+local function dessinerCases(prises: { [string]: string })
+	local corps = Players.LocalPlayer.Character
+	local r = corps and corps:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not r then
+		return
+	end
+	local ci, cj = Grille.case(r.Position)
+	local n = 0
+	for i = ci - RAYON, ci + RAYON do
+		for j = cj - RAYON, cj + RAYON do
+			n += 1
+			local p = carres[n]
+			if not p then
+				p = Instance.new("Part")
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Size, p.Material = Vector3.new(7.3, 0.12, 7.3), Enum.Material.SmoothPlastic
+				p.Parent = plateau
+				carres[n] = p
+			end
+			local cle = i .. "," .. j
+			local x, z = (i + 0.5) * E.CASE, (j + 0.5) * E.CASE
+			local y = sols[cle]
+			if not y then
+				y = Grille.sol(x, z) or -1
+				sols[cle] = y
+			end
+			local d = math.sqrt(x * x + z * z)
+			local dehors = y < -0.5 or d < E.ZONE_MIN or d > E.ZONE_MAX or (i - ci) ^ 2 + (j - cj) ^ 2 > RAYON * RAYON + 2
+			local pris = prises["s," .. cle]
+			local bon = not pris or (pris == "Socle" and piece ~= "" and Catalogue[piece].famille == "tourelles")
+			p.Color = if bon then Color3.fromHex("#fff6fb") else Color3.fromHex("#ff9a5a")
+			p.Transparency = if dehors then 1 elseif bon then 0.68 else 0.55
+			p.CFrame = CFrame.new(x, y + (if pris == "Socle" and bon then E.collisions.Socle.Y else 0) + 0.14, z)
+		end
+	end
+end
+
+local function ranger()
+	if apercu then
+		apercu:detruire()
+		apercu = nil
+	end
+	if survolee then
+		abimer(survolee)
+		survolee = nil
+	end
+	visee = nil
+end
+
+-- `quel` : "poser" ou "ameliorer"
+function Constructions.mode(oui: boolean, id: string?, quel: string?)
+	local neuf = quel or "poser"
+	local voulu = if oui and neuf == "poser" and id then id else ""
+	if oui == actif and neuf == outil and voulu == piece then
+		return
+	end
+	ranger()
+	actif, outil, piece = oui, neuf, voulu
+	plateau.Parent = if oui then dossier else nil
+	dernierPlateau = 0
+	if piece ~= "" then
+		apercu = Modeles.creer(piece, dossier)
+		if Catalogue[piece].famille ~= "murs" then
+			(apercu :: Modeles.Vue):jouer("Repos")
+		end
+	end
+end
+
+function Constructions.pivoter()
+	pivot = (pivot + 1) % 4
+end
+
+-- La construction sous le curseur, avec l'outil « améliorer »
+function Constructions.cible(): (BasePart?, string?)
+	local s = survolee
+	return if s then s.bloc else nil, if s then s.vue.id else nil
+end
+
+local filtre = RaycastParams.new()
+filtre.FilterType = Enum.RaycastFilterType.Include
+
+-- (x, y) : le point de l'écran sous la souris ou le doigt
+function Constructions.viser(dt: number, x: number, y: number)
+	local cam = workspace.CurrentCamera
+	local map = workspace:FindFirstChild("Map")
+	local col = map and map:FindFirstChild("Collisions")
+	if not actif or not col then
+		return
+	end
+	local prises = occupation()
+	dernierPlateau -= dt
+	if dernierPlateau <= 0 then
+		dernierPlateau = 0.15
+		dessinerCases(prises)
+	end
+	local rayon = cam:ViewportPointToRay(x, y)
+
+	if outil == "ameliorer" then
+		filtre.FilterDescendantsInstances = { workspace:FindFirstChild("Constructions") :: Instance }
+		local r = workspace:Raycast(rayon.Origin, rayon.Direction * 200, filtre)
+		local s = if r then suivis[r.Instance :: BasePart] else nil
+		if s ~= survolee then
+			if survolee then
+				abimer(survolee)
+			end
+			survolee = s
+		end
+		if s then
+			local f = Catalogue[s.vue.id]
+			s.vue:teinter(if f.modeles[f.rang + 1] then OR else Color3.new(1, 1, 1), 0.6)
+		end
+		return
+	end
+
+	local v = apercu
+	if not v then
+		return
+	end
+	-- on vise le sol à travers les murs ; seuls les socles comptent, pour poser une tourelle dessus
+	local sols2: { Instance } = { col :: Instance }
+	if Catalogue[piece].famille == "tourelles" then
+		for bloc, s in suivis do
+			if Catalogue[s.vue.id].objet == "Socle" then
+				table.insert(sols2, bloc)
+			end
+		end
+	end
+	filtre.FilterDescendantsInstances = sols2
+	local r = workspace:Raycast(rayon.Origin, rayon.Direction * 200, filtre)
+	if not r then
+		return
+	end
+	local p = r.Position - r.Normal * 0.05
+	local i, k, tour = Grille.viser(piece, p, pivot)
+	local h, raison = Grille.libre(piece, i, k, tour, function(cle)
+		return prises[cle]
+	end)
+	visee = { i = i, k = k, tour = tour, ok = h ~= nil, raison = raison }
+	local milieu = Grille.places(piece, i, k, tour)
+	local cf = Grille.cadre(piece, i, k, h or Grille.hauteur(Grille.genre(piece), milieu[(#milieu + 1) // 2], tour) or r.Position.Y, tour)
+	v:placer(if (v.racine.Position - cf.Position).Magnitude > 60 then cf else v.racine:Lerp(cf, math.min(1, dt * 22)))
+	v:avancer(dt)
+	v:teinter(if h then VERT else ROUGE, 0.55)
+end
+
+-- Pose la pièce choisie, ou améliore celle qu'on montre. Renvoie un message si c'est impossible.
+function Constructions.agir(): string?
+	if outil == "ameliorer" then
+		local bloc = Constructions.cible()
+		if not bloc then
+			return "Clique sur une construction"
+		end
+		Reseau.demander("Ameliorer", bloc)
+		return nil
+	end
+	local d = visee
+	if not d then
+		return "Clique sur le sol"
+	end
+	if not d.ok then
+		return d.raison
+	end
+	Reseau.demander("Poser", piece, d.i, d.k, d.tour)
+	return nil
+end
+
+return Constructions

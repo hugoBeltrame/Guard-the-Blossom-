@@ -1,0 +1,5 @@
+# La map est ajoutée ici par outils/assembler.py : elle n'est pas encore validée, donc pas dans GitHub.
+map/
+construit/
+sourcemap.json
+__pycache__/

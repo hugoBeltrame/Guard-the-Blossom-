@@ -1,0 +1,1940 @@
+{
+ "EpeePetale": {
+  "famille": "armes",
+  "os": 6,
+  "modeles": {
+   "EpeePetale": {
+    "triangles": 292,
+    "taille_studs": [
+     1.6,
+     1.8,
+     8.5
+    ]
+   },
+   "EpeeGrandSakura": {
+    "triangles": 472,
+    "taille_studs": [
+     2.1,
+     2.2,
+     9.3
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.6,
+    "boucle": false,
+    "impacts_s": [
+     0.264
+    ]
+   }
+  },
+  "geste": "Epee"
+ },
+ "HachePierre": {
+  "famille": "armes",
+  "os": 5,
+  "modeles": {
+   "HachePierre": {
+    "triangles": 538,
+    "taille_studs": [
+     1.0,
+     3.2,
+     6.2
+    ]
+   },
+   "HacheCristal": {
+    "triangles": 674,
+    "taille_studs": [
+     1.4,
+     4.6,
+     6.6
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.8,
+    "boucle": false,
+    "impacts_s": [
+     0.4
+    ]
+   }
+  },
+  "geste": "Recolte"
+ },
+ "PiochePierre": {
+  "famille": "armes",
+  "os": 5,
+  "modeles": {
+   "PiochePierre": {
+    "triangles": 542,
+    "taille_studs": [
+     1.3,
+     4.8,
+     6.1
+    ]
+   },
+   "PiocheJade": {
+    "triangles": 638,
+    "taille_studs": [
+     1.4,
+     4.8,
+     7.0
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.8,
+    "boucle": false,
+    "impacts_s": [
+     0.4
+    ]
+   }
+  },
+  "geste": "Recolte"
+ },
+ "MasseTronc": {
+  "famille": "armes",
+  "os": 5,
+  "modeles": {
+   "MasseTronc": {
+    "triangles": 842,
+    "taille_studs": [
+     2.6,
+     3.6,
+     7.3
+    ]
+   },
+   "MasseBraise": {
+    "triangles": 938,
+    "taille_studs": [
+     3.2,
+     5.1,
+     7.8
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 1.0,
+    "boucle": false,
+    "impacts_s": [
+     0.5
+    ]
+   }
+  },
+  "geste": "Lourd"
+ },
+ "LanceBambou": {
+  "famille": "armes",
+  "os": 7,
+  "modeles": {
+   "LanceBambou": {
+    "triangles": 318,
+    "taille_studs": [
+     1.0,
+     1.8,
+     10.4
+    ]
+   },
+   "LanceFrelon": {
+    "triangles": 510,
+    "taille_studs": [
+     1.4,
+     2.6,
+     10.9
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.6,
+    "boucle": false,
+    "impacts_s": [
+     0.252
+    ]
+   }
+  },
+  "geste": "Estoc"
+ },
+ "FauxMante": {
+  "famille": "armes",
+  "os": 5,
+  "modeles": {
+   "FauxMante": {
+    "triangles": 662,
+    "taille_studs": [
+     1.0,
+     4.8,
+     9.1
+    ]
+   },
+   "FauxOrchidee": {
+    "triangles": 770,
+    "taille_studs": [
+     1.4,
+     5.0,
+     9.9
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.416
+    ]
+   }
+  },
+  "geste": "Faux"
+ },
+ "DagueDard": {
+  "famille": "armes",
+  "os": 3,
+  "modeles": {
+   "DagueDard": {
+    "triangles": 174,
+    "taille_studs": [
+     0.8,
+     1.4,
+     5.6
+    ]
+   },
+   "DagueVenin": {
+    "triangles": 174,
+    "taille_studs": [
+     0.8,
+     1.4,
+     6.0
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.8,
+    "boucle": false,
+    "impacts_s": [
+     0.224,
+     0.528
+    ]
+   }
+  },
+  "geste": "Dagues"
+ },
+ "BouclierScarabee": {
+  "famille": "armes",
+  "os": 5,
+  "modeles": {
+   "BouclierScarabee": {
+    "triangles": 1398,
+    "taille_studs": [
+     4.2,
+     3.2,
+     5.3
+    ]
+   },
+   "BouclierCristal": {
+    "triangles": 1448,
+    "taille_studs": [
+     5.1,
+     3.2,
+     6.7
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 1.0,
+    "boucle": false,
+    "impacts_s": [
+     0.2
+    ]
+   }
+  },
+  "geste": "Parade"
+ },
+ "SceptreFleur": {
+  "famille": "armes",
+  "os": 6,
+  "modeles": {
+   "SceptreFleur": {
+    "triangles": 1264,
+    "taille_studs": [
+     2.7,
+     3.0,
+     10.1
+    ]
+   },
+   "SceptreCristal": {
+    "triangles": 1712,
+    "taille_studs": [
+     2.7,
+     3.0,
+     10.9
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 1.067,
+    "boucle": false,
+    "impacts_s": [
+     0.533
+    ]
+   }
+  },
+  "geste": "Sort"
+ },
+ "ArcBranche": {
+  "famille": "armes",
+  "os": 10,
+  "modeles": {
+   "ArcBranche": {
+    "triangles": 870,
+    "taille_studs": [
+     1.0,
+     4.5,
+     8.0
+    ]
+   },
+   "ArcFleuri": {
+    "triangles": 970,
+    "taille_studs": [
+     1.4,
+     4.5,
+     8.0
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 1.133,
+    "boucle": false,
+    "impacts_s": [
+     0.68
+    ]
+   }
+  },
+  "geste": "TirArc"
+ },
+ "ArbaleteBambou": {
+  "famille": "armes",
+  "os": 10,
+  "modeles": {
+   "ArbaleteBambou": {
+    "triangles": 632,
+    "taille_studs": [
+     5.1,
+     7.0,
+     2.4
+    ]
+   },
+   "ArbaleteViolette": {
+    "triangles": 728,
+    "taille_studs": [
+     5.1,
+     7.0,
+     3.2
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 1.333,
+    "boucle": false,
+    "impacts_s": [
+     0.213
+    ]
+   }
+  },
+  "geste": "TirArbalete"
+ },
+ "FrondeFourche": {
+  "famille": "armes",
+  "os": 6,
+  "modeles": {
+   "FrondeFourche": {
+    "triangles": 680,
+    "taille_studs": [
+     2.4,
+     0.8,
+     4.2
+    ]
+   },
+   "FrondeDoree": {
+    "triangles": 680,
+    "taille_studs": [
+     2.4,
+     0.8,
+     4.2
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.933,
+    "boucle": false,
+    "impacts_s": [
+     0.541
+    ]
+   }
+  },
+  "geste": "TirFronde"
+ },
+ "CanonGraines": {
+  "famille": "armes",
+  "os": 7,
+  "modeles": {
+   "CanonGraines": {
+    "triangles": 1132,
+    "taille_studs": [
+     1.9,
+     6.4,
+     3.5
+    ]
+   },
+   "CanonBraise": {
+    "triangles": 1228,
+    "taille_studs": [
+     2.1,
+     6.4,
+     3.7
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.139
+    ]
+   }
+  },
+  "geste": "TirCanon"
+ },
+ "BombeLuciole": {
+  "famille": "armes",
+  "os": 5,
+  "modeles": {
+   "BombeLuciole": {
+    "triangles": 610,
+    "taille_studs": [
+     3.6,
+     2.5,
+     4.3
+    ]
+   },
+   "BombeToxique": {
+    "triangles": 610,
+    "taille_studs": [
+     3.6,
+     2.5,
+     4.3
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.8,
+    "boucle": false,
+    "impacts_s": [
+     0.368
+    ]
+   }
+  },
+  "geste": "Lancer"
+ },
+ "FouetLiane": {
+  "famille": "armes",
+  "os": 11,
+  "modeles": {
+   "FouetLiane": {
+    "triangles": 666,
+    "taille_studs": [
+     0.6,
+     1.3,
+     11.5
+    ]
+   },
+   "FouetRose": {
+    "triangles": 666,
+    "taille_studs": [
+     0.6,
+     1.3,
+     11.5
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.477
+    ]
+   }
+  },
+  "geste": "Fouet"
+ },
+ "EventailPetale": {
+  "famille": "armes",
+  "os": 12,
+  "modeles": {
+   "EventailPetale": {
+    "triangles": 1324,
+    "taille_studs": [
+     1.0,
+     7.7,
+     6.6
+    ]
+   },
+   "EventailTempete": {
+    "triangles": 1468,
+    "taille_studs": [
+     1.0,
+     8.6,
+     7.0
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Action": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.433
+    ]
+   }
+  },
+  "geste": "Eventail"
+ },
+ "Mur": {
+  "famille": "murs",
+  "os": 12,
+  "modeles": {
+   "MurBois": {
+    "triangles": 970,
+    "taille_studs": [
+     8.0,
+     2.4,
+     8.8
+    ]
+   },
+   "MurPierre": {
+    "triangles": 1418,
+    "taille_studs": [
+     8.0,
+     3.2,
+     9.6
+    ]
+   },
+   "MurSakura": {
+    "triangles": 1074,
+    "taille_studs": [
+     8.0,
+     4.0,
+     9.6
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   }
+  }
+ },
+ "Muret": {
+  "famille": "murs",
+  "os": 12,
+  "modeles": {
+   "MuretBois": {
+    "triangles": 856,
+    "taille_studs": [
+     8.0,
+     2.4,
+     4.4
+    ]
+   },
+   "MuretPierre": {
+    "triangles": 818,
+    "taille_studs": [
+     8.0,
+     3.2,
+     5.2
+    ]
+   },
+   "MuretSakura": {
+    "triangles": 734,
+    "taille_studs": [
+     8.0,
+     4.0,
+     5.2
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   }
+  }
+ },
+ "Meurtriere": {
+  "famille": "murs",
+  "os": 14,
+  "modeles": {
+   "MeurtriereBois": {
+    "triangles": 1044,
+    "taille_studs": [
+     8.0,
+     2.4,
+     8.8
+    ]
+   },
+   "MeurtrierePierre": {
+    "triangles": 1340,
+    "taille_studs": [
+     8.0,
+     3.2,
+     9.6
+    ]
+   },
+   "MeurtriereSakura": {
+    "triangles": 1236,
+    "taille_studs": [
+     8.0,
+     4.0,
+     9.6
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   },
+   "Ouvrir": {
+    "duree_s": 0.6,
+    "boucle": false
+   },
+   "Fermer": {
+    "duree_s": 0.6,
+    "boucle": false
+   }
+  }
+ },
+ "MurPorte": {
+  "famille": "murs",
+  "os": 13,
+  "modeles": {
+   "MurPorteBois": {
+    "triangles": 710,
+    "taille_studs": [
+     8.0,
+     3.6,
+     9.6
+    ]
+   },
+   "MurPortePierre": {
+    "triangles": 1076,
+    "taille_studs": [
+     8.0,
+     4.0,
+     10.4
+    ]
+   },
+   "MurPorteSakura": {
+    "triangles": 824,
+    "taille_studs": [
+     8.0,
+     4.4,
+     10.4
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   },
+   "Ouvrir": {
+    "duree_s": 0.6,
+    "boucle": false
+   },
+   "Fermer": {
+    "duree_s": 0.6,
+    "boucle": false
+   }
+  }
+ },
+ "Portail": {
+  "famille": "murs",
+  "os": 34,
+  "modeles": {
+   "PortailBois": {
+    "triangles": 3054,
+    "taille_studs": [
+     24.0,
+     3.6,
+     16.4
+    ]
+   },
+   "PortailPierre": {
+    "triangles": 3132,
+    "taille_studs": [
+     24.0,
+     3.6,
+     16.0
+    ]
+   },
+   "PortailSakura": {
+    "triangles": 3260,
+    "taille_studs": [
+     24.0,
+     4.0,
+     16.4
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   },
+   "Ouvrir": {
+    "duree_s": 0.6,
+    "boucle": false
+   },
+   "Fermer": {
+    "duree_s": 0.6,
+    "boucle": false
+   }
+  }
+ },
+ "Pilier": {
+  "famille": "murs",
+  "os": 7,
+  "modeles": {
+   "PilierBois": {
+    "triangles": 368,
+    "taille_studs": [
+     3.2,
+     3.2,
+     12.4
+    ]
+   },
+   "PilierPierre": {
+    "triangles": 368,
+    "taille_studs": [
+     3.2,
+     3.2,
+     12.4
+    ]
+   },
+   "PilierSakura": {
+    "triangles": 368,
+    "taille_studs": [
+     3.2,
+     3.2,
+     12.4
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   }
+  }
+ },
+ "Rempart": {
+  "famille": "murs",
+  "os": 12,
+  "modeles": {
+   "RempartBois": {
+    "triangles": 1112,
+    "taille_studs": [
+     8.0,
+     5.2,
+     8.8
+    ]
+   },
+   "RempartPierre": {
+    "triangles": 1634,
+    "taille_studs": [
+     8.0,
+     5.6,
+     9.6
+    ]
+   },
+   "RempartSakura": {
+    "triangles": 1316,
+    "taille_studs": [
+     8.0,
+     6.0,
+     9.6
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   }
+  }
+ },
+ "Escalier": {
+  "famille": "murs",
+  "os": 12,
+  "modeles": {
+   "EscalierBois": {
+    "triangles": 614,
+    "taille_studs": [
+     8.0,
+     8.0,
+     6.8
+    ]
+   },
+   "EscalierPierre": {
+    "triangles": 614,
+    "taille_studs": [
+     8.0,
+     8.0,
+     6.4
+    ]
+   },
+   "EscalierSakura": {
+    "triangles": 614,
+    "taille_studs": [
+     8.0,
+     8.0,
+     6.8
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   }
+  }
+ },
+ "Socle": {
+  "famille": "murs",
+  "os": 12,
+  "modeles": {
+   "SocleBois": {
+    "triangles": 440,
+    "taille_studs": [
+     8.0,
+     8.0,
+     4.8
+    ]
+   },
+   "SoclePierre": {
+    "triangles": 440,
+    "taille_studs": [
+     8.0,
+     8.0,
+     4.8
+    ]
+   },
+   "SocleSakura": {
+    "triangles": 440,
+    "taille_studs": [
+     8.0,
+     8.0,
+     4.8
+    ]
+   }
+  },
+  "animations": {
+   "Construction": {
+    "duree_s": 1.2,
+    "boucle": false
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.333,
+    "boucle": false
+   }
+  }
+ },
+ "Baliste": {
+  "famille": "tourelles",
+  "os": 9,
+  "modeles": {
+   "Baliste": {
+    "triangles": 2038,
+    "taille_studs": [
+     9.0,
+     11.7,
+     5.7
+    ]
+   },
+   "BalisteRoyale": {
+    "triangles": 2038,
+    "taille_studs": [
+     9.0,
+     11.7,
+     5.7
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.4,
+    "boucle": false,
+    "impacts_s": [
+     0.196
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "Catapulte": {
+  "famille": "tourelles",
+  "os": 5,
+  "modeles": {
+   "Catapulte": {
+    "triangles": 2052,
+    "taille_studs": [
+     5.7,
+     10.2,
+     7.2
+    ]
+   },
+   "CatapulteBraise": {
+    "triangles": 2052,
+    "taille_studs": [
+     5.7,
+     10.2,
+     7.2
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.6,
+    "boucle": false,
+    "impacts_s": [
+     0.416
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "Tournesol": {
+  "famille": "tourelles",
+  "os": 19,
+  "modeles": {
+   "Tournesol": {
+    "triangles": 2022,
+    "taille_studs": [
+     7.8,
+     5.7,
+     11.1
+    ]
+   },
+   "TournesolRose": {
+    "triangles": 2154,
+    "taille_studs": [
+     8.4,
+     5.7,
+     12.3
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.6,
+    "boucle": false,
+    "impacts_s": [
+     0.64
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "MortierChampignon": {
+  "famille": "tourelles",
+  "os": 8,
+  "modeles": {
+   "MortierChampignon": {
+    "triangles": 2866,
+    "taille_studs": [
+     7.2,
+     7.2,
+     6.9
+    ]
+   },
+   "MortierLunaire": {
+    "triangles": 2866,
+    "taille_studs": [
+     7.2,
+     7.2,
+     6.9
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.408
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "CracheGraines": {
+  "famille": "tourelles",
+  "os": 8,
+  "modeles": {
+   "CracheGraines": {
+    "triangles": 4020,
+    "taille_studs": [
+     6.6,
+     8.1,
+     8.7
+    ]
+   },
+   "CracheOrchidee": {
+    "triangles": 4020,
+    "taille_studs": [
+     6.6,
+     8.1,
+     8.7
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.0,
+    "boucle": false,
+    "impacts_s": [
+     0.2,
+     0.45,
+     0.7
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "TotemLucioles": {
+  "famille": "tourelles",
+  "os": 8,
+  "modeles": {
+   "TotemLucioles": {
+    "triangles": 1144,
+    "taille_studs": [
+     6.6,
+     6.0,
+     9.6
+    ]
+   },
+   "TotemToxique": {
+    "triangles": 1144,
+    "taille_studs": [
+     6.6,
+     6.0,
+     9.6
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.504
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "Ruche": {
+  "famille": "tourelles",
+  "os": 16,
+  "modeles": {
+   "Ruche": {
+    "triangles": 3876,
+    "taille_studs": [
+     8.7,
+     7.5,
+     10.8
+    ]
+   },
+   "RucheRoyale": {
+    "triangles": 3876,
+    "taille_studs": [
+     8.7,
+     7.5,
+     10.8
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.6,
+    "boucle": false,
+    "impacts_s": [
+     0.48
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "CristalSakura": {
+  "famille": "tourelles",
+  "os": 8,
+  "modeles": {
+   "CristalSakura": {
+    "triangles": 3100,
+    "taille_studs": [
+     7.2,
+     7.2,
+     10.8
+    ]
+   },
+   "CristalGivre": {
+    "triangles": 3100,
+    "taille_studs": [
+     7.2,
+     7.2,
+     10.8
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 5.333,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.5,
+    "boucle": false,
+    "impacts_s": [
+     0.6
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "Dionee": {
+  "famille": "tourelles",
+  "os": 10,
+  "modeles": {
+   "Dionee": {
+    "triangles": 4068,
+    "taille_studs": [
+     7.5,
+     11.4,
+     9.9
+    ]
+   },
+   "DioneeVorace": {
+    "triangles": 4068,
+    "taille_studs": [
+     7.5,
+     11.4,
+     9.9
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.0,
+    "boucle": false,
+    "impacts_s": [
+     0.42
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "MoulinPetales": {
+  "famille": "tourelles",
+  "os": 8,
+  "modeles": {
+   "MoulinPetales": {
+    "triangles": 1626,
+    "taille_studs": [
+     7.8,
+     5.7,
+     11.7
+    ]
+   },
+   "MoulinTempete": {
+    "triangles": 1660,
+    "taille_studs": [
+     7.8,
+     5.7,
+     11.7
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.333,
+    "boucle": false,
+    "impacts_s": [
+     0.533
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "LotusSoigneur": {
+  "famille": "tourelles",
+  "os": 21,
+  "modeles": {
+   "LotusSoigneur": {
+    "triangles": 2516,
+    "taille_studs": [
+     7.2,
+     7.2,
+     8.7
+    ]
+   },
+   "LotusSacre": {
+    "triangles": 2516,
+    "taille_studs": [
+     7.2,
+     7.2,
+     8.7
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 2.0,
+    "boucle": false,
+    "impacts_s": [
+     0.9
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "PommeDePin": {
+  "famille": "tourelles",
+  "os": 5,
+  "modeles": {
+   "PommeDePin": {
+    "triangles": 2538,
+    "taille_studs": [
+     6.6,
+     9.9,
+     6.3
+    ]
+   },
+   "PommeDeBraise": {
+    "triangles": 2538,
+    "taille_studs": [
+     6.6,
+     9.9,
+     6.3
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.667,
+    "boucle": true
+   },
+   "Tir": {
+    "duree_s": 1.067,
+    "boucle": false,
+    "impacts_s": [
+     0.213,
+     0.341,
+     0.469,
+     0.597,
+     0.725,
+     0.853
+    ]
+   },
+   "Touche": {
+    "duree_s": 0.4,
+    "boucle": false
+   },
+   "Construction": {
+    "duree_s": 1.4,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.467,
+    "boucle": false
+   }
+  }
+ },
+ "PicsBambou": {
+  "famille": "pieges",
+  "os": 5,
+  "modeles": {
+   "PicsBambou": {
+    "triangles": 500,
+    "taille_studs": [
+     7.7,
+     7.7,
+     4.2
+    ]
+   },
+   "PicsViolets": {
+    "triangles": 500,
+    "taille_studs": [
+     7.7,
+     7.7,
+     4.2
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Declenche": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.168
+    ]
+   },
+   "Construction": {
+    "duree_s": 0.8,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.0,
+    "boucle": false
+   }
+  }
+ },
+ "MachoireVerte": {
+  "famille": "pieges",
+  "os": 4,
+  "modeles": {
+   "MachoireVerte": {
+    "triangles": 948,
+    "taille_studs": [
+     8.3,
+     7.0,
+     3.5
+    ]
+   },
+   "MachoireViolette": {
+    "triangles": 948,
+    "taille_studs": [
+     8.3,
+     7.0,
+     3.5
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Declenche": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.192
+    ]
+   },
+   "Construction": {
+    "duree_s": 0.8,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.0,
+    "boucle": false
+   }
+  }
+ },
+ "Ronces": {
+  "famille": "pieges",
+  "os": 6,
+  "modeles": {
+   "Ronces": {
+    "triangles": 2570,
+    "taille_studs": [
+     7.0,
+     7.0,
+     4.5
+    ]
+   },
+   "RoncesRoses": {
+    "triangles": 2570,
+    "taille_studs": [
+     7.0,
+     7.0,
+     4.5
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Declenche": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.36
+    ]
+   },
+   "Construction": {
+    "duree_s": 0.8,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.0,
+    "boucle": false
+   }
+  }
+ },
+ "TroncBalancier": {
+  "famille": "pieges",
+  "os": 3,
+  "modeles": {
+   "TroncBalancier": {
+    "triangles": 1442,
+    "taille_studs": [
+     8.3,
+     3.8,
+     9.0
+    ]
+   },
+   "TroncBraise": {
+    "triangles": 1442,
+    "taille_studs": [
+     8.3,
+     3.8,
+     9.0
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Declenche": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.264,
+     0.66
+    ]
+   },
+   "Construction": {
+    "duree_s": 0.8,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.0,
+    "boucle": false
+   }
+  }
+ },
+ "ChampignonRebond": {
+  "famille": "pieges",
+  "os": 6,
+  "modeles": {
+   "ChampignonRebond": {
+    "triangles": 1148,
+    "taille_studs": [
+     7.7,
+     7.7,
+     3.5
+    ]
+   },
+   "RebondLunaire": {
+    "triangles": 1148,
+    "taille_studs": [
+     7.7,
+     7.7,
+     3.5
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Declenche": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.192
+    ]
+   },
+   "Construction": {
+    "duree_s": 0.8,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.0,
+    "boucle": false
+   }
+  }
+ },
+ "FlaqueMiel": {
+  "famille": "pieges",
+  "os": 7,
+  "modeles": {
+   "FlaqueMiel": {
+    "triangles": 650,
+    "taille_studs": [
+     9.0,
+     7.7,
+     1.9
+    ]
+   },
+   "FlaqueSeve": {
+    "triangles": 650,
+    "taille_studs": [
+     9.0,
+     7.7,
+     1.9
+    ]
+   }
+  },
+  "animations": {
+   "Repos": {
+    "duree_s": 2.0,
+    "boucle": true
+   },
+   "Declenche": {
+    "duree_s": 1.2,
+    "boucle": false,
+    "impacts_s": [
+     0.24
+    ]
+   },
+   "Construction": {
+    "duree_s": 0.8,
+    "boucle": false
+   },
+   "Destruction": {
+    "duree_s": 1.0,
+    "boucle": false
+   }
+  }
+ },
+ "Personnage": {
+  "famille": "personnage",
+  "animations": {
+   "Epee": {
+    "duree_s": 0.6,
+    "boucle": false,
+    "impacts_s": [
+     0.264
+    ]
+   },
+   "Recolte": {
+    "duree_s": 0.8,
+    "boucle": false,
+    "impacts_s": [
+     0.4
+    ]
+   },
+   "Lourd": {
+    "duree_s": 1.0,
+    "boucle": false,
+    "impacts_s": [
+     0.5
+    ]
+   },
+   "Estoc": {
+    "duree_s": 0.6,
+    "boucle": false,
+    "impacts_s": [
+     0.252
+    ]
+   },
+   "Faux": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.416
+    ]
+   },
+   "Dagues": {
+    "duree_s": 0.8,
+    "boucle": false,
+    "impacts_s": [
+     0.224,
+     0.528
+    ]
+   },
+   "Parade": {
+    "duree_s": 1.0,
+    "boucle": false,
+    "impacts_s": [
+     0.2
+    ]
+   },
+   "Sort": {
+    "duree_s": 1.067,
+    "boucle": false,
+    "impacts_s": [
+     0.533
+    ]
+   },
+   "TirArc": {
+    "duree_s": 1.133,
+    "boucle": false,
+    "impacts_s": [
+     0.68
+    ]
+   },
+   "TirArbalete": {
+    "duree_s": 1.333,
+    "boucle": false,
+    "impacts_s": [
+     0.213
+    ]
+   },
+   "TirFronde": {
+    "duree_s": 0.933,
+    "boucle": false,
+    "impacts_s": [
+     0.541
+    ]
+   },
+   "TirCanon": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.139
+    ]
+   },
+   "Lancer": {
+    "duree_s": 0.8,
+    "boucle": false,
+    "impacts_s": [
+     0.368
+    ]
+   },
+   "Fouet": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.477
+    ]
+   },
+   "Eventail": {
+    "duree_s": 0.867,
+    "boucle": false,
+    "impacts_s": [
+     0.433
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,364 @@
+--!strict
+-- Le déroulé d'une partie : jour, nuit, victoire ou défaite.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local E = require(RS.Jeu.Equilibrage)
+local Catalogue = require(RS.Jeu.Catalogue)
+local Reseau = require(RS.Jeu.Reseau)
+local Arbre = require(script.Parent.Arbre)
+local Construction = require(script.Parent.Construction)
+local Insectes = require(script.Parent.Insectes)
+local Inventaire = require(script.Parent.Inventaire)
+local Monde = require(script.Parent.Monde)
+local Memoire = require(script.Parent.Memoire)
+local Progres = require(script.Parent.Progres)
+
+local Partie = { active = false, finie = false, tuto = false }
+local numero = 0 -- change à chaque partie, pour arrêter l'ancienne
+local v = { jour = 1, nuit = false, temps = 0, insectes = 0, insectesTotal = 0 } :: { [string]: any }
+local votes: { [Player]: boolean } = {}
+local presses: { [Player]: boolean } = {} -- ceux qui veulent passer le jour
+local saute = false
+
+local butins = Instance.new("Folder")
+butins.Name = "Butin"
+butins.Parent = workspace
+
+local function dire(cle: string, valeur: any)
+	v[cle] = valeur
+	Reseau.tous("Etat", cle, valeur)
+end
+
+------------------------------------------------------------ butin
+local function lacher(x: Insectes.Vivant, seul: boolean?)
+	if not seul then
+		Progres.decouvrir(x.fiche.id)
+	end
+	Inventaire.bilan.insectes += 1
+	dire("insectes", math.max(0, v.insectes - 1))
+	for _, b in x.stats.butin do
+		if math.random() <= b[3] then
+			local p = Instance.new("Part")
+			p.Name = b[1]
+			p.Size = Vector3.one * 1.2
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
+			local a = math.random() * 6.28
+			local ou = x.pos + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(1, math.ceil(x.rayon) + 2)
+			local sol = require(RS.Jeu.Grille).sol(ou.X, ou.Z) or 16
+			p.Position = Vector3.new(ou.X, math.max(sol, 0) + 1.5, ou.Z)
+			p:SetAttribute("Nombre", b[2] * x.butin)
+			p.Parent = butins
+		end
+	end
+end
+Insectes.tue = lacher
+
+local function ramasser()
+	for _, j in Players:GetPlayers() do
+		local c = j.Character
+		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and Inventaire.a(j) then
+			for _, p in butins:GetChildren() do
+				if p:IsA("BasePart") and (p.Position - r.Position).Magnitude < 9 + Progres.bonus(j, "aimant") then
+					local n = Progres.arrondir((p:GetAttribute("Nombre") :: number) * (1 + Progres.bonus(j, "butin")))
+					Inventaire.ajouter(j, p.Name, n)
+					Reseau.a(j, "Gain", p.Name, n)
+					p:Destroy()
+				end
+			end
+		end
+	end
+end
+
+------------------------------------------------------------ déroulé
+local function finir(gagne: boolean)
+	numero += 1
+	Partie.finie = true
+	dire("terriers", nil)
+	table.clear(votes)
+	Inventaire.bilan.nuits = if gagne then E.NUITS else v.jour - 1
+	for _, j in Players:GetPlayers() do
+		local bilan: { [string]: number } = table.clone(Inventaire.bilan) :: any
+		bilan.pieces = Progres.payer(j, Inventaire.bilan.nuits, gagne)
+		Reseau.a(j, "Etat", "bilan", bilan)
+		task.spawn(Memoire.sauver, j)
+	end
+	Reseau.tous("Fin", gagne)
+	workspace:SetAttribute("Nuit", false)
+	if gagne then
+		Insectes.vider()
+	end
+end
+
+-- Les terriers de la prochaine nuit, choisis dès le matin pour que les joueurs sachent où construire
+local prevus: { number } = {}
+local function choisirTerriers(n: number)
+	prevus = {}
+	for i = 1, #Monde.chemins do
+		table.insert(prevus, math.random(#prevus + 1), i)
+	end
+	for i = #prevus, E.nuits[n].terriers + 1, -1 do
+		table.remove(prevus, i)
+	end
+	local chemins = {}
+	for i, t in prevus do
+		chemins[i] = Monde.chemins[t]
+	end
+	dire("terriers", chemins)
+end
+
+local function jour(moi: number, n: number): boolean
+	choisirTerriers(n)
+	dire("jour", n)
+	dire("nuit", false)
+	dire("temps", 0)
+	table.clear(presses)
+	saute = false
+	dire("votes", nil)
+	workspace:SetAttribute("Nuit", false)
+	Reseau.tous("Annonce", "jour", n)
+	local duree = if n == 1 then E.PREMIER_JOUR else E.JOUR
+	local debut = os.clock()
+	local seconde = 0
+	while os.clock() - debut < duree and not saute do
+		task.wait(0.2)
+		if moi ~= numero then
+			return false
+		end
+		if math.floor(os.clock() - debut) > seconde then
+			seconde += 1
+			dire("temps", math.min(1, (os.clock() - debut) / duree))
+		end
+	end
+	return true
+end
+
+-- Un joueur veut la nuit tout de suite ; à plusieurs, il en faut plus de la moitié
+function Partie.passerJour(j: Player)
+	if not Partie.active or Partie.finie or Partie.tuto or v.nuit then
+		return
+	end
+	presses[j] = true
+	local pour, total = 0, #Players:GetPlayers()
+	for q in presses do
+		if q.Parent then
+			pour += 1
+		end
+	end
+	if pour * 2 > total then
+		saute = true
+	else
+		dire("votes", { pour = pour, total = math.floor(total / 2) + 1 })
+		Reseau.tous("Message", j.DisplayName .. " veut passer à la nuit")
+	end
+end
+
+type Plan = { terriers: number, duree: number, liste: { { any } } }
+local function nuit(moi: number, n: number, special: Plan?): boolean
+	local plan = special or E.nuits[n]
+	local joueurs = math.max(1, #Players:GetPlayers())
+	local force = E.solidite(n, joueurs)
+	local file: { string } = {}
+	for _, l in plan.liste do
+		local boss = Catalogue[l[1]].boss or Catalogue[l[1]].objet == "Phalene"
+		for _ = 1, if boss then 1 else math.ceil(l[2] * E.nombre(joueurs)) do
+			table.insert(file, l[1])
+		end
+	end
+	-- mélange, mais les boss arrivent aux deux tiers
+	local ordre: { string }, chefs: { string } = {}, {}
+	for _, id in file do
+		if Catalogue[id].boss or Catalogue[id].objet == "Phalene" then
+			table.insert(chefs, id)
+		else
+			table.insert(ordre, math.random(#ordre + 1), id)
+		end
+	end
+	for _, id in chefs do
+		table.insert(ordre, math.floor(#ordre * 0.66) + 1, id)
+	end
+
+	dire("insectesTotal", #ordre)
+	dire("insectes", #ordre)
+	dire("temps", 0)
+	dire("nuit", true)
+	workspace:SetAttribute("Nuit", true)
+	Reseau.tous("Annonce", "nuit", n)
+
+	local terriers = prevus
+	task.wait(4)
+	local pause = plan.duree / #ordre
+	for _, id in ordre do
+		while #Insectes.vivants >= E.MAX_INSECTES do
+			task.wait(0.5)
+			if moi ~= numero then
+				return false
+			end
+		end
+		if moi ~= numero then
+			return false
+		end
+		if E.noms[id] then
+			Reseau.tous("Annonce", "boss", E.noms[id])
+		end
+		Insectes.sortir(id, terriers, force)
+		task.wait(pause)
+	end
+	-- la nuit ne finit que quand tous les insectes sont morts
+	while #Insectes.vivants > 0 do
+		task.wait(0.5)
+		if moi ~= numero then
+			return false
+		end
+	end
+	return moi == numero
+end
+
+-- `guide` : la partie du tuto (voir Tuto.luau) remplace les dix nuits
+function Partie.lancer(guide: ((number) -> ())?)
+	numero += 1
+	local moi = numero
+	Partie.active, Partie.finie, Partie.tuto = true, false, guide ~= nil
+	Monde.ouvrir(true)
+	v.jour, v.nuit, v.temps, v.insectes, v.insectesTotal = 1, false, 0, 0, 0
+	Insectes.vider()
+	Construction.vider()
+	butins:ClearAllChildren()
+	Inventaire.vider()
+	Progres.nouvellePartie()
+	Arbre.max = math.floor(E.ARBRE * (1 + Progres.meilleur("vieArbre")))
+	Arbre.neuf()
+	Monde.repousser(1)
+	for _, j in Players:GetPlayers() do
+		Partie.accueillir(j)
+		task.spawn(j.LoadCharacterAsync, j)
+	end
+	if guide then
+		task.spawn(guide, moi)
+		return
+	end
+	task.spawn(function()
+		task.wait(3)
+		for n = 1, E.NUITS do
+			if moi ~= numero or not jour(moi, n) or not nuit(moi, n) then
+				return
+			end
+			task.wait(2)
+			if moi ~= numero then
+				return
+			end
+			if n < E.NUITS then
+				Arbre.soigner(Arbre.max * (E.SOIN_MATIN + Progres.meilleur("soin")))
+				Construction.reparer(math.min(1, E.REPARE_MATIN + Progres.meilleur("reparation")))
+				Monde.repousser(Arbre.pv / Arbre.max)
+			end
+		end
+		finir(true)
+	end)
+end
+
+-- Un joueur s'en va avant la fin : il garde les pièces des nuits déjà passées
+function Partie.quitter(j: Player)
+	if Partie.active and not Partie.finie and not Partie.tuto then
+		Progres.payer(j, v.jour - 1, false)
+	end
+end
+
+function Partie.arreter()
+	for _, j in Players:GetPlayers() do
+		Partie.quitter(j)
+	end
+	numero += 1
+	Partie.active, Partie.finie, Partie.tuto = false, false, false
+	Monde.ouvrir(false)
+	dire("tuto", nil)
+	dire("votes", nil)
+	dire("terriers", nil)
+	Insectes.vider()
+	Construction.vider()
+	butins:ClearAllChildren()
+	Inventaire.vider()
+	Arbre.neuf()
+	Monde.repousser(1)
+	workspace:SetAttribute("Nuit", false)
+end
+
+-- Un joueur entre dans la partie, au début ou en cours de route
+function Partie.accueillir(j: Player)
+	if not Inventaire.a(j) then
+		Inventaire.commencer(j, Partie.tuto)
+	end
+	if not Partie.tuto then
+		Progres.arriver(j, v.jour - 1)
+	end
+	for cle, valeur in v do
+		Reseau.a(j, "Etat", cle, valeur)
+	end
+	Reseau.a(j, "Etat", "vie", Arbre.pv / Arbre.max)
+	Reseau.a(j, "Partie")
+end
+
+-- Pour le tuto : le serveur est-il toujours dans la même partie ?
+function Partie.encore(moi: number): boolean
+	return moi == numero
+end
+Partie.dire = dire
+Partie.nuit = nuit
+
+-- Tout le monde veut rejouer, ou bien un joueur le veut depuis 15 secondes
+function Partie.rejouer(j: Player)
+	if not Partie.finie then
+		return
+	end
+	votes[j] = true
+	local n = 0
+	for q in votes do
+		if q.Parent then
+			n += 1
+		end
+	end
+	local total = #Players:GetPlayers()
+	if n >= total then
+		Partie.lancer()
+		return
+	end
+	Reseau.tous("Message", "Rejouer : " .. n .. "/" .. total)
+	if n == 1 then
+		local moi = numero
+		task.delay(15, function()
+			if moi == numero and Partie.finie then
+				Partie.lancer()
+			end
+		end)
+	end
+end
+
+Arbre.mort = function()
+	if Partie.tuto then
+		Arbre.neuf() -- on ne perd pas pendant le tuto
+	elseif Partie.active and not Partie.finie then
+		finir(false)
+	end
+end
+
+function Partie.boucle()
+	local n = 0
+	while true do
+		local dt = task.wait(0.1)
+		if Partie.active then
+			n += 1
+			Insectes.tic(math.min(dt, 0.25))
+			Construction.tic(v.nuit)
+			if n % 3 == 0 then
+				ramasser()
+			end
+		end
+	end
+end
+
+-- Pour les tests dans Studio : saute la fin du jour ou tue la vague
+function Partie.essai(): { [string]: any }
+	return { v = v, Arbre = Arbre, Insectes = Insectes, Inventaire = Inventaire, Construction = Construction, Monde = Monde, E = E }
+end
+
+return Partie

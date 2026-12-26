@@ -1,0 +1,444 @@
+--!strict
+-- Les insectes de la nuit. Le serveur ne déplace qu'une pièce invisible par insecte ;
+-- chaque joueur dessine le modèle animé par-dessus (client/Insectes).
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local E = require(RS.Jeu.Equilibrage)
+local Catalogue = require(RS.Jeu.Catalogue)
+local Grille = require(RS.Jeu.Grille)
+local Reseau = require(RS.Jeu.Reseau)
+local Arbre = require(script.Parent.Arbre)
+local Monde = require(script.Parent.Monde)
+
+local Insectes = {}
+
+export type Vivant = {
+	piece: Part,
+	fiche: Catalogue.Fiche,
+	stats: E.Insecte,
+	pos: Vector3, -- au sol, ou à l'altitude de vol
+	dir: Vector3,
+	pv: number, max: number,
+	degats: number, allure: number,
+	chemin: { Vector3 }, etape: number, decale: Vector3,
+	rayon: number,
+	occupe: number, -- ne bouge plus avant cet instant
+	coups: number,
+	etat: string,
+	mort: boolean,
+	furie: boolean,
+	effets: { [string]: { fin: number, tic: number, force: number } },
+	recul: Vector3,
+	butin: number,
+}
+Insectes.vivants = {} :: { Vivant }
+-- branchés par les autres modules, pour éviter qu'ils ne se demandent les uns les autres
+Insectes.obstacle = nil :: ((Vector3, Vector3, number) -> any)? -- construction qui bloque le passage
+Insectes.casser = nil :: ((any, number) -> ())?
+Insectes.casserZone = nil :: ((Vector3, number, number) -> ())?
+Insectes.etourdir = nil :: ((Vector3, number, number) -> ())?
+Insectes.tue = nil :: ((Vivant, boolean?) -> ())? -- vrai si l'insecte s'est fait exploser tout seul
+
+local dossier = Instance.new("Folder")
+dossier.Name = "Insectes"
+dossier.Parent = workspace
+
+local PLAT = Vector3.new(1, 0, 1)
+local numero = 0
+
+local function etat(v: Vivant, nom: string, vitesse: number?)
+	v.etat = nom
+	numero += 1
+	v.piece:SetAttribute("Allure", vitesse or 1)
+	v.piece:SetAttribute("Etat", nom .. ":" .. numero)
+end
+
+local function altitude(v: Vivant): number
+	return if v.fiche.vole then (if v.fiche.boss then 10 else 5) + v.rayon * 0.4 else 0
+end
+
+local function placer(v: Vivant)
+	v.piece.CFrame = CFrame.lookAlong(v.pos, v.dir)
+end
+
+function Insectes.creer(id: string, chemin: { Vector3 }, force: number): Vivant
+	local fiche = Catalogue[id]
+	local s = E.insectes[fiche.objet]
+	local elite = fiche.rang == 2
+	local pv = s.pv * (if elite then E.ELITE.pv else 1) * force
+	local rayon = math.clamp(math.min(fiche.taille.X, fiche.taille.Z) / 2, 2, 11)
+	local piece = Instance.new("Part")
+	piece.Name = id
+	piece.Size = Vector3.one
+	piece.Transparency = 1
+	piece.Anchored, piece.CanCollide, piece.CanQuery, piece.CanTouch = true, false, false, false
+	local cote = (math.random() - 0.5) * math.max(2, 9 - rayon)
+	local v: Vivant = {
+		piece = piece, fiche = fiche, stats = s, pos = chemin[1], dir = Vector3.zAxis,
+		pv = pv, max = pv,
+		degats = s.degats * (if elite then E.ELITE.degats else 1),
+		allure = s.allure * (if elite then E.ELITE.allure else 1) * (0.92 + math.random() * 0.16),
+		chemin = chemin, etape = 2, decale = Vector3.new(cote, 0, cote), rayon = rayon,
+		occupe = 0, coups = 0, etat = "", mort = false, furie = false, effets = {}, recul = Vector3.zero,
+		butin = if elite then E.ELITE.butin else 1,
+	}
+	v.pos += Vector3.new(0, altitude(v), 0)
+	v.dir = ((chemin[2] - chemin[1]) * PLAT).Unit
+	piece:SetAttribute("Modele", id)
+	piece:SetAttribute("Pv", 1)
+	etat(v, "Apparition")
+	v.occupe = os.clock() + fiche.anims.Apparition.duree
+	placer(v)
+	piece.Parent = dossier
+	table.insert(Insectes.vivants, v)
+	return v
+end
+
+function Insectes.vider()
+	for _, v in Insectes.vivants do
+		v.mort = true
+	end
+	table.clear(Insectes.vivants)
+	dossier:ClearAllChildren()
+end
+
+local function enlever(v: Vivant)
+	local i = table.find(Insectes.vivants, v)
+	if i then
+		table.remove(Insectes.vivants, i)
+	end
+end
+
+function Insectes.mourir(v: Vivant, seul: boolean?)
+	if v.mort then
+		return
+	end
+	v.mort = true
+	enlever(v)
+	etat(v, "Mort")
+	task.delay(v.fiche.anims.Mort.duree + 0.6, v.piece.Destroy, v.piece)
+	if Insectes.tue then
+		Insectes.tue(v, seul)
+	end
+end
+
+function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
+	if v.mort then
+		return
+	end
+	if v.effets.gel then
+		n *= 1.15
+	end
+	v.pv -= n
+	v.piece:SetAttribute("Pv", math.max(0, v.pv / v.max))
+	Reseau.effet("Degats", v.pos + Vector3.new(0, v.fiche.taille.Y, 0), math.ceil(n))
+	if recul then
+		v.recul += recul * (if v.fiche.boss then 0.08 else 4 / (2 + v.rayon))
+	end
+	if effet then
+		local duree = ({ feu = 4, poison = 6, gel = 3, eblouir = 3 } :: { [string]: number })[effet] or 0
+		if v.fiche.boss then
+			duree *= 0.4
+		end
+		v.effets[effet] = { fin = os.clock() + duree, tic = os.clock() + 0.5, force = math.max(4, n * 0.12) }
+		v.piece:SetAttribute("Effet", effet)
+	end
+	if v.pv <= 0 then
+		Insectes.mourir(v)
+	elseif v.fiche.boss and not v.furie and v.pv < v.max / 2 and v.fiche.anims.Rage then
+		-- le boss passe en furie : animation, puis son autre modèle
+		v.furie = true
+		v.degats *= E.FURIE.degats
+		v.allure *= E.FURIE.allure
+		local rage: any = v.fiche.anims.Rage
+		v.occupe = os.clock() + rage.duree
+		etat(v, "Rage")
+		task.delay(rage.bascule or 1, function()
+			if not v.mort then
+				v.piece:SetAttribute("Modele", v.fiche.modeles[2])
+			end
+		end)
+	end
+end
+
+function Insectes.zone(centre: Vector3, rayon: number, degats: number, effet: string?, sol: boolean?)
+	for _, v in table.clone(Insectes.vivants) do
+		if not (sol and v.fiche.vole) then
+			local d = (v.pos - centre).Magnitude - v.rayon
+			if d < rayon then
+				Insectes.blesser(v, degats * (1 - 0.5 * math.clamp(d / rayon, 0, 1)), effet)
+			end
+		end
+	end
+end
+
+function Insectes.proche(p: Vector3, portee: number, sol: boolean?, sauf: { [Vivant]: boolean }?): Vivant?
+	local choix, mieux = nil, portee
+	for _, v in Insectes.vivants do
+		if v.etat ~= "Apparition" and not (sol and v.fiche.vole) and not (sauf and sauf[v]) then
+			local d = (v.pos - p).Magnitude - v.rayon
+			if d < mieux then
+				choix, mieux = v, d
+			end
+		end
+	end
+	return choix
+end
+
+local function joueurProche(p: Vector3, portee: number): (Humanoid?, Vector3?)
+	local choix, ou, mieux = nil, nil, portee
+	for _, j in Players:GetPlayers() do
+		local c = j.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if h and r and h.Health > 0 then
+			local d = ((r.Position - p) * Vector3.new(1, 0.6, 1)).Magnitude
+			if d < mieux then
+				choix, ou, mieux = h, r.Position, d
+			end
+		end
+	end
+	return choix, ou
+end
+
+local function frapperJoueur(v: Vivant, h: Humanoid, n: number, ou: Vector3)
+	local j = Players:GetPlayerFromCharacter(h.Parent :: Model)
+	-- le bouclier bloque les coups de face
+	local garde = j and j:GetAttribute("Garde")
+	if type(garde) == "number" and garde > os.clock() then
+		local r = (h.Parent :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and ((v.pos - ou) * PLAT).Unit:Dot(r.CFrame.LookVector) > 0.1 then
+			Reseau.effet("Bloque", ou)
+			return
+		end
+	end
+	h:TakeDamage(n)
+	if v.stats.effet == "poison" then
+		task.spawn(function()
+			for _ = 1, 4 do
+				task.wait(1)
+				if h.Health > 0 then
+					h:TakeDamage(3)
+				end
+			end
+		end)
+	end
+end
+
+-- Lance l'attaque sur une cible ; les dégâts tombent au moment où l'animation touche
+local function attaquer(v: Vivant, cible: string, quoi: any, ou: Vector3)
+	v.coups += 1
+	local special = v.fiche.anims.Attaque2 ~= nil and v.coups % 3 == 0
+	local nom = if special then "Attaque2" else "Attaque"
+	local a = v.fiche.anims[nom]
+	local plat = (ou - v.pos) * PLAT
+	if plat.Magnitude > 0.1 then
+		v.dir = plat.Unit
+	end
+	placer(v)
+	etat(v, nom)
+	v.occupe = os.clock() + a.duree + (if v.stats.tir then 0.8 else 0.15)
+	local impacts = a.impacts or { a.duree / 2 }
+	for _, t in impacts do
+		task.delay(t, function()
+			if v.mort then
+				return
+			end
+			local n = v.degats / #impacts * (if special then 1.4 else 1)
+			if v.stats.explose then
+				Reseau.effet("Explosion", v.pos, v.stats.explose, if v.fiche.rang == 2 then "#a8ff4a" else "#ffd84a")
+				if (v.pos * PLAT).Magnitude < Arbre.RAYON + v.stats.explose then
+					Arbre.blesser(n)
+				end
+				if Insectes.casserZone then
+					Insectes.casserZone(v.pos, v.stats.explose, n)
+				end
+				local h, p = joueurProche(v.pos, v.stats.explose)
+				if h and p then
+					frapperJoueur(v, h, n * 0.6, p)
+				end
+				Insectes.mourir(v, true)
+				return
+			end
+			if v.stats.tir then
+				Reseau.effet("Tir", v.pos + Vector3.new(0, 2, 0), ou, 0.25, if v.fiche.rang == 2 then "#a8ff4a" else "#ffb01f", 1.4)
+			end
+			if cible == "arbre" then
+				Arbre.blesser(n)
+				Reseau.effet("CoupArbre", ou)
+			elseif cible == "piece" and Insectes.casser then
+				Insectes.casser(quoi, n)
+			elseif cible == "joueur" then
+				local h = quoi :: Humanoid
+				local r = h.Parent and (h.Parent :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+				if r and h.Health > 0 and ((r.Position - v.pos) * PLAT).Magnitude < v.rayon + 8 then
+					frapperJoueur(v, h, n, r.Position)
+				end
+			end
+			if special then
+				Reseau.effet("Onde", v.pos * PLAT + Vector3.new(0, (Grille.sol(v.pos.X, v.pos.Z) or 16) + 0.5, 0), 24)
+				if Insectes.casserZone then
+					Insectes.casserZone(v.pos, 24, n * 0.5)
+				end
+				if v.fiche.objet == "Tisseuse" and Insectes.etourdir then
+					Insectes.etourdir(v.pos, 45, 5) -- la toile bloque les tourelles
+				end
+				for _, j in Players:GetPlayers() do
+					local c = j.Character
+					local h = c and c:FindFirstChildOfClass("Humanoid")
+					local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if h and r and ((r.Position - v.pos) * PLAT).Magnitude < 24 then
+						frapperJoueur(v, h, math.min(35, n * 0.4), r.Position)
+					end
+				end
+			end
+		end)
+	end
+	if special and v.fiche.objet == "Reine" then
+		task.delay(1.5, function()
+			for _ = 1, 3 do
+				if not v.mort and #Insectes.vivants < E.MAX_INSECTES then
+					local p = v.pos + Vector3.new(math.random(-12, 12), 0, math.random(-12, 12))
+					local reste = { p * PLAT + Vector3.new(0, 16, 0), Vector3.new(0, 16, 0) }
+					Insectes.creer("Frelon", reste, v.max / E.insectes.Reine.pv)
+				end
+			end
+		end)
+	end
+end
+
+local function effets(v: Vivant, t: number): number
+	local lent = 1
+	for nom, e in v.effets do
+		if t > e.fin then
+			v.effets[nom] = nil
+			if next(v.effets) == nil then
+				v.piece:SetAttribute("Effet", nil)
+			end
+		else
+			if nom == "gel" then
+				lent = if v.fiche.boss then 0.75 else 0.45
+			elseif nom == "eblouir" then
+				lent = 0
+			elseif t >= e.tic then
+				e.tic = t + 0.5
+				Insectes.blesser(v, e.force)
+				if v.mort then
+					return 0
+				end
+			end
+		end
+	end
+	return lent
+end
+
+local function avancer(v: Vivant, t: number, dt: number)
+	local lent = effets(v, t)
+	if v.mort then
+		return
+	end
+	if v.recul.Magnitude > 0.05 then
+		local pas = v.recul * math.min(1, dt * 7)
+		v.recul -= pas
+		v.pos += pas * PLAT
+		placer(v)
+	end
+	if t < v.occupe or lent == 0 then
+		return
+	end
+
+	-- un joueur trop près des chasseurs devient leur cible
+	local chasse = v.stats.chasse or (if v.fiche.boss then 0 else 7)
+	local h, ou = joueurProche(v.pos, chasse + v.rayon)
+	local portee = v.rayon + 3.5
+	local but: Vector3
+	if h and ou then
+		if ((ou - v.pos) * PLAT).Magnitude < portee + 1 then
+			attaquer(v, "joueur", h, ou)
+			return
+		end
+		but = ou
+	else
+		local loin = (v.pos * PLAT).Magnitude
+		local tir = v.stats.tir or 0
+		if loin < Arbre.RAYON + math.max(portee, tir) then
+			attaquer(v, "arbre", nil, (v.pos * PLAT).Unit * (Arbre.RAYON - 1) + Vector3.new(0, 20, 0))
+			return
+		end
+		if v.fiche.vole then
+			but = Vector3.new(0, 16, 0)
+		else
+			local n = #v.chemin
+			while v.etape < n and ((v.chemin[v.etape] + v.decale - v.pos) * PLAT).Magnitude < 5 + v.rayon * 0.5 do
+				v.etape += 1
+			end
+			-- après une poursuite ou un recul, on reprend le chemin sans revenir en arrière
+			while v.etape < n and (v.chemin[v.etape] * PLAT).Magnitude > loin + 4 do
+				v.etape += 1
+			end
+			but = v.chemin[v.etape] + (if (v.chemin[v.etape] * PLAT).Magnitude > 30 then v.decale else Vector3.zero)
+		end
+	end
+
+	local vers = (but - v.pos) * PLAT
+	if vers.Magnitude < 0.1 then
+		return
+	end
+	local dir = vers.Unit
+	if not v.fiche.vole and Insectes.obstacle then
+		local mur = Insectes.obstacle(v.pos, dir, v.rayon + 3)
+		if mur then
+			attaquer(v, "piece", mur, mur.pos)
+			return
+		end
+	end
+	local pas = v.allure * lent
+	v.dir = (v.dir:Lerp(dir, math.min(1, dt * 6)) * PLAT).Unit
+	local p = v.pos + dir * math.min(vers.Magnitude, pas * dt)
+	local sol = Grille.sol(p.X, p.Z)
+	if sol then
+		local y = (if v.fiche.vole then math.max(sol, 4) else sol) + altitude(v)
+		p = Vector3.new(p.X, v.pos.Y + (y - v.pos.Y) * math.min(1, dt * 8), p.Z)
+	end
+	v.pos = p
+	if v.etat ~= "Marche" then
+		local vitesse = v.fiche.anims.Marche.vitesse
+		etat(v, "Marche", if vitesse then math.clamp(v.allure / vitesse, 0.6, 3) else 1)
+	end
+	placer(v)
+end
+
+function Insectes.tic(dt: number)
+	local t = os.clock()
+	for _, v in table.clone(Insectes.vivants) do
+		if not v.mort then
+			avancer(v, t, dt)
+		end
+	end
+	-- on ne se marche pas dessus
+	local l = Insectes.vivants
+	for a = 1, #l do
+		for b = a + 1, #l do
+			local d = (l[a].pos - l[b].pos) * PLAT
+			local m = (l[a].rayon + l[b].rayon) * 0.6
+			local e = d.Magnitude
+			if e < m and e > 0.01 and l[a].fiche.vole == l[b].fiche.vole then
+				local pousse = d / e * (m - e) * math.min(1, dt * 2)
+				if not l[a].fiche.boss then
+					l[a].pos += pousse
+				end
+				if not l[b].fiche.boss then
+					l[b].pos -= pousse
+				end
+			end
+		end
+	end
+end
+
+-- Un terrier éloigné et ouvert cette nuit
+function Insectes.sortir(id: string, terriers: { number }, force: number)
+	local chemin = Monde.chemins[terriers[math.random(#terriers)]]
+	return Insectes.creer(id, chemin, force)
+end
+
+return Insectes
