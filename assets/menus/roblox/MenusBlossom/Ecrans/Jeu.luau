@@ -203,7 +203,7 @@ return function(parent: Frame, menus: any)
 		badge.Position = UDim2.fromOffset(lc / 2, if Etat.v.nuit then 61 elseif doigt then 75 else 69)
 		if s then
 			motBadge.poser((if Etat.v.nuit then "" else "Ce soir : ") .. s.nom)
-			motBadge.couleur(hex(s.couleur))
+			motBadge.couleur(hex(s.couleur):Lerp(C.blanc, 0.45))
 		end
 	end
 	Etat.quand(cadre, "special", function()

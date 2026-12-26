@@ -112,9 +112,14 @@ return function(parent: Frame, menus: any)
 				Particules.eclat(c, cx, cy, if jour == 2 or jour == 7 then 40 else 18, "petale", 90)
 			end)
 		end
+		local bande = UI.cadre(c, 0, 82, L, 28, C.encre, 29)
+		bande.BackgroundTransparency = 0.15
+		Anim.vers(bande, 0.4, { BackgroundTransparency = 1 }, Anim.lineaire, 1.3, function()
+			bande:Destroy()
+		end)
 		local plus = UI.texte(c, `+{pieces} PIÈCES !`, L / 2, 96, C.or_, 16, "milieu", 30)
 		Anim.surgir(plus.cadre, 0, 0.4)
-		Anim.vers(plus.cadre, 1.4, { Position = UDim2.fromOffset(L / 2, 70) }, Anim.sortie, 0.3, function()
+		Anim.vers(plus.cadre, 1.4, { Position = UDim2.fromOffset(L / 2, 90) }, Anim.sortie, 0.3, function()
 			plus.cadre:Destroy()
 		end)
 	end

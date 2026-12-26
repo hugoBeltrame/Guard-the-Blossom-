@@ -108,7 +108,7 @@ return function(parent: Instance, vl: number, vh: number, genre: string, numero:
 	end
 	local sous = UI.texte(fond, g.sous, vl / 2 - (if genre == "boss" then 96 else 0), (if genre == "boss" then 82 elseif genre == "nuit" then 58 else 64), C.blanc, 8, "milieu", 20)
 	Anim.boucle(sous.cadre, function(t)
-		local n = math.max(0, math.floor((t - 0.7) * 45))
+		local n = math.max(0, math.floor((t - 0.6) * 60))
 		sous.label.MaxVisibleGraphemes = n
 		sous.ombre.MaxVisibleGraphemes = n
 		return n > 80
