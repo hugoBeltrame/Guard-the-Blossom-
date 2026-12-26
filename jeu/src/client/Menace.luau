@@ -5,10 +5,12 @@ local Players = game:GetService("Players")
 
 local Menace = {}
 local ROUGE = Color3.fromHex("#ff3b4a")
-local ORANGE = Color3.fromHex("#ff9d3c")
+local FLECHE = Color3.fromHex("#e0301e")
+-- les deux branches d'une flèche posée au sol, pointe en avant
+local BRANCHES = { CFrame.new(-1.05, 0, 0) * CFrame.Angles(0, -math.pi / 4, 0), CFrame.new(1.05, 0, 0) * CFrame.Angles(0, math.pi / 4, 0) }
 local N = 14 -- flèches par chemin
 
-type Voie = { points: { Vector3 }, longs: { number }, long: number, fleches: { Part }, colonne: Part, anneau: Part, etiquette: TextLabel }
+type Voie = { points: { Vector3 }, longs: { number }, long: number, fleches: { { Part } }, colonne: Part, anneau: Part, etiquette: TextLabel }
 local voies: { Voie } = {}
 local dossier = Instance.new("Folder")
 dossier.Name = "Menace"
@@ -41,12 +43,18 @@ function Menace.montrer(chemins: { { Vector3 } }?)
 			longs[i] = long
 		end
 		local fleches = {}
+		local taille = Vector3.new(1, 0.4, 3.8)
 		for i = 1, N do
-			fleches[i] = piece("WedgePart", Vector3.new(2.6, 0.5, 2.6), ORANGE, 0.1)
+			fleches[i] = { piece("Part", taille, FLECHE, 0), piece("Part", taille, FLECHE, 0) }
 		end
 		local colonne = piece("Part", Vector3.new(150, 5, 5), ROUGE, 0.65)
 		colonne.Shape = Enum.PartType.Cylinder
 		colonne.CFrame = CFrame.new(points[1] + Vector3.new(0, 70, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		-- les falaises cachent les terriers : la colonne se voit au travers
+		local h = Instance.new("Highlight")
+		h.DepthMode, h.FillColor = Enum.HighlightDepthMode.AlwaysOnTop, ROUGE
+		h.FillTransparency, h.OutlineTransparency = 0.55, 1
+		h.Parent = colonne
 		local anneau = piece("Part", Vector3.new(0.6, 14, 14), ROUGE, 0.4)
 		anneau.Shape = Enum.PartType.Cylinder
 		local t = Instance.new("TextLabel")
@@ -88,7 +96,8 @@ function Menace.avancer(t: number, cam: Camera)
 			local e = b - a
 			if e.Magnitude > 0.1 then
 				local p = a + e.Unit * (d - v.longs[k])
-				f.CFrame = CFrame.lookAlong(p + Vector3.new(0, 0.8, 0), e.Unit)
+				local cf = CFrame.lookAlong(p + Vector3.new(0, 0.8, 0), e.Unit)
+				f[1].CFrame, f[2].CFrame = cf * BRANCHES[1], cf * BRANCHES[2]
 			end
 		end
 		v.colonne.Transparency = 0.55 + 0.25 * bat
@@ -102,7 +111,7 @@ function Menace.avancer(t: number, cam: Camera)
 			-- derrière nous : au bord, du bon côté
 			x, y = if p.X > 0 then ecran.X else 0, ecran.Y * 0.55
 		end
-		v.etiquette.Position = UDim2.fromOffset(math.clamp(x, 90, ecran.X - 90), math.clamp(y, ecran.Y * 0.34, ecran.Y * 0.7))
+		v.etiquette.Position = UDim2.fromOffset(math.clamp(x, 165, ecran.X - 90), math.clamp(y, ecran.Y * 0.4, ecran.Y * 0.7))
 		local loin = if r then math.floor((r.Position - v.points[1]).Magnitude) else 0
 		local fleche = if p.Z >= 0 then (if p.X > 0 then " >" else "< ") else ""
 		v.etiquette.Text = if fleche == " >" then `INSECTES {loin}m >` else `{fleche}INSECTES {loin}m`

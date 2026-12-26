@@ -47,7 +47,7 @@ local function dire(z: Zone)
 		z.texte.Text = "CRÉER\nUN GROUPE"
 	end
 	-- en haut le texte, dessous une estrade par place : la photo de ceux qui sont là, une ombre pour les autres
-	z.texte.Position, z.texte.Size = UDim2.fromScale(0, if z.taille then 0 else 0.46), UDim2.fromScale(1, if z.taille then 0.32 else 0.54)
+	z.texte.Position, z.texte.Size = UDim2.fromScale(0, if z.taille then 0.12 else 0.46), UDim2.fromScale(1, if z.taille then 0.36 else 0.54)
 	for i, p in z.places do
 		local n = z.taille or 0
 		p.cadre.Visible = i <= n
@@ -204,7 +204,7 @@ local function bloc(parent: Instance, x: number, y: number, l: number, h: number
 end
 
 local function place(parent: Instance): Place
-	local cadre = bloc(parent, 0, 1, 0.155, 0.66, "#000000")
+	local cadre = bloc(parent, 0, 1, 0.155, 0.46, "#000000")
 	cadre.AnchorPoint, cadre.BackgroundTransparency = Vector2.new(0.5, 1), 1
 	bloc(cadre, 0, 0.84, 1, 0.16, "#1a0f2e")
 	bloc(cadre, 0.03, 0.85, 0.94, 0.13, "#d92b2b")
@@ -217,7 +217,7 @@ local function place(parent: Instance): Place
 	local photo = Instance.new("ImageLabel")
 	photo.BackgroundTransparency, photo.ScaleType = 1, Enum.ScaleType.Fit
 	photo.AnchorPoint = Vector2.new(0.5, 1)
-	photo.Position, photo.Size = UDim2.fromScale(0.5, 0.88), UDim2.fromScale(1.3, 0.92)
+	photo.Position, photo.Size = UDim2.fromScale(0.5, 0.95), UDim2.fromScale(1.6, 0.95)
 	photo.Parent = cadre
 	return { cadre = cadre, ombre = ombre, photo = photo }
 end

@@ -205,14 +205,15 @@ local function gabarit(id: string): { modele: Model, decales: { CFrame } }
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-		p.Size, p.Color = Vector3.new(b[4], b[5], b[6]), Color3.fromHex(b[7])
+		p.Size, p.Color = Vector3.new(b[4], b[5], b[6]), Color3.fromHex(b[7]):Lerp(Color3.new(), if b[8] then 0.3 else 0.12)
 		p.Material = if b[8] then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		p.Name = tostring(i)
 		p.Parent = m
 		decales[i] = CFrame.new(b[1], b[2], b[3])
-		if i == 1 then
+		if i == 1 and (id == "lueur" or id == "essence") then
+			-- une lueur légère, et seulement pour ce qui brille : plus fort, les modèles clairs devenaient tout blancs
 			local l = Instance.new("PointLight")
-			l.Color, l.Range, l.Brightness = p.Color, 7, 1.2
+			l.Color, l.Range, l.Brightness = p.Color, 7, 0.4
 			l.Parent = p
 		end
 	end
