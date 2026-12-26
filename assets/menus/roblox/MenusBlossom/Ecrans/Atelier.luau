@@ -190,6 +190,7 @@ return function(parent: Frame, menus: any, arg: any)
 		UI.repere("famille_" .. f.id, onglets[i].cadre)
 	end
 	ouvrirFamille(1, true)
+	UI.foyer = cases[familles[1].liste[1].id].bouton
 	-- ce qui est dans le trou sert aussi à fabriquer
 	for _, cle in { "sac", "trou" } do
 		Etat.quand(c, cle, function()

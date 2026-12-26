@@ -53,15 +53,15 @@ local VAGUE = { "Fourmi", "Fourmi", "Fourmi", "Chenille", "Fourmi", "Fourmi" }
 
 local ETAPES: { Etape } = {
 	{
-		titre = "COUPE DU BOIS", texte = "GARDE LE CLIC APPUYÉ", icone = "obj_bois", guide = { "outil", "HachePierre" },
+		titre = "COUPE DU BOIS", texte = "@frapper", icone = "obj_bois", guide = { "outil", "HachePierre" },
 		but = proche("Bois"), compte = sac("bois", 12),
 	},
 	{
-		titre = "CASSE DE LA PIERRE", texte = "GARDE LE CLIC APPUYÉ", icone = "obj_pierre", guide = { "outil", "PiochePierre" },
+		titre = "CASSE DE LA PIERRE", texte = "@frapper", icone = "obj_pierre", guide = { "outil", "PiochePierre" },
 		but = proche("Pierre"), compte = sac("pierre", 6),
 	},
 	{
-		titre = "COUPE UN BUISSON", texte = "GARDE LE CLIC APPUYÉ", icone = "obj_feuille", guide = { "outil", "HachePierre" },
+		titre = "COUPE UN BUISSON", texte = "@frapper", icone = "obj_feuille", guide = { "outil", "HachePierre" },
 		but = proche("Feuille"), compte = sac("feuille", 8),
 	},
 	{

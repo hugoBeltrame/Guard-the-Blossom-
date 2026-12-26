@@ -127,6 +127,7 @@ return function(parent: Frame, menus: any)
 		cases[i] = k
 		Anim.surgir(k.bouton, 0.45 + (x + math.min(y, 4)) * 0.05)
 	end
+	UI.foyer = cases[1].bouton
 	hauteur(math.ceil(#Donnees.insectes / 4) * (COTE + 14) + 2)
 	local function actualiser()
 		local n = 0

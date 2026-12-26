@@ -28,9 +28,13 @@ local tour = 0
 return function(texte: string)
 	tour += 1
 	local moi = tour
+	-- sur un petit écran, le texte rétrécit pour tenir, et laisse la place aux pouces
+	local l = gui.AbsoluteSize.X
+	local y = if l < 1000 then 0.6 else 0.74
+	cadre.TextSize = math.clamp(math.floor((l - 60) / math.max(1, utf8.len(texte) or 1)), 9, 18)
 	cadre.Text, cadre.Visible = texte, true
-	cadre.Position = UDim2.fromScale(0.5, 0.77)
-	TweenService:Create(cadre, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.74) }):Play()
+	cadre.Position = UDim2.fromScale(0.5, y + 0.03)
+	TweenService:Create(cadre, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, y) }):Play()
 	task.delay(2.4, function()
 		if moi == tour then
 			cadre.Visible = false

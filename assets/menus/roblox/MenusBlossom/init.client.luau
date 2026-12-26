@@ -7,6 +7,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Anim = require(script.Anim)
+local Appareil = require(script.Appareil)
 local Annonce = require(script.Annonce)
 local Api = require(script.Api)
 local Config = require(script.Config)
@@ -36,6 +37,13 @@ local ECRANS = {
 
 local joueurGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+pcall(function()
+	-- le téléphone se tient couché
+	(joueurGui :: any).ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+	-- à la manette, c'est nous qui choisissons le bouton de départ
+	GuiService.AutoSelectGuiEnabled = false
+end)
+
 -- sert seulement à mesurer la zone sans encoche ni barre Roblox
 local sonde = Instance.new("ScreenGui")
 sonde.Name = "MenusBlossom_Zone"
@@ -63,7 +71,18 @@ voile.BackgroundTransparency = 1
 voile.Visible = false
 voile.Active = true -- les clics ne traversent pas
 
+-- la manette reste dans l'écran ouvert, sans sauter sur les boutons de derrière
+local function enclos(f: Frame)
+	f.SelectionGroup = true
+	local arret = Enum.SelectionBehavior.Stop
+	f.SelectionBehaviorUp, f.SelectionBehaviorDown, f.SelectionBehaviorLeft, f.SelectionBehaviorRight = arret, arret, arret, arret
+end
+enclos(bas)
+
 local menus = {
+	tactile = false, -- gros boutons, et la place du pouce laissée libre
+	echelle = 1,
+	saut = { x = 0, y = 0 }, -- coin du bouton de saut de Roblox, sur téléphone
 	vl = 480,
 	vh = 270,
 	marges = { g = 0, h = 0, d = 0, b = 0 },
@@ -73,12 +92,15 @@ local menus = {
 -- 1 gros pixel = un nombre rond de vrais pixels dès que l'écran est assez grand
 local function mesurer()
 	local t = gui.AbsoluteSize
-	local e = math.min(t.X / 480, t.Y / 270)
+	local tactile = Appareil.mode == "tactile"
+	-- sur un téléphone, on grossit tout un peu plus
+	local e = math.min(t.X / 480, t.Y / (if tactile then 240 else 270))
 	if e >= 2 then
 		e = math.floor(e * 2) / 2
 	end
 	e = math.max(e, 0.5)
 	loupe.Scale = e
+	menus.tactile, menus.echelle = tactile, e
 	menus.vl, menus.vh = math.ceil(t.X / e), math.ceil(t.Y / e)
 	for _, f in { racine, bas, voile, haut, dessus } do
 		f.Size = UDim2.fromOffset(menus.vl, menus.vh)
@@ -91,6 +113,12 @@ local function mesurer()
 		d = math.max(0, t.X - p.X - s.X) / e,
 		b = math.max(0, t.Y - p.Y - s.Y) / e,
 	}
+	-- Roblox pose son bouton de saut dans le coin, plus petit sur téléphone que sur tablette
+	local petit = math.min(t.X, t.Y) <= 500
+	menus.saut = {
+		x = menus.vl - menus.marges.d - (if petit then 95 else 170) / e,
+		y = menus.vh - menus.marges.b - (if petit then 90 else 210) / e,
+	}
 end
 
 function menus.position(p: Vector3): (number, number)
@@ -98,8 +126,7 @@ function menus.position(p: Vector3): (number, number)
 end
 
 function menus.touche(nom: string): string?
-	local t = Config.touches[nom]
-	return if t and UserInputService.KeyboardEnabled then t.Name else nil
+	return Appareil.touche(nom)
 end
 
 -- écran du dessous : titre, jeu ou fin
@@ -111,6 +138,7 @@ local function montrerBase(nom: string?, arg: any)
 	bas:ClearAllChildren()
 	menus.gain = function() end
 	base = { nom = nom, arg = arg }
+	UI.foyer = nil
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, nom == nil)
 	end)
@@ -146,6 +174,8 @@ function menus.ouvrir(nom: string, arg: any)
 	menus.fermer()
 	local cadre = UI.cadre(haut, 0, 0, menus.vl, menus.vh)
 	cadre.Name = nom
+	enclos(cadre)
+	UI.foyer = nil
 	calque = { nom = nom, arg = arg, cadre = cadre, fermer = nil }
 	local fermer = ECRANS[nom](cadre, menus, arg)
 	if calque and calque.cadre == cadre then
@@ -155,6 +185,9 @@ function menus.ouvrir(nom: string, arg: any)
 		-- l'écran de jeu laisse la place à la barre de construction
 		bas.Visible = false
 	else
+		if Appareil.mode == "manette" then
+			UI.texte(cadre, `{menus.touche("valider")} : CHOISIR    {menus.touche("fermer")} : FERMER`, menus.vl / 2, menus.vh - 12, UI.C.rosePale, 8, "milieu", 20)
+		end
 		voile.Visible = true
 		Anim.vers(voile, 0.3, { BackgroundTransparency = 0.45 })
 	end
@@ -248,6 +281,9 @@ UserInputService.InputBegan:Connect(function(input, pris)
 		end
 		return
 	end
+	if Appareil.manette(input) then
+		return
+	end
 	for nom, touche in Config.touches do
 		if input.KeyCode == touche then
 			if nom == "tourner" then
@@ -278,6 +314,133 @@ UserInputService.InputBegan:Connect(function(input, pris)
 	end
 end)
 
+------------------------------------------------------------ manette
+-- le bouton choisi est entouré d'or
+local choix = UI.cadre(gui, 0, 0, 0, 0, nil, 1)
+choix.Name = "Choix"
+choix.Visible = false
+choix.Position, choix.Size = UDim2.fromOffset(-5, -5), UDim2.new(1, 10, 1, 10)
+for _, r in { { 0, 0, 1, 0 }, { 0, 1, 1, 0 }, { 0, 0, 0, 1 }, { 1, 0, 0, 1 } } do
+	local f = UI.cadre(choix, 0, 0, 0, 0, UI.C.or_)
+	f.AnchorPoint = Vector2.new(r[1], r[2])
+	f.Position, f.Size = UDim2.fromScale(r[1], r[2]), UDim2.new(r[3], if r[3] == 0 then 4 else 0, r[4], if r[4] == 0 then 4 else 0)
+end
+pcall(function()
+	(joueurGui :: any).SelectionImageObject = choix
+end)
+
+local dernier: { x: number, y: number }? = nil -- où était le choix : s'il disparaît, on reprend le bouton le plus proche
+local dernierLieu: Instance? = nil
+local depuis = 0
+local function chercher(ou: Frame)
+	local mieux, choisi = math.huge, nil
+	local d = dernier or { x = menus.vl / 2 * loupe.Scale, y = menus.vh / 2 * loupe.Scale }
+	for _, b in ou:GetDescendants() do
+		if b:IsA("TextButton") and b.Visible and b.Selectable and b.AbsoluteSize.X > 1 then
+			local p = b.AbsolutePosition + b.AbsoluteSize / 2
+			local e = math.abs(p.X - d.x) + math.abs(p.Y - d.y)
+			if e < mieux then
+				mieux, choisi = e, b
+			end
+		end
+	end
+	GuiService.SelectedObject = choisi
+end
+Anim.boucle(racine, function(_, dt)
+	if Appareil.mode ~= "manette" then
+		return false
+	end
+	local ou: Frame? = nil
+	if passage then
+		ou = nil
+	elseif calque then
+		ou = if calque.nom ~= "construction" then calque.cadre else nil
+	elseif base.nom == "titre" or base.nom == "fin" then
+		ou = bas
+	end
+	if ou ~= dernierLieu then
+		dernierLieu, dernier, depuis = ou, nil, 0
+		GuiService.SelectedObject = nil
+	end
+	if not ou then
+		return false
+	end
+	depuis += dt
+	local s = GuiService.SelectedObject
+	if s and s:IsDescendantOf(ou) then
+		local p = s.AbsolutePosition + s.AbsoluteSize / 2
+		dernier = { x = p.X, y = p.Y }
+	elseif depuis > 0.5 then
+		local f = UI.foyer
+		if not dernier and f and f:IsDescendantOf(ou) then
+			GuiService.SelectedObject = f
+		else
+			chercher(ou)
+		end
+	end
+	return false
+end)
+
+local function quitterConstruction()
+	Api.actions.QuitterConstruction:emettre()
+	menus.fermer()
+end
+local function case(d: number)
+	local n = (Api.etat.choix - 1 + d) % 6 + 1
+	Api.changer("choix", n)
+	Api.actions.ChoisirCase:emettre(n)
+end
+UserInputService.InputBegan:Connect(function(input)
+	-- pas de test « pris » : Roblox prend les boutons pour lui dès qu'un menu est ouvert
+	if passage or not Appareil.manette(input) or GuiService.MenuIsOpen then
+		return
+	end
+	local K, k = Config.manette, input.KeyCode
+	if calque and calque.nom ~= "construction" then
+		if k == K.fermer then
+			menus.fermer()
+		end
+		return
+	end
+	if base.nom == nil then
+		if k == K.boutique then
+			menus.ouvrir("boutique")
+		elseif k == K.carnet then
+			menus.ouvrir("carnet")
+		end
+		return
+	elseif base.nom ~= "jeu" then
+		return
+	end
+	if calque then
+		if k == K.fermer or k == K.construction then
+			quitterConstruction()
+		elseif k == K.tourner then
+			Api.actions.Tourner:emettre()
+		elseif k == K.ameliorer then
+			Api.changer("outil", if Api.etat.outil == "ameliorer" then "poser" else "ameliorer")
+		elseif k == K.suivant or k == K.precedent then
+			menus.pieceSuivante(if k == K.suivant then 1 else -1)
+		elseif k == K.familleSuivante or k == K.famillePrecedente then
+			menus.familleSuivante(if k == K.familleSuivante then 1 else -1)
+		end
+	elseif k == K.suivant or k == K.precedent then
+		case(if k == K.suivant then 1 else -1)
+	elseif k == K.lieu then
+		menus.lieu()
+	elseif k == K.nuit then
+		if not Api.etat.nuit then
+			Api.actions.PasserJour:emettre()
+		end
+	else
+		for _, nom in { "sac", "construction", "boutique", "pause" } do
+			if k == K[nom] then
+				menus.ouvrir(nom)
+			end
+		end
+	end
+end)
+
 while gui.AbsoluteSize.X < 2 do
 	task.wait() -- la taille de l'écran n'est pas connue tout de suite
 end
@@ -292,6 +455,9 @@ local function change()
 	tour += 1
 	local moi = tour
 	task.delay(0.25, function()
+		while passage do
+			task.wait(0.1)
+		end
 		if moi ~= tour then
 			return
 		end
@@ -308,6 +474,17 @@ local function change()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(change)
 sonde:GetPropertyChangedSignal("AbsoluteSize"):Connect(change)
+Appareil.change:quand(function(mode: string, avant: string)
+	if mode ~= "manette" then
+		GuiService.SelectedObject = nil
+	end
+	if mode == "tactile" or avant == "tactile" or calque and calque.nom == "construction" then
+		change() -- la taille des boutons change
+	elseif not passage and (base.nom == "jeu" or base.nom == nil) then
+		-- seuls les noms des touches changent
+		montrerBase(base.nom, base.arg)
+	end
+end)
 
 task.spawn(Dessins.prechauffer)
 if Config.demo then

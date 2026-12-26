@@ -1,7 +1,9 @@
 --!strict
 -- Le tuto à l'écran : une consigne très courte, et tout devient gris sauf l'endroit où il faut cliquer.
+local GuiService = game:GetService("GuiService")
 local M = script.Parent
 local Anim = require(M.Anim)
+local Appareil = require(M.Appareil)
 local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
@@ -26,6 +28,22 @@ local function lieu(nom: string): (string?, string?)
 		return "lieu", nil
 	end
 	return nil, nil
+end
+
+-- La consigne sur le monde, selon ce qu'on a en main
+local function dehors(souris: string, doigt: string): string
+	if Appareil.mode == "manette" then
+		return Appareil.phrase("frapper")
+	end
+	return if Appareil.mode == "tactile" then doigt else souris
+end
+local function traduire(s: string?): string
+	if s == "@frapper" then
+		return if Appareil.mode == "tactile" then "GARDE LE BOUTON APPUYÉ"
+			elseif Appareil.mode == "manette" then `GARDE {Appareil.touche("frapper")} APPUYÉ`
+			else "GARDE LE CLIC APPUYÉ"
+	end
+	return s or ""
 end
 
 local GUIDES = {
@@ -74,7 +92,7 @@ local GUIDES = {
 		elseif v.piece ~= id or v.outil == "ameliorer" then
 			return "piece_" .. id, nil
 		end
-		return nil, "CLIQUE SUR LE SOL"
+		return nil, dehors("CLIQUE SUR LE SOL", "TOUCHE LE SOL")
 	end,
 	ameliorer = function(): (string?, string?)
 		local ouvert = Api.calque()
@@ -86,7 +104,7 @@ local GUIDES = {
 		elseif v.outil ~= "ameliorer" then
 			return "ameliorer", nil
 		end
-		return nil, "CLIQUE SUR TON MUR"
+		return nil, dehors("CLIQUE SUR TON MUR", "TOUCHE TON MUR")
 	end,
 	nuit = function(): (string?, string?)
 		if Api.calque() then
@@ -129,19 +147,32 @@ return function(parent: Instance, menus: any)
 		bulle.Position, bulle.Size = UDim2.fromOffset(x, y - 3), UDim2.fromOffset((utf8.len(s) or 0) * 8 + 10, 14)
 		bulle.Visible = s ~= ""
 	end
-	-- au clavier, on montre la touche plutôt que la souris
-	local function touche(ou: string): string?
-		local n = string.match(ou, "^case(%d)$")
-		local nom = if n and menus.touche("lieu") then n else menus.touche(ou)
-		return if nom then "TOUCHE " .. nom else nil
+	-- on montre la touche ou le bouton plutôt que la souris
+	local function touche(ou: string): string
+		if Appareil.mode == "manette" then
+			if string.find(ou, "^case") or string.find(ou, "^piece_") then
+				return Appareil.phrase("suivant")
+			elseif string.find(ou, "^construire_") then
+				return Appareil.phrase("familleSuivante")
+			elseif ou == "fermer" or ou == "quitterConstruction" then
+				return Appareil.phrase("fermer")
+			elseif not Appareil.touche(ou) then
+				return Appareil.phrase("valider")
+			end
+		end
+		return Appareil.phrase(ou)
 	end
 
 	-- la consigne
 	local L, H = 196, 40
-	local panneau = UI.cadre(cadre, vl / 2, 74, L, H, nil, 7)
+	-- au doigt, à droite de la ligne de boutons
+	local doigt = menus.tactile
+	local px = if doigt then math.max(vl / 2, menus.marges.g + 166 + L / 2) else vl / 2
+	local py = if doigt then 78 else 74
+	local panneau = UI.cadre(cadre, px, py, L, H, nil, 7)
 	panneau.AnchorPoint = Vector2.new(0.5, 0)
 	local fond = UI.cadre(panneau, 0, 0, L, H, nil, 1)
-	UI.bouton(panneau, "PASSER", L + 5, 12, 50, 13, function()
+	UI.bouton(panneau, "PASSER", if doigt then L - 58 else L + 5, if doigt then H + 3 else 12, if doigt then 58 else 50, if doigt then 19 else 13, function()
 		Api.actions.PasserTuto:emettre()
 	end, { style = "violet", taille = 6, z = 7, petales = false })
 	local compte: UI.Texte?, jauge: Frame?
@@ -167,7 +198,7 @@ return function(parent: Instance, menus: any)
 				jauge = UI.cadre(fond, 41, 23, 0, 6, C.vert, 6)
 				compte = UI.texte(fond, "", L - 8, 22, C.blanc, 8, "droite", 6)
 			elseif e.texte then
-				UI.texte(fond, e.texte, 40, 23, C.blanc, 6, "gauche", 6)
+				UI.texte(fond, traduire(e.texte), 40, 23, C.blanc, 6, "gauche", 6)
 			end
 			Anim.pulser(panneau, 0.25)
 		end
@@ -194,13 +225,17 @@ return function(parent: Instance, menus: any)
 		-- un grand panneau est ouvert : la lumière suffit
 		panneau.Visible = ouvert == nil or ouvert == "construction"
 		-- sous le bouton NUIT quand c'est lui qu'on éclaire
-		panneau.Position = UDim2.fromOffset(vl / 2, if e.nuit and ouvert == nil then 112 else 74)
+		panneau.Position = UDim2.fromOffset(px, if e.nuit and ouvert == nil and not doigt then 112 else py)
 		local ou: string?, dit: string? = nil, nil
 		if e.guide and not (ouvert and LIBRES[ouvert]) then
 			ou, dit = GUIDES[e.guide[1]](e.guide[2], e.guide[3])
 		end
 		local but = if ou then UI.reperes[ou] else nil
 		local vu = but ~= nil and but:IsDescendantOf(game) and but.AbsoluteSize.X > 1
+		-- à la manette, le choix va tout seul au bon endroit du panneau
+		if vu and but and ouvert and ouvert ~= "construction" and Appareil.mode == "manette" and GuiService.SelectedObject ~= but then
+			GuiService.SelectedObject = but
+		end
 		for _, f in volets do
 			f.Visible = vu
 		end
@@ -227,9 +262,9 @@ return function(parent: Instance, menus: any)
 			local dessus = y > 46
 			fleche.Rotation = if dessus then 0 else 180
 			fleche.Position = UDim2.fromOffset(cx, if dessus then y - 11 - saut else y2 + 11 + saut)
-			dire(dit or touche(ou :: string) or "CLIQUE ICI", math.clamp(cx, 48, vl - 48), if dessus then y - 32 - saut else y2 + 23 + saut)
+			dire((if Appareil.mode == "manette" then nil else dit) or touche(ou :: string), math.clamp(cx, 60, vl - 60), if dessus then y - 32 - saut else y2 + 23 + saut)
 		else
-			dire(dit or (if ouvert == nil and e.compte then e.texte or "" else ""), vl / 2, 122 + 2 * math.sin(t * 5))
+			dire(dit or (if ouvert == nil and e.compte then traduire(e.texte) else ""), if doigt then px else vl / 2, (if doigt then 147 else 122) + 2 * math.sin(t * 5))
 		end
 		return false
 	end)

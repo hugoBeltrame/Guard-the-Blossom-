@@ -1,5 +1,6 @@
 --!strict
 -- Réglages : curseurs en pétales et interrupteur des secousses.
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
@@ -64,7 +65,35 @@ return function(parent: Frame, menus: any)
 				Particules.eclat(b, 3 + (L - 6) * reg[cle], 11, 10, "petale", 10)
 			end
 		end)
+		-- à la manette : le stick ou les flèches, à gauche et à droite
+		b.NextSelectionLeft, b.NextSelectionRight = b, b
+		local dernier = 0
+		local function pousser(d: number)
+			if GuiService.SelectedObject ~= b or os.clock() - dernier < 0.12 then
+				return
+			end
+			dernier = os.clock()
+			reg[cle] = math.clamp(math.floor(reg[cle] * 20 + d + 0.5) / 20, 0, 1)
+			dessiner()
+			Etat.changer("reglages", reg)
+			Api.actions.Reglage:emettre(cle, reg[cle])
+		end
+		local fleches = UserInputService.InputBegan:Connect(function(input)
+			if input.KeyCode == Enum.KeyCode.DPadLeft or input.KeyCode == Enum.KeyCode.DPadRight then
+				pousser(if input.KeyCode == Enum.KeyCode.DPadRight then 2 else -2)
+			end
+		end)
+		local stick = UserInputService.InputChanged:Connect(function(input)
+			if input.KeyCode == Enum.KeyCode.Thumbstick1 and math.abs(input.Position.X) > 0.6 then
+				pousser(math.sign(input.Position.X))
+			end
+		end)
+		if cle == "musique" then
+			UI.foyer = b
+		end
 		b.Destroying:Once(function()
+			fleches:Disconnect()
+			stick:Disconnect()
 			bouge:Disconnect()
 			lache:Disconnect()
 		end)

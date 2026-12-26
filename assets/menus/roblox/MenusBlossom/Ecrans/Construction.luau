@@ -1,7 +1,8 @@
 --!strict
--- Le mode construction : on choisit une pièce en bas, puis on clique sur une case au sol.
+-- Le mode construction : on choisit une pièce en bas, puis on montre une case au sol.
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
+local Appareil = require(M.Appareil)
 local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
@@ -10,13 +11,16 @@ local C = UI.C
 
 return function(parent: Frame, menus: any)
 	local vl, vh = menus.vl, menus.vh
-	local mb = menus.marges.b
+	local mb, mg, md = menus.marges.b, menus.marges.g, menus.marges.d
+	local doigt = menus.tactile
+	local manette = Appareil.mode == "manette"
 	local cadre = UI.cadre(parent, 0, 0, vl, vh, nil, 5)
 
-	local bandeau = UI.cadre(cadre, vl / 2, -30, 250, 18, nil, 4)
+	local LB = if manette then 340 else 250
+	local bandeau = UI.cadre(cadre, vl / 2, -30, LB, 18, nil, 4)
 	bandeau.AnchorPoint = Vector2.new(0.5, 0)
-	UI.encart(bandeau, 0, 0, 250, 18, 1)
-	local consigne = UI.texte(bandeau, "", 125, 6, C.or_, 6, "milieu", 6)
+	UI.encart(bandeau, 0, 0, LB, 18, 1)
+	local consigne = UI.texte(bandeau, "", LB / 2, 6, C.or_, 6, "milieu", 6)
 	Anim.vers(bandeau, 0.45, { Position = UDim2.fromOffset(vl / 2, 52) }, Anim.elan)
 
 	local HB = 74
@@ -32,18 +36,19 @@ return function(parent: Frame, menus: any)
 
 	local familles = Donnees.construire
 	local COTE = 36
-	local lg = math.floor((vl - 226) / (COTE + 2)) * (COTE + 2)
+	local lg = math.floor((vl - mg - md - 226) / (COTE + 2)) * (COTE + 2)
 	local fen = Instance.new("ScrollingFrame")
 	fen.BackgroundTransparency = 1
 	fen.BorderSizePixel = 0
 	fen.ScrollBarThickness = 0
 	fen.ScrollingDirection = Enum.ScrollingDirection.X
-	fen.Position = UDim2.fromOffset(92, 24)
+	fen.Position = UDim2.fromOffset(mg + 92, 24)
 	fen.Size = UDim2.fromOffset(lg, COTE + 6)
 	fen.ZIndex = 5
+	fen.Selectable = false
 	fen.Parent = bas
-	local nom = UI.texte(bas, "", 94, 10, C.blanc, 8, "gauche", 6)
-	local couts = UI.cadre(bas, 92 + lg, 6, 0, 18, nil, 6)
+	local nom = UI.texte(bas, "", mg + 94, 10, C.blanc, 8, "gauche", 6)
+	local couts = UI.cadre(bas, mg + 92 + lg, 6, 0, 18, nil, 6)
 
 	local cases: { [string]: UI.Case } = {}
 	local boutonAmeliorer: UI.Bouton
@@ -73,12 +78,18 @@ return function(parent: Frame, menus: any)
 		end
 		boutonAmeliorer.style(if ameliore then "or_" else "violet")
 		if not ameliore then
-			consigne.poser("Clique sur une case pour poser")
+			consigne.poser(if manette
+				then `{menus.touche("frapper")} poser   {menus.touche("precedent")} {menus.touche("suivant")} pièce   {menus.touche("tourner")} tourner   {menus.touche("fermer")} quitter`
+				elseif doigt then "Touche une case pour poser"
+				else "Clique sur une case pour poser")
 			nom.poser(Donnees.recettes[Etat.v.piece].nom)
 			prix(Donnees.recettes[Etat.v.piece].cout)
 			return
 		end
-		consigne.poser("Clique sur une construction")
+		consigne.poser(if manette
+			then `{menus.touche("frapper")} améliorer   {menus.touche("ameliorer")} poser   {menus.touche("fermer")} quitter`
+			elseif doigt then "Touche une construction"
+			else "Clique sur une construction")
 		local cible = Etat.v.cible
 		local suite = if cible then Donnees.suite[cible] else nil
 		if suite then
@@ -90,21 +101,35 @@ return function(parent: Frame, menus: any)
 		end
 	end
 
-	boutonAmeliorer = UI.bouton(bas, "AMÉLIORER", vl - 128, 12, 118, 24, function()
+	local droite = vl - md - 128
+	boutonAmeliorer = UI.bouton(bas, "AMÉLIORER", droite, if doigt then 9 else 12, 118, if doigt then 26 else 24, function()
 		Etat.changer("outil", if Etat.v.outil == "ameliorer" then "poser" else "ameliorer")
 	end, { style = "violet", icone = "ic_marteau", z = 6, petales = false })
 	UI.repere("ameliorer", boutonAmeliorer.cadre)
-	UI.bouton(bas, "", vl - 128, 44, 56, 20, function()
+	UI.bouton(bas, "", droite, if doigt then 42 else 44, 56, if doigt then 25 else 20, function()
 		Api.actions.Tourner:emettre()
 	end, { style = "violet", icone = "ic_tourner", z = 6 })
-	local quitter = UI.bouton(bas, "", vl - 66, 44, 56, 20, function()
+	local quitter = UI.bouton(bas, "", droite + 62, if doigt then 42 else 44, 56, if doigt then 25 else 20, function()
 		Api.actions.QuitterConstruction:emettre()
 		menus.fermer()
 	end, { style = "rouge", icone = "ic_croix", z = 6 })
 	UI.repere("quitterConstruction", quitter.cadre)
+	if doigt then
+		-- la pièce reste où l'on a touché : on avance et on repose sans viser de nouveau
+		local ok = UI.bouton(cadre, "OK", vl - md - 74, vh - HB - mb - 46, 64, 34, function()
+			Api.construire()
+		end, { style = "vert", icone = "ic_coche", taille = 16, z = 6, petales = false })
+		UI.repere("poser", ok.cadre)
+	elseif manette then
+		UI.texte(bas, menus.touche("ameliorer"), droite - 4, 21, C.mauve, 6, "droite", 6)
+		UI.texte(bas, menus.touche("tourner"), droite - 4, 51, C.mauve, 6, "droite", 6)
+		UI.texte(bas, "< FLÈCHES >", mg + 8, 12, C.mauve, 6, "gauche", 6)
+	end
 
 	local onglets: { any } = {}
+	local ici = 1
 	local function famille(n: number, garde: boolean?)
+		ici = n
 		for i, o in onglets do
 			o.style(if i == n then "or_" else "violet")
 		end
@@ -133,7 +158,7 @@ return function(parent: Frame, menus: any)
 		montrer()
 	end
 	for i, f in familles do
-		onglets[i] = UI.bouton(bas, "", 8 + (i - 1) * 27, 24, 24, 34, function()
+		onglets[i] = UI.bouton(bas, "", mg + 8 + (i - 1) * 27, 24, 24, 34, function()
 			famille(i)
 		end, { style = "violet", icone = f.icone, z = 6, petales = false })
 		UI.repere("construire_" .. f.id, onglets[i].cadre)
@@ -151,6 +176,26 @@ return function(parent: Frame, menus: any)
 		end
 	end
 	famille(debut, true)
+
+	-- à la manette : RB et LB passent d'une pièce à l'autre, les flèches changent de famille
+	menus.pieceSuivante = function(d: number)
+		local liste = familles[ici].liste
+		local n = 1
+		for i, r in liste do
+			if r.id == Etat.v.piece then
+				n = (i - 1 + d) % #liste + 1
+			end
+		end
+		Etat.changer("piece", liste[n].id)
+		Etat.changer("outil", "poser")
+		Api.actions.ChoisirPiece:emettre(liste[n].id)
+		-- CanvasPosition est en vrais pixels
+		fen.CanvasPosition = Vector2.new(math.max(0, (n - 0.5) * (COTE + 2) - lg / 2) * menus.echelle, 0)
+	end
+	menus.familleSuivante = function(d: number)
+		famille((ici - 1 + d) % #familles + 1)
+		Etat.changer("outil", "poser")
+	end
 
 	return function(fin: () -> ())
 		Anim.vers(bandeau, 0.25, { Position = UDim2.fromOffset(vl / 2, -30) }, Anim.entree)

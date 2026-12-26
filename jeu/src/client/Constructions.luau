@@ -358,14 +358,14 @@ function Constructions.agir(): string?
 	if outil == "ameliorer" then
 		local bloc = Constructions.cible()
 		if not bloc then
-			return "Clique sur une construction"
+			return "Montre une construction"
 		end
 		Reseau.demander("Ameliorer", bloc)
 		return nil
 	end
 	local d = visee
 	if not d then
-		return "Clique sur le sol"
+		return "Montre une case au sol"
 	end
 	if not d.ok then
 		return d.raison

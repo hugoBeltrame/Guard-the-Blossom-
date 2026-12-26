@@ -20,13 +20,13 @@ return function(parent: Frame, menus: any)
 		end)
 	end
 	local parti = false
-	UI.bouton(c, "C'EST PARTI", 22, 128, 124, 26, function()
+	UI.foyer = UI.bouton(c, "C'EST PARTI", 22, 128, 124, 26, function()
 		if not parti then
 			parti = true
 			Api.actions.FaireTuto:emettre()
 			menus.fermer()
 		end
-	end, { style = "rose", icone = "ic_fleche", reflet = true })
+	end, { style = "rose", icone = "ic_fleche", reflet = true }).cadre
 	UI.bouton(c, "JE SAIS JOUER", 154, 128, 124, 26, function()
 		Etat.changer("tutoFait", true)
 		menus.fermer()

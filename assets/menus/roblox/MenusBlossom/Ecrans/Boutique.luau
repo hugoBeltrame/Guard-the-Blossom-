@@ -40,10 +40,10 @@ return function(parent: Frame, menus: any)
 					crans[n] = UI.cadre(ligne, 144 + (n - 1) * 8, 6, 6, 6, C.nuit2, 6)
 				end
 				local effet = UI.texte(ligne, "", 322, 6, C.rosePale, 6, "droite", 6)
-				local achat = UI.bouton(ligne, "0", 328, 5, 64, 16, function()
+				local achat = UI.bouton(ligne, "0", 328, if menus.tactile then 3 else 5, 64, if menus.tactile then 20 else 16, function()
 					Api.actions.Acheter:emettre(a.id)
 				end, { style = "rose", z = 6 })
-				local piece = UI.piece(achat.corps, 10, 8, 8)
+				local piece = UI.piece(achat.corps, 10, if menus.tactile then 10 else 8, 8)
 				local avant = A.niveau(Etat.v.niveaux, a.id)
 				table.insert(lignes, function()
 					local n = A.niveau(Etat.v.niveaux, a.id)
@@ -75,7 +75,7 @@ return function(parent: Frame, menus: any)
 	end
 
 	for i, f in A.familles do
-		onglets[f.id] = UI.bouton(c, f.nom, 10 + (i - 1) * 81, 32, 76, 14, function()
+		onglets[f.id] = UI.bouton(c, f.nom, 10 + (i - 1) * 81, if menus.tactile then 31 else 32, 76, if menus.tactile then 18 else 14, function()
 			montrer(f.id)
 		end, { style = "violet", taille = 6, petales = false })
 	end
@@ -88,6 +88,7 @@ return function(parent: Frame, menus: any)
 	Etat.quand(c, "pieces", actualiser)
 	Etat.quand(c, "niveaux", actualiser)
 	montrer(Etat.v.famille)
+	UI.foyer = onglets[Etat.v.famille].cadre
 	actualiser()
 	return p.fermer
 end

@@ -32,6 +32,27 @@ return {
 		nuit = Enum.KeyCode.N, -- passe le jour
 	} :: { [string]: Enum.KeyCode },
 
+	-- À la manette. Le coup part avec la gâchette droite (RT), RB et LB changent d'outil ou de pièce.
+	manette = {
+		sac = Enum.KeyCode.DPadUp,
+		lieu = Enum.KeyCode.ButtonX,
+		construction = Enum.KeyCode.ButtonY,
+		boutique = Enum.KeyCode.DPadLeft,
+		pause = Enum.KeyCode.DPadRight,
+		nuit = Enum.KeyCode.DPadDown,
+		carnet = Enum.KeyCode.DPadRight, -- dans le lobby
+		fermer = Enum.KeyCode.ButtonB,
+		valider = Enum.KeyCode.ButtonA,
+		frapper = Enum.KeyCode.ButtonR2,
+		suivant = Enum.KeyCode.ButtonR1,
+		precedent = Enum.KeyCode.ButtonL1,
+		-- dans le mode construction
+		tourner = Enum.KeyCode.ButtonX,
+		ameliorer = Enum.KeyCode.DPadUp,
+		familleSuivante = Enum.KeyCode.DPadRight,
+		famillePrecedente = Enum.KeyCode.DPadLeft,
+	} :: { [string]: Enum.KeyCode },
+
 	joueursMin = 1,
 	joueursMax = 6,
 	vaguesPourGagner = 10,

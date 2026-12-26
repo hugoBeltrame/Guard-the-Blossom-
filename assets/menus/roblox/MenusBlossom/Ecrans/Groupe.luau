@@ -47,9 +47,10 @@ return function(parent: Frame, menus: any)
 		qui.texte(if amis then "AMIS SEULEMENT" else "OUVERT À TOUS")
 		qui.style(if amis then "or_" else "violet")
 	end, { style = "violet", icone = "ic_joueur" })
-	UI.bouton(e1, "CRÉER LE GROUPE", 192, 46, 166, 22, function()
+	local creer = UI.bouton(e1, "CRÉER LE GROUPE", 192, 46, 166, 22, function()
 		Api.actions.CreerGroupe:emettre(taille, amis)
 	end, { style = "rose", reflet = true })
+	UI.foyer = creer.cadre
 
 	montrer(taille)
 

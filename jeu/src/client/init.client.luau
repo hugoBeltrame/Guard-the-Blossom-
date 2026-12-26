@@ -1,5 +1,6 @@
 --!strict
 -- Relie les menus, les commandes et le serveur, et fait avancer tous les dessins à chaque image.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,6 +12,7 @@ local E = require(RS.Jeu.Equilibrage)
 local Reseau = require(RS.Jeu.Reseau)
 local Menus = script.Parent:WaitForChild("MenusBlossom")
 local Api: any = require(Menus:WaitForChild("Api"))
+local Appareil: any = require(Menus:WaitForChild("Appareil"))
 local Armes = require(script.Armes)
 local Constructions = require(script.Constructions)
 local Decor = require(script.Decor)
@@ -162,15 +164,86 @@ end)
 ------------------------------------------------------------ frapper
 local pret = 0
 local maintenu = false
-local function viser(): Vector3?
+-- Les arbres, rochers et buissons, avec leur pied et leur rayon
+local noeuds: { [Model]: { pos: Vector3, rayon: number } } = {}
+local function noeud(m: Model, tag: string): { pos: Vector3, rayon: number }?
+	if not noeuds[m] and m:IsDescendantOf(workspace) and #m:GetChildren() > 0 then
+		local cf, t = m:GetBoundingBox()
+		noeuds[m] = { pos = cf.Position - Vector3.new(0, t.Y / 2, 0), rayon = if tag == "Bois" then 2.5 else math.min(t.X, t.Z) / 2 }
+	end
+	return noeuds[m]
+end
+
+-- Sans souris, on vise tout seul : l'insecte à portée, sinon ce que l'outil sait récolter
+local PLAT = Vector3.new(1, 0, 1)
+local function viserSeul(r: BasePart, a: any): Vector3
+	local cam = workspace.CurrentCamera.CFrame.LookVector
+	local devant = (cam * PLAT).Unit
+	local origine = r.Position + Vector3.new(0, 1.2, 0)
+	local pres = a.genre ~= "tir" and a.genre ~= "bombe" and a.genre ~= "sort"
+	local but: Vector3?, mieux = nil, math.huge
+	for _, p in (workspace:FindFirstChild("Insectes") :: Instance):GetChildren() do
+		if p:IsA("BasePart") then
+			local f = Catalogue[p:GetAttribute("Modele") :: string]
+			local c = p.Position + Vector3.new(0, f.taille.Y / 2, 0)
+			local e = (c - origine) * PLAT
+			local d = math.max(0, e.Magnitude - math.min(f.taille.X, f.taille.Z) / 2)
+			local face = if e.Magnitude > 0.5 then e.Unit:Dot(devant) else 1
+			-- de loin, on tire vers là où l'on regarde
+			if d < a.portee + (if pres then 2 else 0) and (pres or face > 0.35) then
+				local note = d * (2 - face)
+				if note < mieux then
+					but, mieux = c, note
+				end
+			end
+		end
+	end
+	if but then
+		return but - origine
+	end
+	if a.genre == "coup" then
+		-- d'abord ce que l'outil casse ; sinon le reste, et le serveur dira quel outil prendre
+		for _, bon in { true, false } do
+			mieux = math.huge
+			for tag in E.recolte :: any do
+				if ((tag == "Pierre") == (a.pierre ~= nil)) ~= bon then
+					continue
+				end
+				for _, m in CollectionService:GetTagged(tag) do
+					local n = if m:IsA("Model") and not m:GetAttribute("Epuise") then noeud(m, tag) else nil
+					if n then
+						local e = (n.pos - origine) * PLAT
+						local d = e.Magnitude - n.rayon
+						local haut = origine.Y - n.pos.Y
+						if d < a.portee and d < mieux and haut > -9 and haut < 14 and e.Magnitude > 0.5 then
+							but, mieux = e, d
+						end
+					end
+				end
+			end
+			if but then
+				return but
+			end
+		end
+		return r.CFrame.LookVector * PLAT
+	end
+	return cam
+end
+
+-- `ou` : le point de l'écran qu'on vient de toucher
+local function viser(arme: any, ou: Vector2?): Vector3?
 	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local cam = workspace.CurrentCamera
 	if not r then
 		return nil
 	end
-	-- vers le point visé par la souris, ou le centre de l'écran au doigt et à la manette
 	local rayon: Ray
-	if UserInputService.MouseEnabled and UserInputService.MouseBehavior == Enum.MouseBehavior.Default then
+	if ou then
+		rayon = cam:ViewportPointToRay(ou.X, ou.Y)
+	elseif Appareil.mode ~= "clavier" then
+		local d = viserSeul(r, arme)
+		return if d.Magnitude > 0.1 then d.Unit else nil
+	elseif UserInputService.MouseBehavior == Enum.MouseBehavior.Default then
 		local p = UserInputService:GetMouseLocation()
 		rayon = cam:ViewportPointToRay(p.X, p.Y)
 	else
@@ -200,14 +273,14 @@ local function viser(): Vector3?
 	return if dir.Magnitude > 0.5 then dir.Unit else nil
 end
 
-local function frapper()
+local function frapper(ou: Vector2?)
 	local id = moi:GetAttribute("Arme") :: string?
 	local corps = moi.Character
 	local h = corps and corps:FindFirstChildOfClass("Humanoid")
 	if not enJeu or not corps or not h or h.Health <= 0 or not id or id == "" or not E.armes[id] or os.clock() < pret or Api.calque() ~= nil then
 		return
 	end
-	local dir = viser()
+	local dir = viser(E.armes[id], ou)
 	if not dir then
 		return
 	end
@@ -222,8 +295,16 @@ local function frapper()
 	end
 end
 
+Api.maintenir = function(oui: boolean)
+	maintenu = oui
+	if oui then
+		frapper()
+	end
+end
+Api.construire = construire
+
 UserInputService.InputBegan:Connect(function(input, pris)
-	if pris then
+	if pris or game:GetService("GuiService").MenuIsOpen then
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
@@ -245,15 +326,33 @@ UserInputService.TouchTapInWorld:Connect(function(ou, pris)
 	if pris then
 		return
 	end
+	local point = ou -- déjà dans le repère de la caméra
 	if construit then
 		-- on touche une case : la pièce s'y pose
-		doigt = ou + game:GetService("GuiService"):GetGuiInset()
+		doigt = point
 		Constructions.viser(0, (doigt :: Vector2).X, (doigt :: Vector2).Y)
 		construire()
 	else
-		frapper()
+		frapper(point)
 	end
 end)
+
+-- Sans souris, la pièce se pose devant le joueur : plus la caméra regarde loin, plus elle s'éloigne
+local function devant(cam: Camera): Vector2
+	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if r then
+		local v = cam.CFrame.LookVector
+		local plat = v * PLAT
+		if plat.Magnitude > 0.05 then
+			local loin = math.clamp(6 * plat.Magnitude / math.max(0.05, -v.Y), 7, 26)
+			local s = cam:WorldToViewportPoint(r.Position - Vector3.new(0, 3, 0) + plat.Unit * loin)
+			if s.Z > 0 then
+				return Vector2.new(s.X, s.Y)
+			end
+		end
+	end
+	return cam.ViewportSize / 2
+end
 
 ------------------------------------------------------------ à chaque image
 local horloge = 0
@@ -265,14 +364,19 @@ RunService.PreRender:Connect(function(dt)
 		frapper()
 	end
 	construit = enJeu and Api.calque() == "construction"
+	if not construit then
+		doigt = nil
+	end
 	Constructions.mode(construit, if construit then Api.etat.piece else nil, if construit then Api.etat.outil else nil)
 	if construit then
-		-- la pièce suit la souris ; au doigt, elle reste où l'on a touché ; à la manette, au centre
-		local p = cam.ViewportSize / 2
-		if UserInputService.MouseEnabled then
+		-- la pièce suit la souris ; au doigt, elle reste où l'on a touché ; à la manette, devant le joueur
+		local p: Vector2
+		if Appareil.mode == "clavier" then
 			p = UserInputService:GetMouseLocation()
-		elseif doigt then
+		elseif Appareil.mode == "tactile" and doigt then
 			p = doigt :: Vector2
+		else
+			p = devant(cam)
 		end
 		Constructions.viser(dt, p.X, p.Y)
 		local _, cible = Constructions.cible()

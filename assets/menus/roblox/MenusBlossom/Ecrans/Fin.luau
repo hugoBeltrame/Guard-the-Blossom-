@@ -116,6 +116,7 @@ return function(parent: Frame, menus: any, gagne: any)
 	local ba = UI.bouton(cadre, "REJOUER", vl / 2 - 144, vh + 20, 134, 24, function()
 		Api.actions.Rejouer:emettre()
 	end, { style = "rose", icone = "ic_tourner", reflet = true, z = 13 })
+	UI.foyer = ba.cadre
 	local bb = UI.bouton(cadre, "LOBBY", vl / 2 + 10, vh + 20, 134, 24, function()
 		Api.actions.RetourLobby:emettre()
 		menus.titre()

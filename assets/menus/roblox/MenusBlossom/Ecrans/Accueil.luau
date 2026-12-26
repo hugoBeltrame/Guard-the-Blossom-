@@ -24,15 +24,18 @@ return function(parent: Frame, menus: any)
 		Anim.pulser(bourse, 0.2)
 	end)
 	local touche = menus.touche("boutique")
-	UI.bouton(cadre, if touche then `AMÉLIORATIONS ({touche})` else "AMÉLIORATIONS", x, y + 26, 176, 20, function()
+	local h = if menus.tactile then 26 else 20 -- plus gros au doigt
+	local large = if touche and #touche > 1 then 220 else 176
+	UI.bouton(cadre, if touche then `AMÉLIORATIONS ({touche})` else "AMÉLIORATIONS", x, y + 26, large, h, function()
 		menus.ouvrir("boutique")
 	end, { style = "rose", icone = "ic_couronne", z = 3 })
-	UI.bouton(cadre, "INSECTES", x, y + 54, 100, 20, function()
+	local toucheCarnet = menus.touche("carnet")
+	UI.bouton(cadre, if toucheCarnet then `INSECTES ({toucheCarnet})` else "INSECTES", x, y + 34 + h, if toucheCarnet then 176 else 110, h, function()
 		menus.ouvrir("carnet")
 	end, { style = "violet", icone = "ic_insecte", z = 3 })
 
 	-- le groupe, en haut : la photo de ceux qui sont là, les autres places en sombre
-	local gauche = x + 176 + 8
+	local gauche = x + large + 8
 	local salle = UI.cadre(cadre, vl / 2, y, 10, 112, nil, 3)
 	salle.AnchorPoint = Vector2.new(0.5, 0)
 	salle.Visible = false

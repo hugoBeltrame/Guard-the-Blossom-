@@ -102,6 +102,7 @@ return function(parent: Frame, menus: any)
 	end, { style = "vert", icone = "ic_trou", reflet = true, z = 8 })
 
 	UI.repere("tout", tout.cadre)
+	UI.foyer = tout.cadre
 
 	local function actualiser()
 		local reste = 0

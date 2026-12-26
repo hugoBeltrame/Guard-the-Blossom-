@@ -15,9 +15,10 @@ local function class(nom, defs)
 end
 
 ---------------------------------------------------------------- valeurs
-local V2 = class("Vector2", {})
+local V2 = class("Vector2", { Magnitude = { get = function(v) return math.sqrt(v.X * v.X + v.Y * v.Y) end } })
 local function vec2(x, y) return setmetatable({ X = x or 0, Y = y or 0 }, V2) end
 V2.__sub = function(a, b) return vec2(a.X - b.X, a.Y - b.Y) end
+V2.__div = function(a, k) return vec2(a.X / k, a.Y / k) end
 V2.__add = function(a, b) return vec2(a.X + b.X, a.Y + b.Y) end
 G.Vector3 = { new = function(x, y, z) return { X = x, Y = y, Z = z } end }
 G.Vector2 = { new = vec2, zero = vec2(0, 0) }
@@ -140,6 +141,8 @@ local BLANC, NOIR = col(1, 1, 1), col(0, 0, 0)
 local GUI = {
 	Position = udim2(0, 0, 0, 0), Size = udim2(0, 0, 0, 0), AnchorPoint = vec2(0, 0), Rotation = 0, ZIndex = 1, Visible = true,
 	BackgroundColor3 = BLANC, BackgroundTransparency = 0, BorderSizePixel = 1, ClipsDescendants = false, Active = false,
+	Selectable = false, SelectionGroup = false, SelectionBehaviorUp = false, SelectionBehaviorDown = false, SelectionBehaviorLeft = false, SelectionBehaviorRight = false,
+	NextSelectionLeft = false, NextSelectionRight = false,
 }
 local TEXTE = { Text = "", TextSize = 14, TextColor3 = NOIR, TextTransparency = 0, Font = false, TextXAlignment = false, TextYAlignment = false, MaxVisibleGraphemes = -1 }
 local IMAGE = { Image = "", ImageContent = false, ImageRectOffset = vec2(0, 0), ImageRectSize = vec2(0, 0), ImageColor3 = BLANC, ImageTransparency = 0, ResampleMode = false, IsLoaded = false }
@@ -151,12 +154,12 @@ local function fusion(...)
 	return r
 end
 local CLASSES = {
-	Frame = GUI, TextLabel = fusion(GUI, TEXTE), ImageLabel = fusion(GUI, IMAGE), TextButton = fusion(GUI, TEXTE, { AutoButtonColor = true, Active = true }),
+	Frame = GUI, TextLabel = fusion(GUI, TEXTE), ImageLabel = fusion(GUI, IMAGE), TextButton = fusion(GUI, TEXTE, { AutoButtonColor = true, Active = true, Selectable = true }),
 	ScrollingFrame = fusion(GUI, { CanvasSize = udim2(0, 0, 2, 0), CanvasPosition = vec2(0, 0), ScrollBarThickness = 12, ScrollingDirection = false, Active = true, ClipsDescendants = true }),
 	UIScale = { Scale = 1 }, ScreenGui = { ResetOnSpawn = true, ScreenInsets = false, ZIndexBehavior = false, DisplayOrder = 0 },
 	Sound = { SoundId = "", PlayOnRemove = false }, Folder = {}, ModuleScript = {}, LocalScript = {},
 }
-local EVTS = { MouseEnter = 1, MouseLeave = 1, MouseButton1Down = 1, Activated = 1, InputBegan = 1, Destroying = 1 }
+local EVTS = { MouseEnter = 1, MouseLeave = 1, MouseButton1Down = 1, Activated = 1, InputBegan = 1, Destroying = 1, SelectionGained = 1, SelectionLost = 1 }
 
 local Meth = {}
 local Inst = {}
@@ -258,10 +261,23 @@ end
 function Meth:ClearAllChildren()
 	for _, c in table.clone(self._c) do c:Destroy() end
 end
-function Meth:IsDescendantOf()
+function Meth:IsDescendantOf(autre)
+	local but = if autre and autre._p then autre else joueurGuiRacine
 	local p = self
-	while p and p ~= joueurGuiRacine do p = p._parent end
-	return p == joueurGuiRacine and p ~= nil
+	while p and p ~= but do p = p._parent end
+	return p == but and p ~= nil
+end
+function Meth:IsA(c) return self.ClassName == c end
+function Meth:GetDescendants()
+	local t = {}
+	local function descendre(i)
+		for _, c in i._c do
+			table.insert(t, c)
+			descendre(c)
+		end
+	end
+	descendre(self)
+	return t
 end
 function Meth:GetChildren() return table.clone(self._c) end
 function Meth:FindFirstChildOfClass(n)
@@ -285,14 +301,15 @@ end
 
 ---------------------------------------------------------------- services
 local rendu = signal()
-local UIS = { InputBegan = signal(), InputChanged = signal(), InputEnded = signal(), KeyboardEnabled = true }
+local UIS = { InputBegan = signal(), InputChanged = signal(), InputEnded = signal(), PreferredInput = G.Enum.PreferredInput.KeyboardAndMouse, GetPropertyChangedSignal = function() return signal() end,
+	GetStringForKeyCode = function(_, k) return k.Name end }
 local joueurGui = creer("Folder", "PlayerGui")
 joueurGuiRacine = joueurGui
 local services = {
-	RunService = { RenderStepped = rendu },
+	RunService = { RenderStepped = rendu, IsStudio = function() return false end },
 	UserInputService = UIS,
 	Players = { LocalPlayer = { WaitForChild = function() return joueurGui end } },
-	GuiService = { GetGuiInset = function() return vec2(0, ecran.barre), vec2(0, 0) end },
+	GuiService = { MenuIsOpen = false, GetGuiInset = function() return vec2(0, ecran.barre), vec2(0, 0) end },
 	StarterGui = { SetCoreGuiEnabled = function() end },
 	SoundService = creer("Folder", "SoundService"),
 	AssetService = { CreateEditableImage = function() error("pas ici") end },
@@ -454,6 +471,13 @@ local function evenement(e)
 		end
 	elseif t[1] == "K" then
 		UIS.InputBegan:tirer({ KeyCode = E.KeyCode[t[2]], UserInputType = E.UserInputType.Keyboard }, false)
+	elseif t[1] == "G" then
+		-- bouton de manette ; A appuie sur le bouton choisi
+		local s = services.GuiService.SelectedObject
+		if t[2] == "ButtonA" and s then
+			s.Activated:tirer()
+		end
+		UIS.InputBegan:tirer({ KeyCode = E.KeyCode[t[2]], UserInputType = E.UserInputType.Gamepad1, Position = { X = 0, Y = 0, Z = 0 } }, false)
 	elseif t[1] == "W" then
 		local s = defileur(dessous())
 		if s then defiler(s, 0, tonumber(t[2])) end
@@ -463,7 +487,7 @@ local function evenement(e)
 		local pos = { X = souris.x, Y = souris.y, Z = 0 }
 		local cible = dessous()
 		if t[1] == "M" then
-			UIS.InputChanged:tirer({ UserInputType = E.UserInputType.MouseMovement, Position = pos }, false)
+			UIS.InputChanged:tirer({ UserInputType = E.UserInputType.MouseMovement, Position = pos, Delta = { X = souris.x - ax, Y = souris.y - ay } }, false)
 			if glisse then
 				defiler(glisse, ax - souris.x, ay - souris.y)
 			end
@@ -508,6 +532,16 @@ local function image(dt, evts)
 			visiter(c, 0, 0, ecran.l, ecran.h, 1, 0, 0, 0, 0, 0, 0, 0, ecran.l, ecran.h)
 		end
 	end
+	-- le cadre d'or autour du bouton choisi à la manette
+	local g = services.GuiService.SelectedObject
+	if g and g._parent then
+		local x, y, l, h = abs(g)
+		clip(0, 0, ecran.l, ecran.h)
+		for _, r in { { x + l / 2, y - 3, l + 10, 4 }, { x + l / 2, y + h + 3, l + 10, 4 }, { x - 3, y + h / 2, 4, h + 10 }, { x + l + 3, y + h / 2, 4, h + 10 } } do
+			out[n + 1], out[n + 2], out[n + 3], out[n + 4], out[n + 5], out[n + 6], out[n + 7], out[n + 8] = 1, r2(r[1]), r2(r[2]), r2(r[3]), r2(r[4]), 0, 0xffd257, 1
+			n += 8
+		end
+	end
 	local s = dessous()
 	if s ~= sur then
 		if sur and sur._parent and rawget(sur, "MouseLeave") then sur.MouseLeave:tirer() end
@@ -540,6 +574,7 @@ end, function(code)
 	elseif c[1] == "vie" then Api.changer("vie", tonumber(c[2]))
 	elseif c[1] == "nuit" then Api.changer("nuit", c[2] == "1")
 	elseif c[1] == "demo" then Demo.lancer()
+	elseif c[1] == "appareil" then G.require(instances["MenusBlossom/Appareil"]).poser(c[2])
 	elseif c[1] == "attente" then Api.attente("Ta première partie arrive")
 	elseif c[1] == "lieu" then Api.changer("lieu", c[2])
 	elseif c[1] == "decouvre" then G.task.spawn(Api.decouverte, c[2], 10)

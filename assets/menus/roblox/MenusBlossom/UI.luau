@@ -2,6 +2,7 @@
 -- Les briques pixel : textes, boutons, panneaux à toit de temple, cases, barres.
 -- Tout est mesuré en « gros pixels » : 480 x 270 sur un écran 16:9, agrandis par un UIScale.
 local Anim = require(script.Parent.Anim)
+local Appareil = require(script.Parent.Appareil)
 local Config = require(script.Parent.Config)
 local Dessins = require(script.Parent.Dessins)
 local Particules = require(script.Parent.Particules)
@@ -14,6 +15,9 @@ UI.reperes = {} :: { [string]: GuiObject }
 function UI.repere(nom: string, gui: GuiObject)
 	UI.reperes[nom] = gui
 end
+
+-- Le bouton sur lequel la manette se place quand un écran s'ouvre
+UI.foyer = nil :: GuiObject?
 
 UI.C = {
 	encre = hex("#1a0f2e"),
@@ -266,7 +270,7 @@ function UI.bouton(parent: Instance, s: string, x: number, y: number, l: number,
 	end
 
 	local survole = false
-	b.MouseEnter:Connect(function()
+	local function survol()
 		if not actif or survole then
 			return
 		end
@@ -277,13 +281,16 @@ function UI.bouton(parent: Instance, s: string, x: number, y: number, l: number,
 		if o.petales ~= false then
 			Particules.eclat(b, l / 2, h / 2, 6, "petale", l * 0.5)
 		end
-	end)
+	end
+	b.MouseEnter:Connect(survol)
+	b.SelectionGained:Connect(survol)
 	local function repos()
 		survole = false
 		Anim.vers(corps, 0.12, { Position = xy(0, 0) })
 		teinteCorps(style[1])
 	end
 	b.MouseLeave:Connect(repos)
+	b.SelectionLost:Connect(repos)
 	b.MouseButton1Down:Connect(function()
 		if actif then
 			Anim.vers(corps, 0.05, { Position = xy(0, 3) })
@@ -354,14 +361,18 @@ function UI.case(parent: Instance, x: number, y: number, cote: number, clic: (()
 	UI.cadre(b, 1, 1, 1, cote - 2, C.encre, 3)
 	local contenu = UI.cadre(b, 0, 0, cote, cote, nil, 4)
 	local choisi = false
-	b.MouseEnter:Connect(function()
+	local function survol()
 		fond.BackgroundColor3 = C.violet
 		Anim.vers(contenu, 0.12, { Position = xy(0, -2) }, Anim.elan)
-	end)
-	b.MouseLeave:Connect(function()
+	end
+	local function repos()
 		fond.BackgroundColor3 = if choisi then C.nuit2 else C.nuit
 		Anim.vers(contenu, 0.12, { Position = xy(0, 0) })
-	end)
+	end
+	b.MouseEnter:Connect(survol)
+	b.SelectionGained:Connect(survol)
+	b.MouseLeave:Connect(repos)
+	b.SelectionLost:Connect(repos)
 	if clic then
 		b.Activated:Connect(function()
 			UI.son("clic")
@@ -480,7 +491,10 @@ function UI.panneau(parent: Instance, vl: number, vh: number, l: number, h: numb
 end
 
 function UI.boutonFermer(p: Panneau, clic: () -> ()): Bouton
-	local b = UI.bouton(p.contenu, "", p.largeur - 25, 9, 16, 15, clic, { style = "rouge", icone = "ic_croix", z = 6 })
+	-- plus gros au doigt
+	local gros = Appareil.mode == "tactile"
+	local b = UI.bouton(p.contenu, "", p.largeur - (if gros then 32 else 25), if gros then 5 else 9, if gros then 24 else 16, if gros then 21 else 15, clic,
+		{ style = "rouge", icone = "ic_croix", z = 6 })
 	UI.repere("fermer", b.cadre)
 	return b
 end
@@ -506,6 +520,7 @@ function UI.liste(parent: Instance, x: number, y: number, l: number, h: number):
 	s.ScrollBarThickness = 0
 	s.ScrollingDirection = Enum.ScrollingDirection.Y
 	s.ZIndex = 3
+	s.Selectable = false
 	s.CanvasSize = xy(0, h)
 	s.Parent = parent
 	local rail = UI.cadre(parent, x + l + 1, y, 4, h, C.encre, 3)

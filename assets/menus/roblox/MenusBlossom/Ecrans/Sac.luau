@@ -53,6 +53,8 @@ return function(parent: Frame, menus: any)
 		Anim.surgir(k.bouton, 0.45 + (x + y) * 0.035, 0.3)
 	end
 
+	UI.foyer = cases[1].bouton
+
 	local function remplir()
 		table.clear(ordre)
 		for _, id in Donnees.ordre do

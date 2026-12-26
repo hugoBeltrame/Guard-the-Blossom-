@@ -8,11 +8,13 @@ local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local UI = require(M.UI)
+local UserInputService = game:GetService("UserInputService")
 local C = UI.C
 local hex = Color3.fromHex
 
 return function(parent: Frame, menus: any)
 	local vl, vh = menus.vl, menus.vh
+	local doigt = menus.tactile -- sur téléphone : gros boutons, et un bouton pour frapper
 	local mg, mh, md, mb = menus.marges.g, menus.marges.h, menus.marges.d, menus.marges.b
 	local cadre = UI.cadre(parent, 0, 0, vl, vh)
 
@@ -164,7 +166,8 @@ return function(parent: Frame, menus: any)
 	end
 	-- le jour, un bouton pour lancer la nuit sans attendre
 	local toucheNuit = menus.touche("nuit")
-	local passer = UI.bouton(cad, if toucheNuit then `NUIT ({toucheNuit})` else "NUIT", lc / 2 - 40, 47, 80, 16, function()
+	local lp = if doigt then 100 elseif toucheNuit and #toucheNuit > 1 then 114 else 88
+	local passer = UI.bouton(cad, if toucheNuit then `NUIT ({toucheNuit})` else "NUIT", lc / 2 - lp / 2, 47, lp, if doigt then 22 else 16, function()
 		Api.actions.PasserJour:emettre()
 	end, { style = "violet", icone = "lune", z = 6, petales = false })
 	UI.repere("nuit", passer.cadre)
@@ -228,7 +231,7 @@ return function(parent: Frame, menus: any)
 	end)
 
 	------------------------------------------------------------ barre rapide
-	local N, COTE = 6, 28
+	local N, COTE = 6, if doigt then 30 else 28
 	local lb = N * (COTE + 2)
 	local rapide = UI.cadre(cadre, vl / 2, vh + 10, lb, COTE, nil, 3)
 	rapide.AnchorPoint = Vector2.new(0.5, 0)
@@ -240,7 +243,13 @@ return function(parent: Frame, menus: any)
 			Api.actions.ChoisirCase:emettre(i)
 		end)
 		UI.repere("case" .. i, cases[i].bouton)
-		UI.texte(cases[i].bouton, tostring(i), 3, 2, C.gris, 6, "gauche", 9)
+		if menus.touche("case" .. i) == tostring(i) then
+			UI.texte(cases[i].bouton, tostring(i), 3, 2, C.gris, 6, "gauche", 9)
+		end
+	end
+	if menus.touche("precedent") then
+		UI.texte(rapide, menus.touche("precedent"), -4, 11, C.blanc, 6, "droite", 9)
+		UI.texte(rapide, menus.touche("suivant"), lb + 4, 11, C.blanc, 6, "gauche", 9)
 	end
 	local nomChoisi = UI.texte(rapide, "", lb / 2, -13, C.blanc, 8, "milieu", 9)
 	local function remplir()
@@ -280,15 +289,19 @@ return function(parent: Frame, menus: any)
 		{ "ic_mur", "construction", "rose" }, { "ic_couronne", "boutique", "or_" }, { "ic_rouage", "pause", "violet" },
 	}
 	for i, b in liste do
-		local y = mh + 56 + (i - 1) * 27
-		local bt = UI.bouton(cadre, "", -40, y, 22, 20, function()
+		-- au doigt, une ligne sous la vie : le bas à gauche est au pouce qui fait marcher
+		local x, y = mg + 6, mh + 56 + (i - 1) * 27
+		if doigt then
+			x, y = mg + 6 + (i - 1) * 31, mh + 52
+		end
+		local bt = UI.bouton(cadre, "", -40, y, if doigt then 28 else 22, if doigt then 26 else 20, function()
 			if b[2] == "lieu" then
 				menus.lieu()
 			else
 				menus.ouvrir(b[2])
 			end
 		end, { style = b[3], icone = b[1], z = 4 })
-		Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(mg + 6, y) }, Anim.elan, 0.3 + i * 0.07)
+		Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(x, y) }, Anim.elan, 0.3 + i * 0.07)
 		UI.repere(if b[2] == "lieu" then "boutonLieu" else b[2], bt.cadre)
 		local touche = menus.touche(b[2])
 		if touche then
@@ -299,11 +312,11 @@ return function(parent: Frame, menus: any)
 	-- à côté de la table ou du trou, une seule touche pour les deux
 	local toucheLieu = menus.touche("lieu")
 	local invite: UI.Bouton
-	invite = UI.bouton(cadre, "", vl / 2 - 80, vh - mb - 74, 160, 18, function()
+	invite = UI.bouton(cadre, "", vl / 2 - 80, vh - mb - (if doigt then 82 else 74), 160, if doigt then 26 else 18, function()
 		menus.lieu()
 	end, { style = "or_", z = 4, petales = false })
 	UI.repere("lieu", invite.cadre)
-	local texteInvite = UI.texte(invite.corps, "", 80, 5, C.blanc, 8, "milieu", 8)
+	local texteInvite = UI.texte(invite.corps, "", 80, if doigt then 9 else 5, C.blanc, 8, "milieu", 8)
 	local function lieuChange()
 		local l = Etat.v.lieu
 		invite.cadre.Visible = l ~= nil
@@ -313,6 +326,43 @@ return function(parent: Frame, menus: any)
 	end
 	Etat.quand(cadre, "lieu", lieuChange)
 	lieuChange()
+
+	-- le gros bouton pour frapper, à côté du saut : on le garde appuyé
+	if doigt then
+		local T = 50
+		local coup = UI.bouton(cadre, "", menus.saut.x - T - 8, vh - mb - T - 12, T, T, function() end, { style = "rose", z = 4, petales = false })
+		UI.repere("frapper", coup.cadre)
+		local image = UI.cadre(coup.corps, 0, 0, T, T, nil, 8)
+		local function arme()
+			image:ClearAllChildren()
+			local id = Etat.v.barre[Etat.v.choix]
+			if id then
+				UI.objet(image, (Donnees.fiche(id)), T / 2, T / 2, T - 10)
+			else
+				UI.imageC(image, "ic_epee", T / 2, T / 2, 1, 2)
+			end
+		end
+		Etat.quand(cadre, "barre", arme)
+		Etat.quand(cadre, "choix", arme)
+		arme()
+		local pouce: InputObject? = nil
+		coup.cadre.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				pouce = input
+				Api.maintenir(true)
+			end
+		end)
+		local lache = UserInputService.InputEnded:Connect(function(input)
+			if pouce and (input == pouce or input.UserInputType == Enum.UserInputType.MouseButton1) then
+				pouce = nil
+				Api.maintenir(false)
+			end
+		end)
+		coup.cadre.Destroying:Once(function()
+			lache:Disconnect()
+			Api.maintenir(false)
+		end)
+	end
 
 	-- petit objet qui vole du centre de l'écran vers son compteur
 	menus.gain = function(id: string, n: number)

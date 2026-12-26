@@ -100,10 +100,16 @@ return function(parent: Frame, menus: any, arg: any)
 	for i, c in choix do
 		local grand = i == 1
 		local l, h = if grand then 150 else 126, if grand then 28 else 19
-		local x = x0 + 107 - l / 2
-		local b = UI.bouton(cadre, c[1], -l - 20, y, l, h, c[4], { style = c[2], icone = c[3], taille = if grand then 16 else 8, reflet = grand, z = 12 })
-		Anim.vers(b.cadre, 0.5, { Position = UDim2.fromOffset(x, y) }, Anim.elan, apres + 0.2 + i * 0.09)
+		local x, y1 = x0 + 107 - l / 2, y
+		if menus.tactile and not grand then
+			-- au doigt : deux par ligne, plus hauts
+			l, h = 104, 24
+			x, y1 = x0 + 107 + (if i % 2 == 0 then -107 else 3), 158 + ((i - 2) // 2) * 32
+		end
+		local b = UI.bouton(cadre, c[1], -l - 20, y1, l, h, c[4], { style = c[2], icone = c[3], taille = if grand then 16 else 8, reflet = grand, z = 12 })
+		Anim.vers(b.cadre, 0.5, { Position = UDim2.fromOffset(x, y1) }, Anim.elan, apres + 0.2 + i * 0.09)
 		if grand then
+			UI.foyer = b.cadre
 			Anim.boucle(b.cadre, function(t)
 				if t > apres + 1.2 then
 					b.cadre.Position = UDim2.fromOffset(x, 120 + math.sin(t * 2.5) * 1.5)
