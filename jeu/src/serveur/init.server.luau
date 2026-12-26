@@ -15,6 +15,7 @@ local Lobby = require(script.Lobby)
 local Memoire = require(script.Memoire)
 local Monde = require(script.Monde)
 local Partie = require(script.Partie)
+local Progres = require(script.Progres)
 local Tuto = require(script.Tuto)
 
 local prive = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
@@ -33,8 +34,8 @@ local function joueur(j: Player)
 	local function corps(c: Model)
 		local h = c:WaitForChild("Humanoid", 10) :: Humanoid?
 		if h then
-			h.MaxHealth, h.Health = E.JOUEUR_PV, E.JOUEUR_PV
-			h.WalkSpeed = 22
+			Progres.corps(j)
+			h.Health = h.MaxHealth
 			h.UseJumpPower = false
 			h.JumpHeight = 9
 		end
@@ -43,6 +44,10 @@ local function joueur(j: Player)
 	if j.Character then
 		task.spawn(corps, j.Character)
 	end
+	if Memoire.attendre(j) then
+		Progres.corps(j)
+		Progres.envoyer(j)
+	end
 end
 Players.PlayerAdded:Connect(joueur)
 for _, j in Players:GetPlayers() do
@@ -50,11 +55,12 @@ for _, j in Players:GetPlayers() do
 end
 
 Players.PlayerRemoving:Connect(function(j)
+	prets[j] = nil
 	Lobby.oublier(j)
+	Partie.quitter(j)
 	Inventaire.oublier(j)
 	Combat.oublier(j)
 	Memoire.oublier(j)
-	prets[j] = nil
 end)
 
 ------------------------------------------------------------ demandes des joueurs
@@ -87,6 +93,11 @@ local function pres(j: Player, lieu: Vector3): boolean
 end
 
 Reseau.quand("Pret", limiter(2, function(j)
+	-- la partie a besoin des améliorations de tout le groupe
+	if not Memoire.attendre(j) or not j.Parent then
+		return
+	end
+	Progres.envoyer(j)
 	prets[j] = true
 	if Partie.active then
 		Partie.accueillir(j)
@@ -98,6 +109,7 @@ Reseau.quand("Pret", limiter(2, function(j)
 	end
 end))
 Reseau.quand("CreerGroupe", limiter(4, Lobby.creer))
+Reseau.quand("Acheter", limiter(6, Progres.acheter))
 Reseau.quand("QuitterGroupe", limiter(4, Lobby.quitter))
 Reseau.quand("Frapper", limiter(12, enJeu(Combat.frapper)))
 Reseau.quand("ChoisirCase", limiter(20, enJeu(function(j, n)
@@ -159,6 +171,9 @@ Reseau.quand("Rejouer", limiter(2, function(j)
 end))
 local function rentrer(j: Player)
 	if prive then
+		-- le lobby doit retrouver les pièces : on garde tout avant de partir
+		Partie.quitter(j)
+		Memoire.sauver(j)
 		local ok, erreur = pcall(function()
 			TeleportService:TeleportAsync(game.PlaceId, { j })
 		end)
@@ -191,6 +206,7 @@ Reseau.quand("FaireTuto", limiter(1, function(j)
 		Partie.lancer(Tuto.derouler)
 		return
 	end
+	Memoire.sauver(j)
 	local ok, erreur = pcall(function()
 		local options = Instance.new("TeleportOptions")
 		options.ReservedServerId = HttpService:GenerateGUID(false)
@@ -257,6 +273,10 @@ if RunService:IsStudio() then
 			o.Inventaire.ajouter(j, id, n)
 		elseif code == "blesser" then
 			o.Arbre.blesser(...)
+		elseif code == "pieces" then
+			local j, n = ...
+			Memoire.changer(j, { pieces = n })
+			Progres.envoyer(j)
 		end
 		return true
 	end

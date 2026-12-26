@@ -67,7 +67,7 @@ local ETAPES: { Etape } = {
 		compte = sac("EpeePetale", 1),
 	},
 	{
-		titre = "NOURRIS L'ARBRE", texte = "Au trou des racines, appuie sur G puis sur TOUT POSER. Le trou paie tes constructions.",
+		titre = "NOURRIS L'ARBRE", texte = "Au trou des racines, appuie sur F puis sur TOUT POSER. Le trou paie tes constructions.",
 		but = function()
 			return Monde.trou
 		end,

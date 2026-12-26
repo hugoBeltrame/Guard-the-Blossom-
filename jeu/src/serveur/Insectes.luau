@@ -37,7 +37,7 @@ Insectes.obstacle = nil :: ((Vector3, Vector3, number) -> any)? -- construction 
 Insectes.casser = nil :: ((any, number) -> ())?
 Insectes.casserZone = nil :: ((Vector3, number, number) -> ())?
 Insectes.etourdir = nil :: ((Vector3, number, number) -> ())?
-Insectes.tue = nil :: ((Vivant) -> ())?
+Insectes.tue = nil :: ((Vivant, boolean?) -> ())? -- vrai si l'insecte s'est fait exploser tout seul
 
 local dossier = Instance.new("Folder")
 dossier.Name = "Insectes"
@@ -109,7 +109,7 @@ local function enlever(v: Vivant)
 	end
 end
 
-function Insectes.mourir(v: Vivant)
+function Insectes.mourir(v: Vivant, seul: boolean?)
 	if v.mort then
 		return
 	end
@@ -118,7 +118,7 @@ function Insectes.mourir(v: Vivant)
 	etat(v, "Mort")
 	task.delay(v.fiche.anims.Mort.duree + 0.6, v.piece.Destroy, v.piece)
 	if Insectes.tue then
-		Insectes.tue(v)
+		Insectes.tue(v, seul)
 	end
 end
 
@@ -257,7 +257,7 @@ local function attaquer(v: Vivant, cible: string, quoi: any, ou: Vector3)
 				if h and p then
 					frapperJoueur(v, h, n * 0.6, p)
 				end
-				Insectes.mourir(v)
+				Insectes.mourir(v, true)
 				return
 			end
 			if v.stats.tir then

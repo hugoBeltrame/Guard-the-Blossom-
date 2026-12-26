@@ -10,6 +10,7 @@ local Anim = require(script.Anim)
 local Annonce = require(script.Annonce)
 local Api = require(script.Api)
 local Config = require(script.Config)
+local Decouverte = require(script.Decouverte)
 local Dessins = require(script.Dessins)
 local Transition = require(script.Transition)
 local UI = require(script.UI)
@@ -18,6 +19,8 @@ local ECRANS = {
 	titre = require(script.Ecrans.Titre),
 	jeu = require(script.Ecrans.Jeu),
 	fin = require(script.Ecrans.Fin),
+	accueil = require(script.Ecrans.Accueil),
+	boutique = require(script.Ecrans.Boutique),
 	groupe = require(script.Ecrans.Groupe),
 	sac = require(script.Ecrans.Sac),
 	atelier = require(script.Ecrans.Atelier),
@@ -109,9 +112,7 @@ local function montrerBase(nom: string?, arg: any)
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, nom == nil)
 	end)
-	if nom then
-		ECRANS[nom](bas, menus, arg)
-	end
+	ECRANS[nom or "accueil"](bas, menus, arg)
 end
 
 function menus.fermer(sec: boolean?)
@@ -157,6 +158,17 @@ function menus.ouvrir(nom: string, arg: any)
 	end
 end
 
+-- La table ou le trou, selon l'endroit où l'on se trouve ; la même touche referme
+function menus.lieu()
+	if calque and (calque.nom == "atelier" or calque.nom == "trou") then
+		menus.fermer()
+	elseif Api.etat.lieu then
+		menus.ouvrir(Api.etat.lieu)
+	else
+		Api.troploin()
+	end
+end
+
 local passage = false
 local function passer(nom: string?, arg: any, sombre: boolean?, apres: (() -> ())?)
 	if passage then
@@ -199,6 +211,9 @@ end
 Api.annoncer = function(genre: string, n: any)
 	Annonce(dessus, menus.vl, menus.vh, genre, n)
 end
+Api.decouverte = function(id: string, pieces: number)
+	Decouverte(dessus, menus, id, pieces)
+end
 Api.gain = function(id: string, n: number)
 	menus.gain(id, n)
 end
@@ -210,7 +225,18 @@ Api.calque = function()
 end
 
 UserInputService.InputBegan:Connect(function(input, pris)
-	if pris or base.nom ~= "jeu" or passage then
+	if pris or passage then
+		return
+	end
+	if base.nom ~= "jeu" then
+		-- dans le lobby, seule la touche des améliorations sert
+		if base.nom == nil and input.KeyCode == Config.touches.boutique then
+			if calque and calque.nom == "boutique" then
+				menus.fermer()
+			else
+				menus.ouvrir("boutique")
+			end
+		end
 		return
 	end
 	for nom, touche in Config.touches do
@@ -227,6 +253,8 @@ UserInputService.InputBegan:Connect(function(input, pris)
 				if not Api.etat.nuit then
 					Api.actions.PasserJour:emettre()
 				end
+			elseif nom == "lieu" then
+				menus.lieu()
 			elseif calque and calque.nom == nom then
 				menus.fermer()
 			else

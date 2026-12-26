@@ -86,20 +86,25 @@ return function(parent: Frame, menus: any, gagne: any)
 	local infos = {
 		{ "ic_couronne", "Nuits", b.nuits }, { "ic_insecte", "Insectes", b.insectes },
 		{ "ic_mur", "Construits", b.construits }, { "obj_bois", "Récoltes", b.recoltes },
+		{ "piece", "Pièces", b.pieces or 0 },
 	} :: { { any } }
 	for i, s in infos do
-		local bx = vl / 2 + (i - 2.5) * 98
-		local boite = UI.cadre(cadre, bx, vh + 40, 92, 46, nil, 12)
+		local bx = vl / 2 + (i - 3) * 92
+		local boite = UI.cadre(cadre, bx, vh + 40, 88, 46, nil, 12)
 		boite.AnchorPoint = Vector2.new(0.5, 0.5)
-		UI.encart(boite, 0, 0, 92, 46, 1)
-		UI.imageC(boite, s[1], 46, 1, 6)
-		UI.texte(boite, s[2], 46, 13, C.mauve, 8, "milieu", 6)
-		local n = UI.texte(boite, "0", 46, 25, C.or_, 16, "milieu", 6)
+		UI.encart(boite, 0, 0, 88, 46, 1)
+		if s[1] == "piece" then
+			UI.piece(boite, 44, 2, 6)
+		else
+			UI.imageC(boite, s[1], 44, 1, 6)
+		end
+		UI.texte(boite, s[2], 44, 13, C.mauve, 8, "milieu", 6)
+		local n = UI.texte(boite, (if s[1] == "piece" then "+0" else "0"), 44, 25, C.or_, 16, "milieu", 6)
 		local delai = debut + 0.9 + i * 0.15
 		Anim.vers(boite, 0.5, { Position = UDim2.fromOffset(bx, vh * 0.62) }, Anim.elan, delai)
 		Anim.boucle(boite, function(t)
 			local f = math.clamp((t - delai - 0.4) / 0.9, 0, 1)
-			n.poser(tostring(math.floor(s[3] * Anim.sortie(f) + 0.5)))
+			n.poser((if s[1] == "piece" then "+" else "") .. math.floor(s[3] * Anim.sortie(f) + 0.5))
 			if f >= 1 then
 				Anim.pulser(boite, 0.12)
 				return true

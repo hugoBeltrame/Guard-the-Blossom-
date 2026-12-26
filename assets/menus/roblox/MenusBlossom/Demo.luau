@@ -1,6 +1,7 @@
 --!strict
 -- Fausses données pour essayer les menus sans le reste du jeu (Config.demo = true).
 local M = script.Parent
+local A = require(M.Ameliorations)
 local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
@@ -24,7 +25,8 @@ function Demo.remplir()
 	Etat.changer("trou", { bois = 40, pierretaillee = 12, planche = 10 })
 	Etat.changer("barre", { "HachePierre", "PiochePierre", "EpeePetale", "ArcBranche", "BombeLuciole" })
 	Etat.changer("choix", 1)
-	Etat.changer("bilan", { nuits = 10, insectes = 248, construits = 57, recoltes = 913 })
+	Etat.changer("bilan", { nuits = 10, insectes = 248, construits = 57, recoltes = 913, pieces = 525 })
+	Etat.changer("lieu", "atelier")
 end
 
 -- Une journée raccourcie qui tourne en boucle
@@ -81,7 +83,19 @@ end
 
 function Demo.lancer()
 	Demo.remplir()
+	Etat.changer("pieces", 600)
+	Etat.changer("decouverts", { Fourmi = true, Chenille = true, Frelon = true })
 	local a = Api.actions
+	a.Acheter:quand(function(id: string)
+		local n = A.niveau(Etat.v.niveaux, id)
+		local prix = A.prix(id, n)
+		if prix and Etat.v.pieces >= prix then
+			local niveaux = table.clone(Etat.v.niveaux)
+			niveaux[id] = n + 1
+			Etat.changer("niveaux", niveaux)
+			Etat.changer("pieces", Etat.v.pieces - prix)
+		end
+	end)
 	local groupe = 0
 	a.CreerGroupe:quand(function(taille: number)
 		groupe += 1

@@ -477,6 +477,17 @@ function UI.boutonFermer(p: Panneau, clic: () -> ()): Bouton
 	return UI.bouton(p.contenu, "", p.largeur - 25, 9, 16, 15, clic, { style = "rouge", icone = "ic_croix", z = 6 })
 end
 
+-- Une pièce d'or, centrée en (x, y)
+function UI.piece(parent: Instance, x: number, y: number, z: number?): Frame
+	local f = UI.cadre(parent, x - 5, y - 5, 10, 10, nil, z)
+	UI.bloc(f, 0, 0, 10, 10, C.encre, 1)
+	UI.bloc(f, 1, 1, 8, 8, hex("#c9781f"), 2)
+	UI.bloc(f, 1, 1, 7, 7, C.or_, 3)
+	UI.cadre(f, 4, 3, 2, 4, hex("#c9781f"), 4)
+	UI.cadre(f, 2, 2, 2, 1, C.blanc, 4)
+	return f
+end
+
 -- Barre de défilement verticale : renvoie le cadre à remplir et la fonction qui fixe sa hauteur
 function UI.liste(parent: Instance, x: number, y: number, l: number, h: number): (ScrollingFrame, (number) -> ())
 	local s = Instance.new("ScrollingFrame")

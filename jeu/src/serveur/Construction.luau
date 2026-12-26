@@ -10,6 +10,7 @@ local Arbre = require(script.Parent.Arbre)
 local Insectes = require(script.Parent.Insectes)
 local Inventaire = require(script.Parent.Inventaire)
 local Monde = require(script.Parent.Monde)
+local Progres = require(script.Parent.Progres)
 
 local Construction = { faits = { murs = 0, tourelles = 0, pieges = 0, ameliorations = 0 } :: { [string]: number } }
 
@@ -22,6 +23,7 @@ export type Piece = {
 	tourelle: E.Tourelle?, piege: E.Piege?,
 	pret: number, usages: number, ouverte: boolean,
 	etourdie: number,
+	niveaux: { [string]: number }, -- améliorations de celui qui l'a posée
 }
 local pieces: { Piece } = {}
 local places: { [string]: { Piece } } = {} -- du bas vers le haut
@@ -38,14 +40,23 @@ local function occupe(cle: string): string?
 	return if l and #l > 0 then l[#l].fiche.objet else nil
 end
 
-local function vieDe(fiche: Catalogue.Fiche): number
+local function vieDe(fiche: Catalogue.Fiche, niveaux: { [string]: number }): number
 	if fiche.famille == "murs" then
 		local matiere = string.sub(fiche.id, #fiche.objet + 1)
-		return (E.murs :: any)[matiere] * E.solidites[fiche.objet]
+		return (E.murs :: any)[matiere] * E.solidites[fiche.objet] * (1 + Progres.valeur(niveaux, "murs"))
 	elseif fiche.famille == "tourelles" then
-		return E.tourelles[fiche.id].pv
+		return E.tourelles[fiche.id].pv * (1 + Progres.valeur(niveaux, "vieTourelle"))
 	end
 	return 1
+end
+
+-- La tourelle avec les bonus de celui qui l'a posée
+local function renforcer(p: Piece, t: E.Tourelle): E.Tourelle
+	local r = table.clone(t)
+	r.degats *= 1 + Progres.valeur(p.niveaux, "degatsTourelle")
+	r.portee *= 1 + Progres.valeur(p.niveaux, "portee")
+	r.pause = math.max(t.pause, p.fiche.anims.Tir.duree) / (1 + Progres.valeur(p.niveaux, "cadence"))
+	return r
 end
 
 local function etat(p: Piece, nom: string)
@@ -95,13 +106,14 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	bloc:SetAttribute("Modele", id)
 	bloc:SetAttribute("Pied", pied)
 	bloc:SetAttribute("Pv", 1)
-	local pv = vieDe(fiche)
+	local niveaux = Progres.niveaux(j)
+	local pv = vieDe(fiche, niveaux)
 	local demi = if tour % 2 == 0 then bloc.Size / 2 else Vector3.new(bloc.Size.Z, bloc.Size.Y, bloc.Size.X) / 2
 	local p: Piece = {
 		id = id, fiche = fiche, bloc = bloc, pos = pied.Position, pv = pv, max = pv, places = {}, cases = Grille.autour(bloc.Position, demi.X, demi.Z),
 		tourelle = if fiche.famille == "tourelles" then E.tourelles[id] else nil,
 		piege = if fiche.famille == "pieges" then E.pieges[id] else nil,
-		pret = os.clock() + 1.5, usages = 0, ouverte = false, etourdie = 0,
+		pret = os.clock() + 1.5, usages = 0, ouverte = false, etourdie = 0, niveaux = niveaux,
 	}
 	for _, q in Grille.places(id, i, k, tour) do
 		table.insert(p.places, q.cle)
@@ -159,7 +171,7 @@ function Construction.ameliorer(j: Player, bloc: any): string?
 	p.id, p.fiche = suite, Catalogue[suite]
 	p.tourelle, p.piege = E.tourelles[suite], E.pieges[suite]
 	-- améliorer répare aussi la pièce
-	p.max = vieDe(p.fiche)
+	p.max = vieDe(p.fiche, p.niveaux)
 	p.pv, p.usages = p.max, 0
 	p.bloc.Name = suite
 	p.bloc:SetAttribute("Pv", 1)
@@ -352,6 +364,7 @@ function Construction.tic(nuit: boolean)
 				etat(p, if pres then "Ouvrir" else "Fermer")
 			end
 		elseif tour and nuit and t >= p.pret and t >= p.etourdie then
+			tour = renforcer(p, tour)
 			if tour.genre == "soin" then
 				p.pret = t + tour.pause
 				etat(p, "Tir")
@@ -366,7 +379,7 @@ function Construction.tic(nuit: boolean)
 			else
 				local v = Insectes.proche(p.pos, tour.portee, tour.sol)
 				if v then
-					p.pret = t + math.max(tour.pause, p.fiche.anims.Tir.duree)
+					p.pret = t + tour.pause
 					tirer(p, tour, v)
 				end
 			end
@@ -378,21 +391,23 @@ function Construction.tic(nuit: boolean)
 				end
 			end
 			if #pris > 0 then
-				p.pret = t + piege.pause
+				p.pret = t + piege.pause / (1 + Progres.valeur(p.niveaux, "recharge"))
+				local usages = math.ceil(piege.usages * (1 + Progres.valeur(p.niveaux, "usures")))
+				local degats = piege.degats * (1 + Progres.valeur(p.niveaux, "degatsPiege"))
 				p.usages += 1
-				p.bloc:SetAttribute("Pv", 1 - p.usages / piege.usages)
+				p.bloc:SetAttribute("Pv", math.max(0, 1 - p.usages / usages))
 				etat(p, "Declenche")
 				local d = (p.fiche.anims.Declenche.impacts or { 0.2 })[1]
 				task.delay(d, function()
 					for _, v in pris do
 						local loin = (v.pos * PLAT)
-						Insectes.blesser(v, piege.degats, piege.effet, if piege.recul then loin.Unit * (piege.recul :: number) else nil)
+						Insectes.blesser(v, degats, piege.effet, if piege.recul then loin.Unit * (piege.recul :: number) else nil)
 					end
 					if piege.soin then
 						Arbre.soigner(piege.soin)
 					end
 				end)
-				if p.usages >= piege.usages then
+				if p.usages >= usages then
 					task.delay(1, enlever, p)
 				end
 			end

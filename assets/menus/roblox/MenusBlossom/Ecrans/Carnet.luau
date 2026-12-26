@@ -1,9 +1,11 @@
 --!strict
 -- Le carnet des insectes : chacun marche ou vole dans son petit décor de nuit.
 local M = script.Parent.Parent
+local A = require(M.Ameliorations)
 local Anim = require(M.Anim)
 local Dessins = require(M.Dessins)
 local Donnees = require(M.Donnees)
+local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local UI = require(M.UI)
 local C = UI.C
@@ -17,13 +19,31 @@ return function(parent: Frame, menus: any)
 	local liste, hauteur = UI.liste(c, 12, 34, 4 * (COTE + 2) + 2, 168)
 	local fiche = UI.encart(c, 178, 34, 210, 168, 3)
 	local cases: { any } = {}
+	local choix = 1
+	local compte = UI.texte(c, "", 14, 15, C.rosePale, 8)
 
 	local function montrer(n: number)
 		local d = Donnees.insectes[n]
 		for i, k in cases do
 			k.choisir(i == n)
 		end
+		choix = n
 		fiche:ClearAllChildren()
+		if not Etat.v.decouverts[d.id] then
+			-- jamais tué : on ne montre rien de lui
+			UI.cadre(fiche, 3, 3, 204, 98, hex("#17114a"), 1)
+			local q = UI.texte(fiche, "?", 105, 26, C.mauve, 48, "milieu", 4)
+			Anim.boucle(q.cadre, function(t)
+				q.cadre.Position = UDim2.fromOffset(105, 26 + math.sin(t * 2.4) * 4)
+				return false
+			end)
+			UI.texte(fiche, "???", 105, 108, C.or_, 8, "milieu")
+			UI.paragraphe(fiche, "Tue cet insecte une première fois pour le découvrir.", 105, 123, 190, C.blanc, 6, "milieu")
+			UI.texte(fiche, "Récompense", 58, 151, C.mauve, 6)
+			UI.piece(fiche, 130, 154, 4)
+			UI.texte(fiche, "+" .. A.decouverte(d), 138, 150, C.or_, 8)
+			return
+		end
 		local fen = UI.cadre(fiche, 3, 3, 204, 98, nil, 1)
 		fen.ClipsDescendants = true
 		for i, h in { "#17114a", "#231866", "#35207f", "#5a2f9a", "#8a3fa0" } do
@@ -80,10 +100,15 @@ return function(parent: Frame, menus: any)
 
 	for i, d in Donnees.insectes do
 		local x, y = (i - 1) % 4, (i - 1) // 4
-		local k = UI.case(liste, 1 + x * (COTE + 2), 2 + y * (COTE + 14), COTE, function()
+		local k: any = UI.case(liste, 1 + x * (COTE + 2), 2 + y * (COTE + 14), COTE, function()
 			montrer(i)
 		end)
 		local im = UI.objet(k.contenu, "ins_" .. d.id .. "_0", COTE / 2, COTE / 2, 36)
+		local inconnu = UI.texte(k.contenu, "?", COTE / 2, COTE / 2 - 8, C.gris, 16, "milieu", 4)
+		k.montrer = function()
+			local connu = Etat.v.decouverts[d.id] == true
+			im.Visible, inconnu.cadre.Visible = connu, not connu
+		end
 		-- la vignette s'anime au survol
 		local survol = false
 		k.bouton.MouseEnter:Connect(function()
@@ -103,6 +128,18 @@ return function(parent: Frame, menus: any)
 		Anim.surgir(k.bouton, 0.45 + (x + math.min(y, 4)) * 0.05)
 	end
 	hauteur(math.ceil(#Donnees.insectes / 4) * (COTE + 14) + 2)
-	montrer(1)
+	local function actualiser()
+		local n = 0
+		for i, d in Donnees.insectes do
+			cases[i].montrer()
+			if Etat.v.decouverts[d.id] then
+				n += 1
+			end
+		end
+		compte.poser(n .. "/" .. #Donnees.insectes)
+		montrer(choix)
+	end
+	Etat.quand(c, "decouverts", actualiser)
+	actualiser()
 	return p.fermer
 end

@@ -303,13 +303,17 @@ return function(parent: Frame, menus: any)
 
 	------------------------------------------------------------ boutons
 	local liste = {
-		{ "ic_sac", "sac", "violet" }, { "ic_marteau", "atelier", "violet" },
-		{ "ic_trou", "trou", "violet" }, { "ic_mur", "construction", "rose" }, { "ic_rouage", "pause", "violet" },
+		{ "ic_sac", "sac", "violet" }, { "ic_marteau", "lieu", "violet" },
+		{ "ic_mur", "construction", "rose" }, { "ic_couronne", "boutique", "or_" }, { "ic_rouage", "pause", "violet" },
 	}
 	for i, b in liste do
 		local y = mh + 56 + (i - 1) * 27
 		local bt = UI.bouton(cadre, "", -40, y, 22, 20, function()
-			menus.ouvrir(b[2])
+			if b[2] == "lieu" then
+				menus.lieu()
+			else
+				menus.ouvrir(b[2])
+			end
 		end, { style = b[3], icone = b[1], z = 4 })
 		Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(mg + 6, y) }, Anim.elan, 0.3 + i * 0.07)
 		local touche = menus.touche(b[2])
@@ -317,6 +321,23 @@ return function(parent: Frame, menus: any)
 			UI.texte(bt.cadre, touche, 28, 7, C.blanc, 6, "gauche", 6)
 		end
 	end
+
+	-- à côté de la table ou du trou, une seule touche pour les deux
+	local toucheLieu = menus.touche("lieu")
+	local invite: UI.Bouton
+	invite = UI.bouton(cadre, "", vl / 2 - 80, vh - mb - 74, 160, 18, function()
+		menus.lieu()
+	end, { style = "or_", z = 4, petales = false })
+	local texteInvite = UI.texte(invite.corps, "", 80, 5, C.blanc, 8, "milieu", 8)
+	local function lieuChange()
+		local l = Etat.v.lieu
+		invite.cadre.Visible = l ~= nil
+		if l then
+			texteInvite.poser((if toucheLieu then toucheLieu .. " : " else "") .. (if l == "trou" then "NOURRIR LE TROU" else "FABRIQUER"))
+		end
+	end
+	Etat.quand(cadre, "lieu", lieuChange)
+	lieuChange()
 
 	-- petit objet qui vole du centre de l'écran vers son compteur
 	menus.gain = function(id: string, n: number)

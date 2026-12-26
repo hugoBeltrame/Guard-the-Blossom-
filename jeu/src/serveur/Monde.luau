@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 local E = require(RS.Jeu.Equilibrage)
 local Inventaire = require(script.Parent.Inventaire)
+local Progres = require(script.Parent.Progres)
 local Reseau = require(RS.Jeu.Reseau)
 
 local Monde = {}
@@ -107,9 +108,9 @@ end
 
 function Monde.recolter(j: Player, n: Noeud, force: number)
 	local r = E.recolte[n.tag]
-	local coups = math.min(force, n.coups)
+	local coups = math.min(Progres.arrondir(force * (1 + Progres.bonus(j, "vitesseRecolte"))), n.coups)
 	n.coups -= coups
-	local gain = r.gain * coups
+	local gain = Progres.arrondir(r.gain * coups * (1 + Progres.bonus(j, "gain")))
 	Inventaire.ajouter(j, r.id, gain)
 	Inventaire.bilan.recoltes += gain
 	Reseau.a(j, "Gain", r.id, gain)

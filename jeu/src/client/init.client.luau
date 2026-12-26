@@ -46,6 +46,9 @@ Reseau.quand("Annonce", function(genre: string, n: any)
 	Sons.attenuer(2.5)
 end)
 Reseau.quand("Message", Message)
+Reseau.quand("Decouverte", function(id: string, pieces: number)
+	Api.decouverte(id, pieces)
+end)
 Reseau.quand("Bravo", function()
 	Sons.jouer("fabriquer")
 end)
@@ -55,7 +58,8 @@ Reseau.quand("Ouvrir", function(nom: string)
 	end
 end)
 Reseau.quand("Fermer", function()
-	if not enJeu then
+	local ouvert = Api.calque()
+	if not enJeu and (ouvert == "groupe" or ouvert == "tuto") then
 		Api.fermer()
 	end
 end)
@@ -83,7 +87,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "PasserTuto", "Rejouer", "RetourLobby" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "PasserTuto", "Rejouer", "RetourLobby" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)
@@ -102,28 +106,49 @@ for _, nom in { "Jeter", "ToutJeter" } do
 end
 a.Tourner:quand(Constructions.pivoter)
 
--- La table et le trou ne marchent que de près
+-- La table et le trou ne marchent que de près : la touche F ouvre le plus proche des deux
 local LIEUX = {
 	atelier = { tag = "TableAssemblage", texte = "Va à la table d'assemblage" },
 	trou = { tag = "TrouRessources", texte = "Va au trou près de l'arbre" },
-} :: { [string]: any }
+} :: { [string]: { tag: string, texte: string, pos: Vector3? } }
+local function distance(l: { tag: string, texte: string, pos: Vector3? }): number
+	local m = game:GetService("CollectionService"):GetTagged(l.tag)[1]
+	if not l.pos and m and m:IsA("Model") and #m:GetChildren() > 0 then
+		l.pos = m:GetBoundingBox().Position
+	end
+	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return if l.pos and r then ((l.pos - r.Position) * Vector3.new(1, 0, 1)).Magnitude else math.huge
+end
 Api.peutOuvrir = function(nom: string): boolean
 	local l = LIEUX[nom]
-	if not l or not enJeu then
-		return true
-	end
-	local m = game:GetService("CollectionService"):GetTagged(l.tag)[1] :: Model?
-	local r = moi.Character and moi.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if m and r then
-		local d = (m:GetBoundingBox().Position - r.Position) * Vector3.new(1, 0, 1)
-		if d.Magnitude > 22 then
-			Message(l.texte)
-			Sons.jouer("impossible")
-			return false
-		end
+	if l and enJeu and distance(l) > 22 then
+		Message(l.texte)
+		Sons.jouer("impossible")
+		return false
 	end
 	return true
 end
+Api.troploin = function()
+	Message("Approche-toi de la table ou du trou")
+	Sons.jouer("impossible")
+end
+task.spawn(function()
+	while true do
+		task.wait(0.15)
+		local proche: string?, mieux = nil, 22
+		if enJeu then
+			for nom, l in LIEUX do
+				local d = distance(l)
+				if d < mieux then
+					proche, mieux = nom, d
+				end
+			end
+		end
+		if Api.etat.lieu ~= proche then
+			Api.changer("lieu", proche)
+		end
+	end
+end)
 
 ------------------------------------------------------------ frapper
 local pret = 0

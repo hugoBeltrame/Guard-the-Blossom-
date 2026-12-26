@@ -8,12 +8,12 @@ local Sons = require(script.Parent.Sons)
 local Decor = {}
 
 local JOUR = {
-	heure = 15.2, ambiant = Color3.fromRGB(136, 116, 148), dehors = Color3.fromRGB(150, 128, 162), lumiere = 2.2,
-	brume = Color3.fromHex("#e6d6e2"), densite = 0.24, teinte = Color3.fromHex("#fff4f2"), saturation = -0.2,
+	heure = 15.2, ambiant = Color3.fromRGB(150, 142, 150), dehors = Color3.fromRGB(166, 158, 164), lumiere = 2.35,
+	brume = Color3.fromHex("#e6d6e2"), densite = 0.17, teinte = Color3.fromHex("#fffaf6"), saturation = 0.15,
 }
 local NUIT = {
 	heure = 23.6, ambiant = Color3.fromRGB(128, 112, 190), dehors = Color3.fromRGB(138, 126, 210), lumiere = 2.6,
-	brume = Color3.fromHex("#3b2a86"), densite = 0.32, teinte = Color3.fromHex("#cfc4ff"), saturation = -0.02,
+	brume = Color3.fromHex("#3b2a86"), densite = 0.28, teinte = Color3.fromHex("#d4caff"), saturation = 0.14,
 }
 
 local atmos = Instance.new("Atmosphere")
@@ -166,7 +166,9 @@ function Decor.avancer(dt: number)
 	atmos.Decay = atmos.Color
 	atmos.Density = JOUR.densite + (NUIT.densite - JOUR.densite) * k + 0.12 * c * (1 - k)
 	couleur.TintColor = JOUR.teinte:Lerp(NUIT.teinte, k)
-	couleur.Saturation = JOUR.saturation + (NUIT.saturation - JOUR.saturation) * k - 0.55 * c
+	-- la cendre ramène toujours l'image au même gris, même si la map vivante est très colorée
+	local vive = JOUR.saturation + (NUIT.saturation - JOUR.saturation) * k
+	couleur.Saturation = vive + (-0.75 - vive) * c
 	couleur.Contrast = 0.06 + 0.08 * c
 	ciel(if c > 0.55 then "Mort" else "Vivant")
 	-- la vie de la forêt s'éteint avec elle : les oiseaux laissent la place au vent

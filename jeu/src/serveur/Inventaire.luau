@@ -4,6 +4,7 @@ local RS = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local E = require(RS.Jeu.Equilibrage)
 local Reseau = require(RS.Jeu.Reseau)
+local Progres = require(script.Parent.Progres)
 local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
 
 local Inventaire = {}
@@ -170,6 +171,12 @@ function Inventaire.commencer(j: Player, vide: boolean?)
 	for id, n in E.DEPART :: { [string]: number } do
 		if not vide or E.armes[id] then
 			f.sac[id] = n
+		end
+	end
+	local plus = Progres.bonus(j, "depart")
+	if plus > 0 and not vide then
+		for _, id in { "bois", "pierre", "feuille" } do
+			f.sac[id] = (f.sac[id] or 0) + plus
 		end
 	end
 	for _, id in { "HachePierre", "PiochePierre" } do

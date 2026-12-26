@@ -24,9 +24,14 @@ Etat.v = {
 	votes = nil :: { pour: number, total: number }?, -- joueurs qui veulent passer le jour
 	tutoFait = nil :: boolean?, -- false : ce joueur n'a jamais fait le tuto
 	tuto = nil :: any?, -- étape du tuto : { n, total, titre, texte, reste }
-	groupe = nil :: { taille: number, joueurs: { Joueur } }?,
+	groupe = nil :: { taille: number, joueurs: { Joueur }, amis: boolean? }?,
 	depart = nil :: number?, -- compte à rebours du groupe
-	bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0 },
+	bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0, pieces = 0 },
+	pieces = 0,
+	niveaux = {} :: { [string]: number }, -- améliorations permanentes achetées
+	decouverts = {} :: { [string]: boolean }, -- insectes déjà tués au moins une fois
+	famille = "tourelles", -- dernier onglet ouvert dans les améliorations
+	lieu = nil :: string?, -- "atelier" ou "trou" quand le joueur est à côté
 	reglages = { musique = 0.7, effets = 0.8, petales = 1, secousses = true },
 }
 

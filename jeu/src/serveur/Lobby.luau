@@ -9,10 +9,12 @@ local TeleportService = game:GetService("TeleportService")
 local Reseau = require(RS.Jeu.Reseau)
 local Cercle = require(script.Parent.Cercle)
 local Ile = require(script.Parent.Ile)
+local Memoire = require(script.Parent.Memoire)
 
 local Lobby = { ouvert = false, surPlace = nil :: (() -> ())? }
 
-type Zone = { pos: Vector3, taille: number?, joueurs: { Player }, depart: boolean, texte: TextLabel, colorer: (boolean) -> (), tuto: boolean }
+type Zone = { pos: Vector3, taille: number?, amis: boolean, -- amis : réservé aux amis du premier joueur
+	joueurs: { Player }, depart: boolean, texte: TextLabel, colorer: (boolean) -> (), tuto: boolean }
 local zones: { Zone } = {}
 local dans: { [Player]: Zone } = {}
 local dossier: Folder? = nil
@@ -28,14 +30,21 @@ local function dire(z: Zone)
 		for i, j in z.joueurs do
 			liste[i] = { nom = j.DisplayName, perso = 1 + j.UserId % 6 }
 		end
-		etat = { taille = z.taille, joueurs = liste }
+		etat = { taille = z.taille, joueurs = liste, amis = z.amis }
 	end
 	for j, autre in dans do
 		if autre == z then
 			Reseau.a(j, "Etat", "groupe", if table.find(z.joueurs, j) then etat else nil)
 		end
 	end
-	z.texte.Text = if z.depart then "C'EST PARTI !" elseif z.taille then #z.joueurs .. "/" .. z.taille .. "\nREJOINS-LES" else "CRÉER\nUN GROUPE"
+	if z.depart then
+		z.texte.Text = "C'EST PARTI !"
+	elseif z.taille then
+		local n = #z.joueurs
+		z.texte.Text = `{n} {if n > 1 then "JOUEURS" else "JOUEUR"} SUR {z.taille}\n{if z.amis then "AMIS SEULEMENT" else "REJOINS-LES"}`
+	else
+		z.texte.Text = "CRÉER\nUN GROUPE"
+	end
 	z.colorer(z.taille ~= nil)
 end
 
@@ -64,6 +73,11 @@ local function partir(z: Zone)
 		end
 		return
 	end
+	-- le serveur de la partie doit retrouver les derniers achats
+	for _, j in groupe do
+		task.spawn(Memoire.sauver, j)
+	end
+	task.wait(0.5)
 	local ok, erreur = pcall(function()
 		local options = Instance.new("TeleportOptions")
 		options.ReservedServerId = HttpService:GenerateGUID(false) -- un nouvel identifiant crée un serveur privé
@@ -77,7 +91,7 @@ local function partir(z: Zone)
 			Reseau.a(j, "Etat", "depart", nil)
 		end
 	end
-	z.depart, z.taille = false, nil
+	z.depart, z.taille, z.amis = false, nil, false
 	table.clear(z.joueurs)
 	dire(z)
 end
@@ -92,7 +106,7 @@ local function sortir(j: Player)
 	if i then
 		table.remove(z.joueurs, i)
 		if #z.joueurs == 0 then
-			z.taille = nil
+			z.taille, z.amis = nil, false
 		end
 	end
 	if j.Parent then
@@ -101,6 +115,20 @@ local function sortir(j: Player)
 		Reseau.a(j, "Fermer")
 	end
 	dire(z)
+end
+
+-- Un appel par paire de joueurs suffit ; si Roblox ne répond pas, on refuse
+local amities: { [string]: boolean } = {}
+local function sontAmis(a: Player, b: Player): boolean
+	local cle = math.min(a.UserId, b.UserId) .. "_" .. math.max(a.UserId, b.UserId)
+	if amities[cle] == nil then
+		local ok, res = pcall(a.IsFriendsWithAsync, a, b.UserId)
+		if not ok then
+			return false
+		end
+		amities[cle] = res
+	end
+	return amities[cle]
 end
 
 local function rejoindre(j: Player, z: Zone)
@@ -113,13 +141,41 @@ local function rejoindre(j: Player, z: Zone)
 	end
 end
 
-function Lobby.creer(j: Player, taille: any)
+-- Un joueur entre dans un cercle où un groupe attend
+local function essayer(j: Player, z: Zone)
+	local chef = z.joueurs[1]
+	if not z.taille or z.depart or #z.joueurs >= z.taille then
+		Reseau.a(j, "Message", "Ce groupe est complet")
+		return
+	end
+	if z.amis and chef and chef ~= j and not sontAmis(j, chef) then
+		if dans[j] == z then
+			Reseau.a(j, "Message", "Groupe réservé aux amis de " .. chef.DisplayName)
+		end
+		return
+	end
+	-- la réponse a pu prendre du temps : tout a pu changer
+	if dans[j] ~= z or z.joueurs[1] ~= chef then
+		return
+	end
+	rejoindre(j, z)
+end
+
+function Lobby.creer(j: Player, taille: any, amis: any)
 	local z = dans[j]
 	if not z or z.tuto or z.taille or type(taille) ~= "number" or taille ~= taille then
 		return
 	end
 	z.taille = math.clamp(math.floor(taille), 1, 6)
+	z.amis = amis == true
 	rejoindre(j, z)
+	-- ceux qui choisissaient aussi dans ce cercle
+	for autre, ou in table.clone(dans) do
+		if ou == z and autre ~= j then
+			Reseau.a(autre, "Fermer")
+			task.spawn(essayer, autre, z)
+		end
+	end
 end
 
 function Lobby.quitter(j: Player)
@@ -150,7 +206,7 @@ local function construire()
 		texte.TextStrokeTransparency, texte.TextStrokeColor3 = 0, Color3.fromHex("#2c2442")
 		texte.Text = "APPRENDRE\nÀ JOUER"
 		texte.Parent = gui
-		zones[i] = { pos = pos, taille = nil, joueurs = {}, depart = false, texte = texte, colorer = colorer, tuto = tuto }
+		zones[i] = { pos = pos, taille = nil, amis = false, joueurs = {}, depart = false, texte = texte, colorer = colorer, tuto = tuto }
 		dire(zones[i])
 	end
 	d.Parent = workspace
@@ -179,11 +235,10 @@ function Lobby.ouvrir()
 						dans[j] = ici
 						if ici.tuto then
 							Reseau.a(j, "Ouvrir", "tuto")
-						elseif ici.depart or (ici.taille and #ici.joueurs >= ici.taille) then
-							Reseau.a(j, "Message", "Ce groupe est complet")
+						elseif ici.taille or ici.depart then
+							task.spawn(essayer, j, ici)
 						else
 							Reseau.a(j, "Ouvrir", "groupe")
-							rejoindre(j, ici)
 						end
 					end
 				end

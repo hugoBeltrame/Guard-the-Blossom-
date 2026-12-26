@@ -9,6 +9,7 @@ E.ARBRE = 4000 -- vie du grand sakura
 E.SOIN_MATIN = 0.25 -- part de sa vie que l'arbre retrouve chaque matin
 E.REPARE_MATIN = 0.5 -- part des dégâts réparée sur les constructions
 E.JOUEUR_PV = 100
+E.JOUEUR_VITESSE = 22
 E.DEPART = { HachePierre = 1, PiochePierre = 1, bois = 10, pierre = 6 }
 E.CASES_BARRE = 6
 

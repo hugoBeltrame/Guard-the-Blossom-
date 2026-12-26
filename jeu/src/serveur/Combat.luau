@@ -7,6 +7,7 @@ local Reseau = require(RS.Jeu.Reseau)
 local Insectes = require(script.Parent.Insectes)
 local Inventaire = require(script.Parent.Inventaire)
 local Monde = require(script.Parent.Monde)
+local Progres = require(script.Parent.Progres)
 
 local Combat = {}
 local pret: { [Player]: number } = {}
@@ -19,6 +20,7 @@ local function rythme(id: string): (number, { number })
 end
 
 local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, dir: Vector3)
+	local degats = a.degats * (1 + Progres.bonus(j, "degatsArme"))
 	local recul = if a.recul then dir * PLAT * a.recul else nil
 	if a.genre == "coup" or a.genre == "bouclier" or a.genre == "vent" then
 		local cosinus = math.cos(math.rad(a.angle or 60))
@@ -33,7 +35,7 @@ local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, di
 			local haut = math.abs(v.pos.Y + v.fiche.taille.Y / 2 - origine.Y) - v.fiche.taille.Y / 2
 			if d < a.portee and haut < 9 and (d < 1.5 or e.Unit:Dot(plat) > cosinus) then
 				touche = true
-				Insectes.blesser(v, a.degats * (if v.fiche.vole then a.anti_air or 1 else 1), a.effet, recul)
+				Insectes.blesser(v, degats * (if v.fiche.vole then a.anti_air or 1 else 1), a.effet, recul)
 			end
 		end
 		if not touche and a.genre == "coup" then
@@ -83,13 +85,13 @@ local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, di
 	if a.zone then
 		task.delay(vol, function()
 			Reseau.effet("Explosion", bout, a.zone, a.couleur)
-			Insectes.zone(bout, a.zone or 6, a.degats, a.effet)
+			Insectes.zone(bout, a.zone or 6, degats, a.effet)
 		end)
 		return
 	end
 	for i = 1, math.min(perce, #lignes) do
 		local l = lignes[i]
-		task.delay(l.d / (a.vitesse or 100), Insectes.blesser, l.v, a.degats, a.effet, recul)
+		task.delay(l.d / (a.vitesse or 100), Insectes.blesser, l.v, degats, a.effet, recul)
 	end
 end
 

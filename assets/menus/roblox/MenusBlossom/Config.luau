@@ -23,9 +23,9 @@ return {
 
 	touches = {
 		sac = Enum.KeyCode.E,
-		atelier = Enum.KeyCode.F,
+		lieu = Enum.KeyCode.F, -- la table ou le trou, selon ce qui est le plus près
 		construction = Enum.KeyCode.B,
-		trou = Enum.KeyCode.G,
+		boutique = Enum.KeyCode.U, -- améliorations permanentes
 		pause = Enum.KeyCode.P,
 		tourner = Enum.KeyCode.R,
 		ameliorer = Enum.KeyCode.V, -- dans le mode construction

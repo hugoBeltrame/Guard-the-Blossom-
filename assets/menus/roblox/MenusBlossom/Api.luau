@@ -24,7 +24,8 @@ Api.changer = Etat.changer
 Api.etat = Etat.v
 
 Api.actions = {
-	CreerGroupe = Signal.nouveau(), -- (nombre de joueurs)
+	CreerGroupe = Signal.nouveau(), -- (nombre de joueurs, amis seulement)
+	Acheter = Signal.nouveau(), -- (amélioration)
 	QuitterGroupe = Signal.nouveau(),
 	LancerPartie = Signal.nouveau(),
 	ChoisirCase = Signal.nouveau(), -- (numéro)
@@ -51,10 +52,13 @@ Api.lobby = function() end
 Api.fin = function(_gagne: boolean) end
 Api.annoncer = function(_genre: string, _n: number?) end
 Api.gain = function(_id: string, _n: number) end
+Api.decouverte = function(_id: string, _pieces: number) end
 Api.base = function(): string? return nil end -- écran du dessous : "titre", "jeu", "fin", ou nil dans le lobby
 Api.calque = function(): string? return nil end -- panneau ouvert par-dessus, ou nil
 Api.pret = false -- vrai quand les fonctions ci-dessus marchent
 
+-- À remplacer par le jeu : appelé quand on veut ouvrir la table ou le trou, loin des deux
+Api.troploin = function() end
 -- À remplacer par le jeu : dit si un panneau peut s'ouvrir maintenant
 Api.peutOuvrir = function(_nom: string): boolean return true end
 
