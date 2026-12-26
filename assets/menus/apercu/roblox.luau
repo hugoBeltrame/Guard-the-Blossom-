@@ -580,7 +580,7 @@ end, function(code)
 	elseif c[1] == "equipe" then
 		-- equipe <vivant 1|0> ... : un chiffre par joueur
 		local l = {}
-		for i = 2, #c do l[i - 1] = { id = i, nom = "Joueur" .. i, vivant = c[i] == "1", pv = if c[i] == "1" then 1 / i + 0.2 else 0, retour = horloge + 6 } end
+		for i = 2, #c do l[i - 1] = { id = i, nom = ({ "Toi", "Mika", "Lou", "Sacha", "Noa", "Charlie" })[i - 1], vivant = c[i] == "1", pv = if c[i] == "1" then 1 / i + 0.2 else 0, retour = horloge + 6 } end
 		Api.changer("equipe", l)
 	elseif c[1] == "attente" then Api.attente("Ta première partie arrive")
 	elseif c[1] == "lieu" then Api.changer("lieu", c[2])
