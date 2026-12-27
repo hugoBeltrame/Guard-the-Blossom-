@@ -102,7 +102,7 @@ return function(parent: Instance, vl: number, vh: number, id: string, phase: boo
 	------------------------------------------------------------ le boss, en vrai
 	if not phase then
 		local cote = math.min(vh * 1.18, vl * 0.62)
-		local x, y = vl * chef.x, yc - vl * 0.23 * 0.13 - 16 * k
+		local x, y = vl * chef.x, yc - vl * 0.23 * 0.13 - 16 * k - chef.y * vh
 		local cadre = UI.cadre(boite, vl + cote, y + 30, cote, cote, nil, 5)
 		cadre.AnchorPoint = Vector2.new(0.5, 0.5)
 		local modele = Api.modele3d(cadre, id, { anim = "Repos", face = -26, zoom = chef.zoom, contours = if vh * 1.9 > vl then 8 else 4 })
