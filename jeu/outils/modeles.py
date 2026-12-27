@@ -3,6 +3,7 @@
     pip install bpy numpy
     python modeles.py                  # tout
     python modeles.py Fourmi Baliste   # seulement ceux-là
+    python modeles.py Box skins/EpeePetale
 
 Le jeu peut ainsi montrer et animer chaque modèle sans rien importer. Quand les vrais maillages
 (les FBX de assets/) sont dans Studio, il les prend à la place, avec les mêmes animations.
@@ -19,7 +20,7 @@ import bpy  # noqa: F401  (donne mathutils)
 
 RACINE = Path(__file__).resolve().parents[2]
 SORTIE = RACINE / "jeu" / "src" / "modeles"
-sys.path[:0] = [str(RACINE / "assets" / d / "src") for d in ("insectes", "arsenal", "joueur")]
+sys.path[:0] = [str(RACINE / "assets" / d / "src") for d in ("insectes", "arsenal", "joueur", "skins")]
 IPS, PAS = 30, 2           # une pose sur deux : le jeu calcule les poses entre deux
 UNITE = 200                # 1 stud = 200, dans des entiers de 16 bits
 
@@ -36,8 +37,10 @@ def charger(nom_module, dossier):
 INS = charger("cat_insectes", "insectes")
 ARS = charger("cat_arsenal", "arsenal")
 import blocs  # noqa: E402
+import box as B  # noqa: E402
 import joueur as J  # noqa: E402
 import mouvements as M  # noqa: E402
+import skins as SK  # noqa: E402
 
 
 def rbx(v):
@@ -54,10 +57,10 @@ def texte(octets):
     return base64.b64encode(bytes(octets)).decode()
 
 
-def lua_boites(m, rang, gros):
+def lua_boites(m, rang, gros, limite=260):
     couleurs, data = [], bytearray()
     liste = blocs.boites(m, gros)
-    if not gros and len(liste) > 260:
+    if not gros and len(liste) > limite:
         liste = blocs.boites(m, True)
     for os, mini, maxi, coul in liste:
         if coul not in couleurs:
@@ -106,7 +109,26 @@ def lua_anim(m, rang, poses, infos):
     return "{" + ",".join(champs) + f',data="{texte(data)}"' + "}"
 
 
+def exporter_skins(arme):
+    """Un fichier par arme : les boîtes de ses dix skins. Os et animations sont ceux de l'arme."""
+    rang = {os: i + 1 for i, os in enumerate(ARS.CATALOGUE[arme]["fabrique"](0).os)}
+    lignes, comptes = ["-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.", "return {"], {}
+    for theme in SK.THEMES:
+        s, comptes[theme] = lua_boites(SK.skin(arme, theme), rang, False, 560)
+        lignes.append(f"\t{theme}={s},")
+    d = SORTIE / "skins"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{arme}.luau").write_text("\n".join([*lignes, "}", ""]))
+    return arme, comptes, None
+
+
+def mesurer(m):
+    return [round((max(c) - min(c) + 1) * m.taille, 1) for c in zip(*m.blocs)]
+
+
 def exporter(nom):
+    if nom.startswith("skins/"):
+        return exporter_skins(nom[6:])
     if nom in INS.ESPECES:
         famille = "insectes"
         fabrique, elite = INS.ESPECES[nom]
@@ -115,14 +137,19 @@ def exporter(nom):
         poses = {a: INS.echantillonner(m, nom, a) for a in INS.DUREES[nom]}
         fiche = json.loads((RACINE / "assets/insectes/insectes.json").read_text())[nom]
         extra = f"vole={str(fiche['vole']).lower()},boss={str(fiche.get('boss', False)).lower()},"
+    elif nom == "Box":
+        famille, extra = "box", ""
+        modeles = [(b, B.box(i)) for i, b in enumerate(B.BOX)]
+        m = modeles[0][1]
+        poses = {a: M.echantillonner(m, n, fn) for a, (n, fn, _) in B.ANIMS.items()}
+        fiche = {"modeles": {b: {"taille_studs": mesurer(x)} for b, x in modeles}, "animations": {a: {"duree_s": round(n / IPS, 3), "boucle": c} for a, (n, _, c) in B.ANIMS.items()}}
     elif nom in J.CATALOGUE:
         famille, extra = "joueur", ""
         fabrique, anims = J.CATALOGUE[nom]
         m = fabrique()
         modeles = [(nom, m)]
         poses = {a: J.echantillonner(m, n, fn) for a, (n, fn, _) in anims.items()}
-        t = [round((max(c) - min(c) + 1) * m.taille, 1) for c in zip(*m.blocs)]
-        fiche = {"modeles": {nom: {"taille_studs": t}}, "animations": {a: {"duree_s": round(n / IPS, 3), "boucle": b} for a, (n, _, b) in anims.items()}}
+        fiche = {"modeles": {nom: {"taille_studs": mesurer(m)}}, "animations": {a: {"duree_s": round(n / IPS, 3), "boucle": b} for a, (n, _, b) in anims.items()}}
     else:
         f = ARS.CATALOGUE[nom]
         famille = f["famille"]
@@ -161,16 +188,17 @@ def exporter(nom):
 
 
 if __name__ == "__main__":
-    noms = sys.argv[1:] or [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE]
+    noms = sys.argv[1:] or [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE, "Box", *("skins/" + a for a in SK.ARMES)]
     index = {}
     with Pool(4) as p:
         for nom, comptes, ligne in p.imap_unordered(exporter, noms):
-            index[nom] = ligne
+            if ligne:
+                index[nom] = ligne
             print(nom, comptes, flush=True)
     # les objets qu'on n'a pas refaits gardent leur ligne
     fichier = SORTIE / "Index.luau"
     for ligne in fichier.read_text().splitlines() if fichier.exists() else []:
         if ligne.startswith("\t"):
             index.setdefault(ligne.strip().split("=")[0], ligne)
-    ordre = [n for n in [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE] if n in index]
+    ordre = [n for n in [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE, "Box"] if n in index]
     fichier.write_text("-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.\nreturn {\n" + "\n".join(index[n] for n in ordre) + "\n}\n")

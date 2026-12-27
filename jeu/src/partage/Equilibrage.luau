@@ -10,8 +10,8 @@ E.SOIN_MATIN = 0.25 -- part de sa vie que l'arbre retrouve chaque matin
 E.REPARE_MATIN = 0.5 -- part des dégâts réparée sur les constructions
 E.JOUEUR_PV = 100
 E.JOUEUR_VITESSE = 22
-E.RETOUR = 6 -- secondes entre la mort et le retour, quand personne ne peut nous relever
-E.RETOUR_GROUPE = 15 -- quand un coéquipier est encore debout
+E.RETOUR = 15 -- secondes entre la mort et le retour ; un coéquipier ou le bouton de respawn font revenir plus vite
+E.RETOUR_LOBBY = 3 -- hors d'une partie, inutile d'attendre
 E.RELEVER = { rayon = 8, duree = 3, vie = 0.6 } -- rester près de sa fleur, pendant ce temps ; il revient avec cette part de sa vie
 E.PROTEGE = 3 -- secondes sans pouvoir être blessé, le temps de sortir de la fleur
 E.DEPART = { HachePierre = 1, PiochePierre = 1, bois = 10, pierre = 6 }

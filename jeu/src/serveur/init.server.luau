@@ -9,6 +9,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local Reseau = require(RS.Jeu.Reseau)
 local E = require(RS.Jeu.Equilibrage)
+local Achats = require(script.Achats)
 local Chute = require(script.Chute)
 local Classement = require(script.Classement)
 local Combat = require(script.Combat)
@@ -163,6 +164,9 @@ end))
 Reseau.quand("CreerGroupe", limiter(4, Lobby.creer))
 Reseau.quand("Acheter", limiter(6, Progres.acheter))
 Reseau.quand("Style", limiter(6, Progres.style))
+Reseau.quand("OuvrirBox", limiter(2, Progres.box))
+Reseau.quand("Skin", limiter(6, Progres.skin))
+Reseau.quand("AcheterRobux", limiter(2, Achats.demander))
 Reseau.quand("PrendreCadeau", limiter(2, Progres.prendre))
 Reseau.quand("Classement", limiter(1, function(j)
 	Reseau.a(j, "Etat", "classement", Classement.lire() or false)
@@ -316,6 +320,14 @@ if RunService:IsStudio() then
 			local j, id = ...
 			Memoire.changer(j, { styles = { [id] = true } })
 			Progres.style(j, id)
+		elseif code == "skin" then
+			-- (joueur, thème, arme) : le donne et le met
+			local j, theme, arme = ...
+			Memoire.changer(j, { styles = { [`skin_{theme}_{arme}`] = true } })
+			Progres.skin(j, theme, arme)
+		elseif code == "mourir" then
+			local j = ...
+			((j.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid).Health = 0
 		elseif code == "demain" then
 			-- (joueur, nombre de jours)
 			local j, n = ...

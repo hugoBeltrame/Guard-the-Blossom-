@@ -1,14 +1,21 @@
 --!strict
--- La boutique : armes teintées, traces, titres et fleurs, à montrer aux autres. Rien ne rend plus fort.
+-- La boutique : box de skins, skins d'armes, traces, titres et fleurs, à montrer aux autres. Rien ne rend plus fort.
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Api = require(M.Api)
+local Boites = require(M.Boites)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local Styles = require(M.Styles)
 local UI = require(M.UI)
+local Vestiaire = require(M.Vestiaire)
 local Vignettes = require(M.Vignettes)
 local C = UI.C
+
+local ONGLETS = { { id = "box", nom = "BOX" }, { id = "skins", nom = "MES SKINS" } }
+for _, f in Styles.familles do
+	table.insert(ONGLETS, f)
+end
 
 return function(parent: Frame, menus: any)
 	local p = UI.panneau(parent, menus.vl, menus.vh, 420, 222, "BOUTIQUE")
@@ -25,8 +32,12 @@ return function(parent: Frame, menus: any)
 		for id, b in onglets do
 			b.style(if id == famille then "or_" else "violet")
 		end
-		page:ClearAllChildren()
 		table.clear(cartes)
+		if famille == "box" or famille == "skins" then
+			cartes[1] = if famille == "box" then Boites(page, menus) else Vestiaire(page, menus)
+			return
+		end
+		page:ClearAllChildren()
 		local i = 0
 		for _, s in Styles.liste do
 			if s.famille == famille then
@@ -77,8 +88,8 @@ return function(parent: Frame, menus: any)
 		end
 	end
 
-	for i, f in Styles.familles do
-		onglets[f.id] = UI.bouton(c, f.nom, 10 + (i - 1) * 101, if menus.tactile then 30 else 32, 97, if menus.tactile then 18 else 14, function()
+	for i, f in ONGLETS do
+		onglets[f.id] = UI.bouton(c, f.nom, 10 + (i - 1) * 80.5, if menus.tactile then 30 else 32, 78, if menus.tactile then 18 else 14, function()
 			montrer(f.id)
 		end, { style = "violet", petales = false })
 	end
@@ -91,6 +102,11 @@ return function(parent: Frame, menus: any)
 	for _, cle in { "pieces", "styles", "porte" } do
 		Etat.quand(c, cle, actualiser)
 	end
+	Etat.quand(c, "robux", function()
+		if Etat.v.familleStyle == "box" then
+			montrer("box")
+		end
+	end)
 	montrer(Etat.v.familleStyle)
 	UI.foyer = onglets[Etat.v.familleStyle].cadre
 	actualiser()

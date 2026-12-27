@@ -558,6 +558,13 @@ js_pret(image, function(l, h, barre)
 	installer()
 	charges[instances["MenusBlossom/Config"]] = nil
 	G.require(instances["MenusBlossom/Config"]).atlas = { "1", "2" }
+	-- pas de 3D dans l'aperçu : un simple cadre tient la place du modèle
+	G.require(instances["MenusBlossom/Api"]).modele3d = function(cadre, id, o)
+		local UI = G.require(instances["MenusBlossom/UI"])
+		local l, h = cadre.Size.X.Offset, cadre.Size.Y.Offset
+		UI.cadre(cadre, l * 0.15, h * 0.1, l * 0.7, h * 0.8, if o and o.ombre then UI.C.encre else UI.C.violet, 2)
+		return { jouer = function() end, tourner = function() end }
+	end
 	rawget(instances["MenusBlossom"], "_module")(instances["MenusBlossom"])
 end, function(code)
 	-- petites commandes de la page d'aperçu
@@ -574,6 +581,9 @@ end, function(code)
 	elseif c[1] == "cadeau" then Api.changer("cadeau", { jour = tonumber(c[2]), pret = c[3] == "1", attente = 30000 })
 	elseif c[1] == "prendre" then Api.actions.PrendreCadeau:emettre()
 	elseif c[1] == "style" then Api.actions.Style:emettre(c[2])
+	elseif c[1] == "box" then Api.box(c[2], c[3], c[4], tonumber(c[5]))
+	elseif c[1] == "robux" then Api.changer("robux", { Respawn = tonumber(c[2]), BoxDragon = tonumber(c[3]), BoxCeleste = tonumber(c[4]) })
+	elseif c[1] == "credit" then Api.changer("credits", { Respawn = tonumber(c[2]) })
 	elseif c[1] == "rayon" then Api.etat.familleStyle = c[2]
 	elseif c[1] == "special" then Api.changer("special", c[2])
 	elseif c[1] == "releve" then Api.releve(c[2], tonumber(c[3]) or 0)

@@ -33,9 +33,12 @@ Etat.v = {
 	bilan = { nuits = 0, insectes = 0, construits = 0, recoltes = 0, pieces = 0, record = nil :: number? }, -- record : seulement en mode sans fin
 	pieces = 0,
 	niveaux = {} :: { [string]: number }, -- améliorations permanentes achetées
-	styles = {} :: { [string]: boolean }, -- styles de la boutique déjà à soi
-	porte = {} :: { [string]: string }, -- famille -> style porté
-	familleStyle = "arme", -- dernier onglet ouvert dans la boutique
+	styles = {} :: { [string]: boolean }, -- styles et skins déjà à soi
+	porte = {} :: { [string]: string }, -- famille -> style porté ; "skin_<arme>" -> thème
+	familleStyle = "box", -- dernier onglet ouvert dans la boutique
+	armeSkin = "EpeePetale", -- arme montrée dans « mes skins »
+	robux = {} :: { [string]: number }, -- produit -> prix ; 0 : pas encore en vente ; absent : interdit ici
+	credits = {} :: { [string]: number }, -- déjà payés, pas encore utilisés
 	cadeau = nil :: { jour: number, pret: boolean, attente: number }?, -- cadeau du jour ; attente : secondes avant demain
 	record = 0, -- nuits tenues en mode sans fin
 	classement = nil :: any, -- liste { id, nom, nuits }, ou false si Roblox ne répond pas

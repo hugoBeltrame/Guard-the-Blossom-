@@ -1,5 +1,5 @@
 --!strict
--- Un joueur est tombé : sa fleur garde sa place, et il revient au bout d'un moment.
+-- Un joueur est tombé : sa fleur garde sa place et pousse jusqu'à son retour.
 -- Un coéquipier qui reste à côté de la fleur le ramène plus vite, là où il est tombé.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -12,7 +12,7 @@ local Chute = {}
 
 type Tombe = { joueur: Player?, repere: Part, retour: number, releve: number, pos: Vector3? }
 local tombes: { Tombe } = {}
--- Les joueurs lisent tout ici (client/Mort) : Id, Nom, Retour (heure du serveur), Releve (0 à 1), Par
+-- Les joueurs lisent tout ici (client/Mort) : Id, Nom, Debut et Retour (heures du serveur), Aide, Releve (0 à 1), Par
 local dossier = Instance.new("Folder")
 dossier.Name = "Tombes"
 dossier.Parent = workspace
@@ -38,7 +38,7 @@ end
 
 local function creer(j: Player?, nom: string, id: number, pos: Vector3?): Tombe
 	local maintenant = workspace:GetServerTimeNow()
-	local duree = if Partie.active and not Partie.finie and pos and debout(j) then E.RETOUR_GROUPE else E.RETOUR
+	local duree = if Partie.active and not Partie.finie then E.RETOUR else E.RETOUR_LOBBY
 	local p = Instance.new("Part")
 	p.Name = nom
 	p.Size, p.Transparency = Vector3.one, 1
@@ -46,8 +46,8 @@ local function creer(j: Player?, nom: string, id: number, pos: Vector3?): Tombe
 	p.Position = pos or Vector3.new(0, -400, 0)
 	p:SetAttribute("Id", id)
 	p:SetAttribute("Nom", nom)
+	p:SetAttribute("Debut", maintenant)
 	p:SetAttribute("Retour", maintenant + duree)
-	p:SetAttribute("Aide", duree > E.RETOUR)
 	p.Parent = dossier
 	local t: Tombe = { joueur = j, repere = p, retour = maintenant + duree, releve = 0, pos = pos }
 	table.insert(tombes, t)
@@ -88,10 +88,7 @@ end
 
 -- Pour les essais dans Studio : un faux coéquipier à terre
 function Chute.essai(pos: Vector3)
-	local t = creer(nil, "Mika", 1, pos)
-	t.retour = workspace:GetServerTimeNow() + E.RETOUR_GROUPE
-	t.repere:SetAttribute("Retour", t.retour)
-	t.repere:SetAttribute("Aide", true)
+	creer(nil, "Mika", 1, pos)
 end
 
 local function ramener(t: Tombe, par: Player?)
@@ -119,11 +116,34 @@ local function ramener(t: Tombe, par: Player?)
 	end
 end
 
+function Chute.aTerre(j: Player): boolean
+	for _, t in tombes do
+		if t.joueur == j then
+			return true
+		end
+	end
+	return false
+end
+
+-- Il a payé pour ne pas attendre
+function Chute.revenir(j: Player)
+	for _, t in table.clone(tombes) do
+		if t.joueur == j then
+			task.spawn(ramener, t, nil)
+		end
+	end
+end
+
 function Chute.avancer(dt: number)
 	local maintenant = workspace:GetServerTimeNow()
 	for _, t in table.clone(tombes) do
 		local aide: Player? = nil
-		if t.pos and Partie.active and not Partie.finie then
+		-- quelqu'un peut-il encore venir le chercher ?
+		local possible = t.pos ~= nil and Partie.active and not Partie.finie and debout(t.joueur)
+		if t.repere:GetAttribute("Aide") ~= possible then
+			t.repere:SetAttribute("Aide", possible)
+		end
+		if t.pos and possible then
 			for _, j in Players:GetPlayers() do
 				local p = if j ~= t.joueur then vivant(j) else nil
 				if p and ((p - t.pos) * Vector3.new(1, 0, 1)).Magnitude < E.RELEVER.rayon and math.abs(p.Y - t.pos.Y) < 9 then
@@ -139,12 +159,6 @@ function Chute.avancer(dt: number)
 		local par = if aide then aide.DisplayName else nil
 		if t.repere:GetAttribute("Par") ~= par then
 			t.repere:SetAttribute("Par", par)
-		end
-		-- plus personne pour le relever : inutile de le faire attendre
-		if t.joueur and t.retour - maintenant > E.RETOUR and not debout(t.joueur) then
-			t.retour = maintenant + E.RETOUR
-			t.repere:SetAttribute("Retour", t.retour)
-			t.repere:SetAttribute("Aide", false)
 		end
 		if aide and t.releve >= 1 then
 			task.spawn(ramener, t, aide)

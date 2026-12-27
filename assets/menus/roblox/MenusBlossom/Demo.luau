@@ -5,6 +5,7 @@ local A = require(M.Ameliorations)
 local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
+local Skins = require(M.Skins)
 local Styles = require(M.Styles)
 
 local Demo = {}
@@ -86,8 +87,9 @@ function Demo.lancer()
 	Demo.remplir()
 	Etat.changer("pieces", 600)
 	Etat.changer("cadeau", { jour = 2, pret = true, attente = 30000 })
-	Etat.changer("styles", { arme_sakura = true, titre_fleurs = true })
-	Etat.changer("porte", { arme = "arme_sakura" })
+	Etat.changer("robux", { Respawn = 39, BoxDragon = 49, BoxCeleste = 99 })
+	Etat.changer("styles", { titre_fleurs = true, skin_Erable_EpeePetale = true, skin_Lave_EpeePetale = true })
+	Etat.changer("porte", { titre = "titre_fleurs", skin_EpeePetale = "Lave" })
 	Etat.changer("record", 13)
 	Etat.changer("decouverts", { Fourmi = true, Chenille = true, Frelon = true })
 	local a = Api.actions
@@ -113,6 +115,29 @@ function Demo.lancer()
 			Etat.changer("pieces", Etat.v.pieces - s.prix)
 			Etat.changer("styles", styles)
 		end
+		Etat.changer("porte", porte)
+	end)
+	local function tirer(id: string)
+		local theme, arme = Skins.tirer(Skins.parBox[id], Random.new())
+		local styles = table.clone(Etat.v.styles)
+		styles[Skins.id(theme, arme)] = true
+		Etat.changer("styles", styles)
+		Api.box(id, theme, arme)
+	end
+	a.OuvrirBox:quand(function(id: string)
+		Etat.changer("pieces", Etat.v.pieces - (Skins.parBox[id].prix or 0))
+		tirer(id)
+	end)
+	a.AcheterRobux:quand(function(id: string)
+		if id == "Respawn" then
+			Api.mort(nil)
+		else
+			tirer(id)
+		end
+	end)
+	a.Skin:quand(function(theme: string, arme: string)
+		local porte = table.clone(Etat.v.porte)
+		porte["skin_" .. arme] = if porte["skin_" .. arme] == theme then "" else theme
 		Etat.changer("porte", porte)
 	end)
 	a.PrendreCadeau:quand(function()

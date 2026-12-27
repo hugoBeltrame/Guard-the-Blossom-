@@ -22,7 +22,7 @@ return function(parent: Frame, menus: any)
 	local pris: { Frame } = {}
 	local centres: { Vector2 } = {}
 	for i, lot in Styles.cadeaux do
-		local gros = lot.style ~= nil
+		local gros = lot.style ~= nil or lot.box ~= nil
 		local l, h = if gros then 94 else 43, if gros then 98 else 78
 		local y = 38 + (98 - h) / 2
 		local f = UI.cadre(c, x, y, l, h, nil, if gros then 5 else 4)
@@ -38,10 +38,14 @@ return function(parent: Frame, menus: any)
 		UI.encart(f, 0, 0, l, h, 1)
 		UI.cadre(f, 2, 2, l - 4, 13, hex(if gros then "#c9781f" else "#38276a"), 5)
 		UI.texte(f, (if gros then "JOUR " else "J") .. i, l / 2, 5, if gros then C.blanc else C.mauve, 8, "milieu", 6)
-		if lot.style then
-			local s = Styles.par[lot.style]
-			Vignettes(f, s, l / 2, 38, 6)
-			UI.texte(f, s.nom, l / 2, 61, C.rosePale, 6, "milieu", 6)
+		if gros then
+			local s = if lot.style then Styles.par[lot.style] else nil
+			if s then
+				Vignettes(f, s, l / 2, 38, 6)
+			else
+				Api.modele3d(UI.cadre(f, 4, 16, l - 8, 44, nil, 6), lot.box :: string, { anim = "Repos" })
+			end
+			UI.texte(f, if s then s.nom else "Une box Dragon", l / 2, 61, C.rosePale, 6, "milieu", 6)
 			UI.piece(f, l / 2 - 24, 82, 6)
 			UI.texte(f, "+" .. lot.pieces, l / 2 - 14, 78, C.or_, 8, "gauche", 6)
 		else

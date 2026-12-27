@@ -25,6 +25,8 @@ local Modeles = require(script.Modeles)
 local Mort = require(script.Mort)
 local Parures = require(script.Parures)
 local Sons = require(script.Sons)
+local Vitrine = require(script.Vitrine)
+local Skins: any = require(Menus:WaitForChild("Skins"))
 require(script.Effets)
 
 local enJeu = false
@@ -75,6 +77,14 @@ Reseau.quand("Cadeau", function(jour: number, pieces: number, style: string?)
 	Api.cadeau(jour, pieces, style)
 	Sons.jouer("fabriquer")
 end)
+Reseau.quand("Box", function(box: string, theme: string, arme: string, double: number?)
+	if Api.base() == nil then
+		Api.box(box, theme, arme, double)
+	else
+		-- en pleine partie, pas de grande ouverture devant les insectes
+		Message(`{Skins.parBox[box].nom} : {Skins.arme[arme]} {Skins.theme[theme].nom} !`, 5)
+	end
+end)
 Reseau.quand("Bravo", function()
 	Sons.jouer("fabriquer")
 end)
@@ -119,7 +129,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Rejouer", "RetourLobby" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Rejouer", "RetourLobby" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)
@@ -168,7 +178,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.15)
 		local proche: string?, mieux = nil, 22
-		if enJeu then
+		if enJeu and not Mort.retour(moi) then
 			for nom, l in LIEUX do
 				local d = distance(l)
 				if d < mieux then
@@ -272,6 +282,7 @@ Api.maintenir = function(oui: boolean)
 	end
 end
 Api.construire = construire
+Api.modele3d = Vitrine.creer
 Api.sauter = function()
 	local h = moi.Character and moi.Character:FindFirstChildOfClass("Humanoid")
 	-- pas h.Jump : les commandes tactiles de Roblox le remettent à false avant qu'il serve
@@ -374,6 +385,7 @@ RunService.PreRender:Connect(function(dt)
 	Mort.avancer(dt)
 	Parures.avancer()
 	Modeles.dessiner()
+	Vitrine.avancer(dt)
 	Decor.avancer(dt)
 	local nuit = workspace:GetAttribute("Nuit") == true
 	if not nuit then
@@ -466,4 +478,5 @@ moi.CharacterAdded:Connect(function()
 	Api.mort(nil)
 end)
 task.spawn(Decor.commencer)
+task.spawn(require(script.Prix) :: () -> ())
 Reseau.demander("Pret")

@@ -230,6 +230,33 @@ def bouton_repos(p, t):
     p.tourner("Coeur", z=360 * t)
 
 
+def bouton_attente(p, t):
+    """Toute l'attente avant le retour : la pousse perce, grandit d'un cran à chaque grand battement, gonfle, puis tremble."""
+    crans = (.09, .3, .5, .7, .88)
+    haut = cles(t, (0, -46), (.03, -42), (.075, -17), (.095, -20), (.3, -20), (.325, -11.5), (.345, -14), (.5, -14), (.525, -6), (.545, -8.5),
+                (.7, -8.5), (.725, -1.5), (.745, -3.5), (.88, -3.5), (.905, 1.6), (.925, 0))
+    plie = max(0, min(1, (haut + 20) / 17))                 # il sort bien droit de terre, puis il penche la tête
+    p.bouger("Tige1", z=haut)
+    # le coeur bat de plus en plus vite, de plus en plus fort
+    bat = max(0, math.sin(math.tau * (9 * t + 14 * t * t))) ** 3 * min(1, t * 8)
+    fort = .35 + .65 * t
+    vent = sin(6 * t)
+    peur = max(0, (t - .9) / .1)                            # la fin : il tremble, il va s'ouvrir
+    for i in range(1, 5):
+        p.tourner(f"Tige{i}", x=plie * (-13 * (1 - .75 * peur) + 2.5 * vent), y=(.3 + .7 * plie) * 3 * sin(5 * t + .1 * i) + 2.2 * peur * sin(46 * t + i * .3))
+    p.tourner("Tete", x=plie * (-38 * (1 - .9 * peur) + 4 * sin(6 * t - .1)), z=40 * cles(t, (.5, 0), (.56, 1), (1, 1)))
+    ouvrir_bouton(p, 2 + 12 * bat * fort + 5 * cles(t, (.45, 0), (.9, 1)) - 6 * peur)
+    p.bouger("Coeur", z=(1.2 * bat + 1.4 * peur) * fort)
+    p.tourner("Coeur", z=360 * (2 * t + 5 * t * t))
+    for i in range(5):
+        saut = sum(cles(t, (d - .004, 0), (d + .012, 1.8), (d + .04, 0)) for d in crans)
+        p.bouger(f"Motte{i + 1}", z=cles(t, (0, -5), (.03 + i * .004, 1.6), (.06, 0)) + saut)
+        p.tourner(f"Motte{i + 1}", z=60 * cles(t, (0, 1), (.06, 0)))
+    for i, s in ((1, 1), (2, -1)):
+        d = (.5, .7)[i - 1]                                 # une feuille se déplie, puis l'autre
+        p.tourner(f"Feuille{i}", y=-s * (cles(t, (d, 95), (d + .04, -18), (d + .09, 0)) - 6 - 6 * sin(8 * t + i * .2)))
+
+
 def bouton_eclot(p, t):
     bouton_pose(p, 0, False)
     k = cles(t, (0, 0), (.25, 1), (1, 1))
@@ -356,6 +383,6 @@ def echantillonner(m, n, fn):
 # nom -> (fabrique, {animation: (images, fonction, boucle)})
 CATALOGUE = {
     "Corps": (perso.mannequin, {"Mort": (78, MORT, False), "Apparition": (78, APPARITION, False)}),
-    "Bouton": (bouton, {"Pousse": (36, bouton_pousse, False), "Repos": (60, bouton_repos, True), "Eclot": (24, bouton_eclot, False)}),
+    "Bouton": (bouton, {"Pousse": (36, bouton_pousse, False), "Repos": (60, bouton_repos, True), "Attente": (360, bouton_attente, False), "Eclot": (24, bouton_eclot, False)}),
     "Fleur": (fleur, {"Eclosion": (84, fleur_eclosion, False)}),
 }

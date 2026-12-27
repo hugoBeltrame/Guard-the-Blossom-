@@ -1,8 +1,11 @@
 --!strict
 -- Un joueur tombe : son double joue la chute, part en pixels, et un bouton de fleur garde sa place.
+-- Le bouton pousse pendant tout le décompte : quand il est prêt, le joueur revient.
 -- Il revient : une grande fleur sort de terre, s'ouvre, et il en bondit. Les animations viennent de Blender (assets/joueur).
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
+local RS = game:GetService("ReplicatedStorage")
+local Catalogue = require(RS.Jeu.Catalogue)
 local Effets = require(script.Parent.Effets)
 local Modeles = require(script.Parent.Modeles)
 local Pantin = require(script.Parent.Pantin)
@@ -193,6 +196,7 @@ type Tombe = {
 }
 local tombes: { [Instance]: Tombe } = {}
 local PAUSE = 2.1 -- le bouton pousse quand le corps vient de s'écrouler
+local POUSSE = Catalogue.Bouton.anims.Attente.duree
 
 local function etiquette(p: Instance): (BillboardGui, TextLabel, Frame, Frame)
 	local g = Instance.new("BillboardGui")
@@ -266,7 +270,6 @@ local function avancerTombe(x: Tombe, dt: number)
 	if not vue and x.t > (if x.joueur then PAUSE else 0) then
 		vue = Modeles.creer("Bouton", dossier, teinte(x.joueur))
 		vue:placer(CFrame.new(p.Position) * CFrame.Angles(0, p.Position.X, 0))
-		vue:jouer("Pousse", 1, "Repos")
 		x.vue = vue
 		Sons.jouer("feuillage", p.Position, 0.8)
 	end
@@ -274,7 +277,10 @@ local function avancerTombe(x: Tombe, dt: number)
 		return
 	end
 	local releve = (p:GetAttribute("Releve") or 0) :: number
-	vue.vitesse = 1 + 2.5 * releve -- son coeur bat plus vite quand on l'aide
+	local debut, retour = (p:GetAttribute("Debut") :: number) + PAUSE, p:GetAttribute("Retour") :: number
+	local k = math.clamp((workspace:GetServerTimeNow() - debut) / math.max(0.1, retour - debut), 0, 1)
+	-- quand on l'aide, il finit de pousser d'un coup
+	vue:regler("Attente", POUSSE * (k + (1 - k) * releve))
 	vue:avancer(dt)
 	x.lueur.Brightness = math.min(1, x.t - PAUSE) * (0.7 + 0.5 * math.sin(x.t * 6) + 2 * releve)
 	-- ce qu'il faut faire, pour ceux qui sont encore debout

@@ -21,33 +21,37 @@ return function(parent: Frame, menus: any)
 		Anim.pulser(bourse, 0.2)
 	end)
 
-	local h = if menus.tactile then 26 else 20 -- plus gros au doigt
+	-- de petites images et leur nom : on voit le lobby, pas les boutons
+	local cote = if menus.tactile then 24 else 18
 	local liste = {
-		{ "cadeau", "CADEAU DU JOUR", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", "AMÉLIORATIONS", "violet", "ic_epee" },
-		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "classement", "MEILLEURES NUITS", "violet", "ic_coche" },
+		{ "cadeau", "CADEAU", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", "AMÉLIORER", "violet", "ic_epee" },
+		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "classement", "RECORDS", "violet", "ic_coche" },
 	}
-	local large = 154
-	for _, b in liste do
-		local t = menus.touche(b[1])
-		large = math.max(large, ((utf8.len(b[2]) or 0) + (if t then #t + 3 else 0)) * 8 + 28)
-	end
 	for i, b in liste do
-		local t = menus.touche(b[1])
-		-- au doigt, deux colonnes : le bas à gauche est au pouce qui fait marcher
-		local col, rang = if menus.tactile then (i - 1) // 3 else 0, if menus.tactile then (i - 1) % 3 else i - 1
-		local bt = UI.bouton(cadre, if t then `{b[2]} ({t})` else b[2], x + col * (large + 8), y + 26 + rang * (h + 8), large, h, function()
+		-- au doigt, deux rangées : le bas à gauche est au pouce qui fait marcher
+		local col, rang = if menus.tactile then (i - 1) % 3 else 0, if menus.tactile then (i - 1) // 3 else i - 1
+		local bx, by = x + col * 56 + (if menus.tactile then 14 else 0), y + 24 + rang * (cote + (if menus.tactile then 16 else 7))
+		local function ouvrir()
 			menus.ouvrir(b[1])
-		end, { style = b[3], icone = b[4], z = 3 })
+		end
+		local bt = UI.bouton(cadre, "", bx, by, cote, cote, ouvrir, { style = b[3], icone = b[4], z = 3, petales = false })
+		local t = menus.touche(b[1])
+		local nom = if t then `{b[2]} ({t})` else b[2]
+		if menus.tactile then
+			UI.texte(cadre, nom, bx + cote / 2, by + cote + 5, C.blanc, 6, "milieu", 3)
+		else
+			UI.texte(cadre, nom, bx + cote + 5, by + cote / 2 - 2, C.blanc, 6, "gauche", 3)
+		end
 		if b[1] == "cadeau" then
 			-- une pastille rouge saute tant qu'il attend
-			local point = UI.cadre(bt.cadre, large - 6, -4, 12, 12, nil, 12)
-			UI.bloc(point, 0, 0, 12, 12, C.encre, 1)
-			UI.bloc(point, 1, 1, 10, 10, C.rouge, 2)
-			UI.texte(point, "!", 6.5, 2, C.blanc, 8, "milieu", 3)
+			local point = UI.cadre(bt.cadre, cote - 5, -4, 9, 9, nil, 12)
+			UI.bloc(point, 0, 0, 9, 9, C.encre, 1)
+			UI.bloc(point, 1, 1, 7, 7, C.rouge, 2)
+			UI.texte(point, "!", 5, 2, C.blanc, 6, "milieu", 3)
 			Anim.boucle(point, function(tt)
 				local info = Etat.v.cadeau
 				point.Visible = info ~= nil and info.pret
-				point.Position = UDim2.fromOffset(large - 6, -4 - math.abs(math.sin(tt * 4)) * 4)
+				point.Position = UDim2.fromOffset(cote - 5, -4 - math.abs(math.sin(tt * 4)) * 3)
 				return false
 			end)
 		end

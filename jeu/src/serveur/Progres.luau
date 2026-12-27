@@ -10,6 +10,7 @@ local A: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Ameliorat
 local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
 
 local S: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Styles)
+local K: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Skins)
 
 local Progres = {}
 
@@ -66,12 +67,17 @@ function Progres.envoyer(j: Player)
 	Reseau.a(j, "Etat", "decouverts", p.insectes)
 	Reseau.a(j, "Etat", "styles", p.styles)
 	Reseau.a(j, "Etat", "porte", p.porte)
+	Reseau.a(j, "Etat", "credits", p.credits)
 	Reseau.a(j, "Etat", "record", p.record)
 	Reseau.a(j, "Etat", "cadeau", if Memoire.sur(j) then Progres.cadeau(j) else nil)
 	-- ce qu'il porte se voit chez tout le monde
 	for _, f in S.familles do
 		local id = p.porte[f.id]
 		j:SetAttribute("Style_" .. f.id, if id and p.styles[id] then id else nil)
+	end
+	for _, a in K.armes do
+		local theme = p.porte["skin_" .. a.id]
+		j:SetAttribute("Skin_" .. a.id, if theme and p.styles[K.id(theme, a.id)] then theme else nil)
 	end
 end
 
@@ -125,6 +131,58 @@ function Progres.style(j: Player, id: any)
 	Progres.envoyer(j)
 end
 
+------------------------------------------------------------ box de skins
+local alea = Random.new()
+
+-- Tire un skin et le donne. Un double devient des pièces. `plus` : ce qui change en même temps.
+function Progres.tirer(j: Player, box: any, plus: any?): (string, string, number?)
+	local theme, arme = K.tirer(box, alea)
+	local id = K.id(theme, arme)
+	local double: number? = if Memoire.profil(j).styles[id] then K.rangs[K.theme[theme].rang].double else nil
+	local change = if plus then table.clone(plus) else {}
+	if double then
+		change.pieces = (change.pieces or 0) + double
+	else
+		change.styles = { [id] = true }
+	end
+	Memoire.changer(j, change)
+	return theme, arme, double
+end
+
+-- Ouvre une box payée en pièces
+function Progres.box(j: Player, id: any)
+	local box = if type(id) == "string" then K.parBox[id] else nil
+	if not box or not box.prix then
+		return
+	end
+	if not Memoire.sur(j) then
+		Reseau.a(j, "Message", "Tes pièces ne sont pas encore chargées")
+		return
+	end
+	local manque = box.prix - Memoire.profil(j).pieces
+	if manque > 0 then
+		Reseau.a(j, "Message", "Il te manque " .. manque .. " pièces")
+		return
+	end
+	local theme, arme, double = Progres.tirer(j, box, { pieces = -box.prix })
+	Reseau.a(j, "Box", box.id, theme, arme, double)
+	Progres.envoyer(j)
+	task.spawn(Memoire.sauver, j)
+end
+
+-- Met un skin sur une arme, ou l'enlève s'il y est déjà
+function Progres.skin(j: Player, theme: any, arme: any)
+	if type(theme) ~= "string" or type(arme) ~= "string" or not K.theme[theme] or not K.arme[arme] or not Memoire.sur(j) then
+		return
+	end
+	local p = Memoire.profil(j)
+	if p.styles[K.id(theme, arme)] then
+		local cle = "skin_" .. arme
+		Memoire.changer(j, { porte = { [cle] = if p.porte[cle] == theme then "" else theme } })
+		Progres.envoyer(j)
+	end
+end
+
 ------------------------------------------------------------ cadeau du jour
 Progres.decalage = 0 -- pour les essais dans Studio : avance de quelques jours
 local function aujourdhui(): number
@@ -160,6 +218,16 @@ function Progres.prendre(j: Player)
 	Memoire.changer(j, { pieces = pieces, styles = styles, porte = porte, cadeau = { n = p.cadeau.n + 1, date = aujourdhui() } })
 	Progres.envoyer(j)
 	Reseau.a(j, "Cadeau", info.jour, pieces, next(styles))
+	if c.box then
+		local theme, arme, double = Progres.tirer(j, K.parBox[c.box])
+		-- d'abord les pièces du cadeau à l'écran, puis la box
+		task.delay(2, function()
+			if j.Parent then
+				Reseau.a(j, "Box", c.box, theme, arme, double)
+				Progres.envoyer(j)
+			end
+		end)
+	end
 	task.spawn(Memoire.sauver, j)
 end
 

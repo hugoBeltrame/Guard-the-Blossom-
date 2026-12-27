@@ -6,25 +6,7 @@ local Styles = require(M.Styles)
 local UI = require(M.UI)
 local C = UI.C
 
--- un chiffre par carré : le numéro du ton ; un point : rien ; e : contour ; m : manche
-local EPEE = {
-	"...........ee",
-	"..........e5e",
-	".........e54e",
-	"........e543e",
-	".......e543e.",
-	"......e543e..",
-	".e...e543e...",
-	"e4e.e543e....",
-	"e34e543e.....",
-	".e3443e......",
-	"..e33ee......",
-	".eme343e.....",
-	"eme..e33e....",
-	"ee....ee.....",
-}
--- une arme garde toujours ses vraies couleurs, seuls les grains autour changent
-local LAME = { "#6b3d22", "#c9781f", "#d768c4", "#ff9fe0", "#ffe3f8" }
+-- un chiffre par carré : le numéro du ton ; un point : rien ; e : contour ; o : le coeur
 local FLEUR = {
 	".......eee.......",
 	"......e333e......",
@@ -58,7 +40,7 @@ local function dessiner(parent: Instance, plan: { string }, tons: { string }, co
 			end
 			if c ~= "." then
 				local n = tonumber(c)
-				local couleur = if n then Color3.fromHex(tons[math.min(n, #tons)]) elseif c == "m" then Color3.fromHex("#8c4f2b") elseif c == "o" then C.or_ else C.encre
+				local couleur = if n then Color3.fromHex(tons[math.min(n, #tons)]) elseif c == "o" then C.or_ else C.encre
 				UI.cadre(f, (x - 1) * cote, (y - 1) * cote, (fin - x + 1) * cote, cote, couleur, 1)
 			end
 			x = fin + 1
@@ -72,22 +54,22 @@ return function(parent: Instance, s: Styles.Style, x: number, y: number, z: numb
 	local f = UI.cadre(parent, x, y, 90, 40, nil, z)
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Name = "Vignette"
-	if s.famille == "arme" or s.famille == "fleur" then
-		local d = dessiner(f, if s.famille == "arme" then EPEE else FLEUR, if s.famille == "arme" then LAME else s.tons, if s.famille == "arme" then 2.5 else 2, 2)
+	if s.famille == "fleur" then
+		local d = dessiner(f, FLEUR, s.tons, 2, 2)
 		d.AnchorPoint = Vector2.new(0.5, 0.5)
 		local phase = x * 0.05
 		Anim.boucle(d, function(t)
 			d.Position = UDim2.fromOffset(45, 20 + math.sin(t * 2.4 + phase) * 1.5)
-			d.Rotation = math.sin(t * 1.6 + phase) * (if s.famille == "arme" then 5 else 9)
+			d.Rotation = math.sin(t * 1.6 + phase) * 9
 			return false
 		end)
-		if s.brille or s.famille == "arme" then
+		if s.brille then
 			-- des grains autour
-			for i = 1, if s.famille == "arme" then 9 else 4 do
-				local e = UI.cadre(f, 0, 0, if s.famille == "arme" then 4 else 2, if s.famille == "arme" then 4 else 2, Color3.fromHex(s.tons[if s.famille == "arme" then 3 + i % 2 else #s.tons - 1]), 3)
+			for i = 1, 4 do
+				local e = UI.cadre(f, 0, 0, 2, 2, Color3.fromHex(s.tons[#s.tons - 1]), 3)
 				Anim.boucle(e, function(t)
 					local k = (t * 0.7 + i * 0.27) % 1
-					e.Position = UDim2.fromOffset(45 + math.cos(i * 1.7 + math.floor(t * 0.7 + i * 0.27)) * (if s.famille == "arme" then 34 else 20), 34 - k * 30)
+					e.Position = UDim2.fromOffset(45 + math.cos(i * 1.7 + math.floor(t * 0.7 + i * 0.27)) * 20, 34 - k * 30)
 					e.BackgroundTransparency = math.abs(k - 0.5) * 2
 					return false
 				end)

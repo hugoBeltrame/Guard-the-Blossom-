@@ -1,5 +1,5 @@
 --!strict
--- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, cadeaux, record, tuto.
+-- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, skins, achats, cadeaux, record, tuto.
 -- On n'écrit jamais un profil entier : seulement ce qui a changé, ajouté à ce qui est déjà gardé.
 -- Une lecture ratée ne peut donc rien effacer. Dans Studio, l'accès est souvent fermé : tout marche, mais rien n'est gardé.
 local DataStoreService = game:GetService("DataStoreService")
@@ -14,10 +14,12 @@ export type Profil = {
 	porte: { [string]: string }, -- famille -> style porté, "" pour rien
 	cadeau: { n: number, date: number }, -- cadeaux du jour déjà pris, et jour du dernier
 	record: number, -- plus grand nombre de nuits en mode sans fin
+	credits: { [string]: number }, -- payés en Robux, pas encore utilisés
+	achats: { [string]: boolean }, -- reçus Roblox déjà honorés : jamais deux fois le même
 }
 type Fiche = {
 	vu: Profil, -- ce que le jeu utilise
-	reste: Profil, -- ce qui n'est pas encore gardé ; `pieces` et `niveaux` sont des ajouts, le reste est une nouvelle valeur
+	reste: Profil, -- ce qui n'est pas encore gardé ; `pieces`, `niveaux` et `credits` sont des ajouts, le reste est une nouvelle valeur
 	change: boolean,
 	lu: boolean?, -- nil : lecture en cours ; false : elle a raté
 	ecrit: boolean,
@@ -25,7 +27,7 @@ type Fiche = {
 local fiches: { [Player]: Fiche } = {}
 
 local function vide(): Profil
-	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0 }
+	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, credits = {}, achats = {} }
 end
 
 local function coffre(): DataStore?
@@ -55,6 +57,12 @@ local function ajouter(p: Profil, plus: Profil)
 		p.cadeau = plus.cadeau
 	end
 	p.record = math.max(p.record, plus.record)
+	for id, n in plus.credits do
+		p.credits[id] = (p.credits[id] or 0) + n
+	end
+	for recu in plus.achats do
+		p.achats[recu] = true
+	end
 end
 
 local function relire(brut: any): Profil
@@ -86,6 +94,16 @@ local function relire(brut: any): Profil
 			p.cadeau = { n = brut.cadeau.n, date = brut.cadeau.date }
 		end
 		p.record = if type(brut.record) == "number" then brut.record else 0
+		if type(brut.credits) == "table" then
+			for id, n in brut.credits do
+				p.credits[id] = n
+			end
+		end
+		if type(brut.achats) == "table" then
+			for recu in brut.achats do
+				p.achats[recu] = true
+			end
+		end
 	end
 	return p
 end
@@ -139,6 +157,7 @@ end
 type Ajout = {
 	pieces: number?, niveaux: { [string]: number }?, insectes: { [string]: boolean }?, tuto: boolean?,
 	styles: { [string]: boolean }?, porte: { [string]: string }?, cadeau: { n: number, date: number }?, record: number?,
+	credits: { [string]: number }?, achats: { [string]: boolean }?,
 }
 function Memoire.changer(j: Player, plus: Ajout)
 	local f = fiches[j]
@@ -146,6 +165,7 @@ function Memoire.changer(j: Player, plus: Ajout)
 		local p: Profil = {
 			pieces = plus.pieces or 0, niveaux = plus.niveaux or {}, insectes = plus.insectes or {}, tuto = plus.tuto == true,
 			styles = plus.styles or {}, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0,
+			credits = plus.credits or {}, achats = plus.achats or {},
 		}
 		ajouter(f.vu, p)
 		ajouter(f.reste, p)
@@ -187,11 +207,14 @@ local function garder(j: Player, f: Fiche)
 	f.ecrit = false
 end
 
-function Memoire.sauver(j: Player)
+-- Renvoie vrai si tout est bien gardé
+function Memoire.sauver(j: Player): boolean
 	local f = fiches[j]
-	if f then
-		garder(j, f)
+	if not f then
+		return false
 	end
+	garder(j, f)
+	return not f.change
 end
 
 function Memoire.tutoFait(j: Player): boolean

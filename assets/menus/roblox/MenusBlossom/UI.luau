@@ -510,6 +510,15 @@ function UI.piece(parent: Instance, x: number, y: number, z: number?): Frame
 	return f
 end
 
+-- Le signe des Robux : une lettre spéciale des polices de Roblox. (x, y) est son centre.
+function UI.robux(parent: Instance, x: number, y: number, taille: number, z: number?): TextLabel
+	local t = etiquette(parent, "\u{E002}", taille, C.blanc, Enum.TextXAlignment.Center)
+	t.Font = Enum.Font.BuilderSansBold
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position, t.Size, t.ZIndex = xy(x, y), xy(taille + 4, taille + 2), z or 2
+	return t
+end
+
 -- Barre de défilement verticale : renvoie le cadre à remplir et la fonction qui fixe sa hauteur
 function UI.liste(parent: Instance, x: number, y: number, l: number, h: number): (ScrollingFrame, (number) -> ())
 	local s = Instance.new("ScrollingFrame")

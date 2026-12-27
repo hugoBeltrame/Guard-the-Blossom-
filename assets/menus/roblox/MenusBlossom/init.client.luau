@@ -27,6 +27,7 @@ local ECRANS = {
 	accueil = require(script.Ecrans.Accueil),
 	boutique = require(script.Ecrans.Boutique),
 	styles = require(script.Ecrans.Styles),
+	ouverture = require(script.Ecrans.Ouverture),
 	cadeau = require(script.Ecrans.Cadeau),
 	classement = require(script.Ecrans.Classement),
 	groupe = require(script.Ecrans.Groupe),
@@ -214,6 +215,7 @@ function menus.lieu()
 	end
 end
 
+local tombe: Retour.Retour? = nil -- l'écran « tu es tombé »
 local passage = false
 function menus.passage(): boolean
 	return passage
@@ -279,7 +281,6 @@ end
 Api.cadeau = function(jour: number, pieces: number, style: string?)
 	menus.cadeau(jour, pieces, style)
 end
-local tombe: Retour.Retour? = nil
 Api.releve = function(par: string?, k: number)
 	if tombe then
 		tombe.aider(par, k)
@@ -296,8 +297,11 @@ Api.mort = function(secondes: number?)
 	end
 	if secondes then
 		menus.fermer()
-		tombe = Retour(dessus, menus.vl, menus.vh, secondes)
+		tombe = Retour(dessus, menus, secondes)
 	end
+end
+Api.box = function(box: string, theme: string, arme: string, double: number?)
+	menus.ouvrir("ouverture", { box = box, theme = theme, arme = arme, double = double })
 end
 Api.decouverte = function(id: string, pieces: number)
 	Decouverte(dessus, menus, id, pieces)
@@ -415,6 +419,8 @@ Anim.boucle(racine, function(_, dt)
 		ou = if calque.nom ~= "construction" then calque.cadre else nil
 	elseif base.nom == "titre" or base.nom == "fin" then
 		ou = bas
+	elseif tombe and tombe.payable() then
+		ou = tombe.cadre -- le bouton de respawn
 	end
 	if ou ~= dernierLieu then
 		dernierLieu, dernier, depuis = ou, nil, 0

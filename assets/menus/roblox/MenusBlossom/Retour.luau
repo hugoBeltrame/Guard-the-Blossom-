@@ -1,15 +1,19 @@
 --!strict
--- On est tombé : l'écran rougit, et un grand chiffre compte les secondes avant le retour.
+-- On est tombé : l'écran rougit, un grand chiffre compte les secondes avant le retour,
+-- et un bouton en bas permet de revenir tout de suite pour quelques Robux.
 local M = script.Parent
 local Anim = require(M.Anim)
+local Api = require(M.Api)
 local Dessins = require(M.Dessins)
+local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local UI = require(M.UI)
 local C = UI.C
 
-export type Retour = { cadre: Frame, regler: (number) -> (), aider: (string?, number) -> () }
+export type Retour = { cadre: Frame, regler: (number) -> (), aider: (string?, number) -> (), payable: () -> boolean }
 
-return function(parent: Instance, vl: number, vh: number, secondes: number): Retour
+return function(parent: Instance, menus: any, secondes: number): Retour
+	local vl, vh = menus.vl, menus.vh
 	local fin = os.clock() + secondes
 	local f = UI.cadre(parent, 0, 0, vl, vh, Color3.fromHex("#2a0612"), 55)
 	f.Name = "Retour"
@@ -56,8 +60,37 @@ return function(parent: Instance, vl: number, vh: number, secondes: number): Ret
 		end
 		return false
 	end)
+
+	------------------------------------------------------------ le bouton de respawn, au-dessus de la barre rapide
+	local gros = menus.tactile
+	local lb, hb = if gros then 150 else 132, if gros then 26 else 20
+	local pied = UI.cadre(f, vl / 2, vh + 40, lb, hb, nil, 6)
+	pied.AnchorPoint = Vector2.new(0.5, 1)
+	local bouton = UI.bouton(pied, "RESPAWN", 0, 0, lb, hb, function()
+		Api.actions.AcheterRobux:emettre("Respawn")
+	end, { style = "vert", reflet = true })
+	local signe = UI.robux(bouton.corps, 0, hb / 2, 12, 8)
+	local function payable(): boolean
+		-- jamais pendant le tuto
+		return Etat.v.tuto == nil and ((Etat.v.credits.Respawn or 0) > 0 or (Etat.v.robux.Respawn or 0) > 0)
+	end
+	local function prix()
+		pied.Visible = payable()
+		local gratuits, cout = Etat.v.credits.Respawn or 0, tostring(Etat.v.robux.Respawn or 0)
+		signe.Visible = gratuits == 0
+		bouton.texte(if gratuits > 0 then `RESPAWN OFFERT ({gratuits})` else `RESPAWN {cout}  `)
+		signe.Position = UDim2.fromOffset(lb / 2 + (8 + #cout) * 4 + 2, hb / 2)
+	end
+	for _, cle in { "credits", "robux", "tuto" } do
+		Etat.quand(f, cle, prix)
+	end
+	prix()
+	-- il monte après la chute
+	Anim.vers(pied, 0.5, { Position = UDim2.fromOffset(vl / 2, vh - menus.marges.b - 54) }, Anim.elan, 0.9)
+	UI.foyer = bouton.cadre
 	return {
 		cadre = f,
+		payable = payable,
 		regler = function(s: number)
 			fin = os.clock() + s
 		end,

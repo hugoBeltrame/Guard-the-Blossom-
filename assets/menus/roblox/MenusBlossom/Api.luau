@@ -27,6 +27,9 @@ Api.actions = {
 	CreerGroupe = Signal.nouveau(), -- (nombre de joueurs, amis seulement, sans fin)
 	Acheter = Signal.nouveau(), -- (amélioration)
 	Style = Signal.nouveau(), -- (style) : achète, enfile ou enlève
+	OuvrirBox = Signal.nouveau(), -- (box) : payée en pièces
+	AcheterRobux = Signal.nouveau(), -- (produit) : une box ou "Respawn"
+	Skin = Signal.nouveau(), -- (thème, arme) : le met ou l'enlève
 	PrendreCadeau = Signal.nouveau(),
 	Classement = Signal.nouveau(), -- demande la liste
 	QuitterGroupe = Signal.nouveau(),
@@ -55,6 +58,7 @@ Api.lobby = function() end
 Api.fin = function(_gagne: boolean) end
 Api.annoncer = function(_genre: string, _n: number?, _special: string?) end
 Api.cadeau = function(_jour: number, _pieces: number, _style: string?) end -- le cadeau du jour est donné
+Api.box = function(_box: string, _theme: string, _arme: string, _double: number?) end -- une box s'ouvre ; double : pièces reçues à la place
 Api.gain = function(_id: string, _n: number) end
 Api.decouverte = function(_id: string, _pieces: number) end
 Api.mort = function(_secondes: number?) end -- on est tombé : décompte avant le retour ; nil quand on revient
@@ -71,6 +75,10 @@ Api.sauter = function() end
 Api.construire = function() end
 -- À remplacer par le jeu : appelé quand on veut ouvrir la table ou le trou, loin des deux
 Api.troploin = function() end
+-- À remplacer par le jeu : montre un modèle 3D dans un cadre (voir client/Vitrine)
+Api.modele3d = function(_cadre: GuiObject, _id: string, _options: any?): { jouer: (string, string?) -> (), tourner: (number?) -> () }
+	return { jouer = function() end, tourner = function() end }
+end
 -- À remplacer par le jeu : dit si un panneau peut s'ouvrir maintenant
 Api.peutOuvrir = function(_nom: string): boolean return true end
 

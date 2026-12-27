@@ -21,7 +21,7 @@ def main(sortie, quoi, n=12, par=6, azimut=35):
     TMP.mkdir(exist_ok=True)
     scene.vider()
     troupe = {"mort": [("Corps", "Mort", 0)], "apparition": [("Corps", "Apparition", 0), ("Fleur", "Eclosion", 0)], "bouton": [("Bouton", "Pousse", 0)],
-              "repos": [("Bouton", "Repos", 0)], "eclot": [("Bouton", "Eclot", 0)]}[quoi]
+              "repos": [("Bouton", "Repos", 0)], "attente": [("Bouton", "Attente", 0)], "eclot": [("Bouton", "Eclot", 0)]}[quoi]
     px, pz = (9, 9.5) if quoi == "apparition" else (8, 7) if quoi == "mort" else (4.5, 6)
     for nom, anim, _ in troupe:
         fab, anims = J.CATALOGUE[nom]

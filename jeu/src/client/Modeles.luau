@@ -5,6 +5,7 @@ Montre et anime un modèle de l'arsenal ou un insecte.
 	local v = Modeles.creer("Fourmi", dossier)
 	v:placer(cframe) ; v:jouer("Marche", 1.5) ; v:avancer(dt) ; v:detruire()
 	Modeles.dessiner()      -- une fois par image, après tous les avancer()
+	Modeles.creer("EpeePetale", dossier, nil, "Lave") -- la même arme avec un skin
 
 Si le vrai maillage est dans ReplicatedStorage.Maillages, il est utilisé ; sinon le modèle est fait de Parts.
 Les animations sont les mêmes dans les deux cas : elles bougent les os nous-mêmes, rien à publier.
@@ -117,8 +118,15 @@ local function teindre(g: Gabarit, t: Teinte): Gabarit
 	return n
 end
 
+-- Les skins d'une arme (assets/skins) : d'autres pièces sur les mêmes os, chargées quand on en a besoin
+local function skinDe(objet: string, theme: string): any?
+	local d = (RS :: any).Modeles:FindFirstChild("skins")
+	local m = d and d:FindFirstChild(objet)
+	return if m then (require :: any)(m)[theme] else nil
+end
+
 -- Les Parts d'un modèle, fabriquées une fois puis copiées
-local function gabarit(id: string, s: Source, teinte: Teinte?): Gabarit
+local function gabarit(id: string, s: Source, teinte: Teinte?, skin: any?, cle: string?): Gabarit
 	if teinte then
 		local cle = id .. "|" .. teinte.id
 		if not gabarits[cle] then
@@ -126,10 +134,11 @@ local function gabarit(id: string, s: Source, teinte: Teinte?): Gabarit
 		end
 		return gabarits[cle]
 	end
-	if gabarits[id] then
-		return gabarits[id]
+	local nom = cle or id
+	if gabarits[nom] then
+		return gabarits[nom]
 	end
-	local m = s.modeles[id]
+	local m = skin or s.modeles[id]
 	local b = octets(m.boites)
 	local n = buffer.len(b) // 14
 	local g: Gabarit = { pieces = {}, os = {}, decale = {} }
@@ -147,7 +156,7 @@ local function gabarit(id: string, s: Source, teinte: Teinte?): Gabarit
 		g.os[i + 1] = buffer.readu8(b, o)
 		g.decale[i + 1] = CFrame.new(Vector3.new(buffer.readi16(b, o + 2), buffer.readi16(b, o + 4), buffer.readi16(b, o + 6)) / 200)
 	end
-	gabarits[id] = g
+	gabarits[nom] = g
 	return g
 end
 
@@ -208,7 +217,7 @@ export type Vue = typeof(setmetatable({} :: {
 	fini: boolean,
 }, Vue))
 
-function Modeles.creer(id: string, parent: Instance, teinte: Teinte?): Vue
+function Modeles.creer(id: string, parent: Instance, teinte: Teinte?, theme: string?): Vue
 	local f = Catalogue[id]
 	local s = charger(f.objet, f.famille)
 	local dossier = Instance.new("Model")
@@ -218,10 +227,11 @@ function Modeles.creer(id: string, parent: Instance, teinte: Teinte?): Vue
 		racine = CFrame.identity, locaux = table.create(#s.os, CFrame.identity), monde = table.create(#s.os, CFrame.identity),
 		force = {}, anim = nil, nom = "", t = 0, vitesse = 1, fondu = 1, suite = nil, fini = false,
 	}, Vue) :: any
+	local skin = if theme then skinDe(f.objet, theme) else nil
 	local maillages = RS:FindFirstChild("Maillages")
 	local source = maillages and maillages:FindFirstChild(id)
-	-- un maillage a ses couleurs peintes : avec un style, on prend toujours les Parts
-	if not teinte and source and source:IsA("MeshPart") then
+	-- un maillage a ses couleurs peintes : avec un style ou un skin, on prend toujours les Parts
+	if not teinte and not skin and source and source:IsA("MeshPart") then
 		local peau = source:Clone()
 		peau.Anchored, peau.CanCollide, peau.CanQuery, peau.CanTouch = true, false, false, false
 		for _, b in peau:GetDescendants() do
@@ -244,7 +254,8 @@ function Modeles.creer(id: string, parent: Instance, teinte: Teinte?): Vue
 		self.peauDecale = CFrame.new(c[1], c[2], c[3])
 		peau.Parent = dossier
 	else
-		local g = gabarit(id, s, teinte)
+		-- le skin est le même pour les deux niveaux de l'arme
+		local g = gabarit(id, s, teinte, skin, if skin then `{f.objet}|{theme}` else nil)
 		self.os, self.decale = g.os, g.decale
 		for i, p in g.pieces do
 			local c = p:Clone()
@@ -274,6 +285,14 @@ function Vue.jouer(self: Vue, nom: string, vitesse: number?, suite: string?)
 	self.fondu = 0
 end
 
+-- Montre un instant précis d'une animation, sans la laisser avancer toute seule
+function Vue.regler(self: Vue, nom: string, t: number)
+	if self.nom ~= nom then
+		self:jouer(nom, 0)
+	end
+	self.vitesse, self.t, self.fini = 0, t, false
+end
+
 -- Tourne un os en plus de l'animation (tourelles qui visent)
 function Vue.tourner(self: Vue, os: string, cf: CFrame)
 	local i = self.source.noms[os]
@@ -288,7 +307,10 @@ function Vue.ou(self: Vue, os: string): CFrame
 	return if i then self.monde[i] else self.racine
 end
 
-function Vue.avancer(self: Vue, dt: number)
+-- `lot` : pour un modèle montré dans un menu, ses pièces vont dans ces deux listes au lieu de celles du monde
+function Vue.avancer(self: Vue, dt: number, lot: { pieces: { BasePart }, cadres: { CFrame } }?)
+	local lotPieces = if lot then lot.pieces else lotPieces
+	local lotCadres = if lot then lot.cadres else lotCadres
 	local s, a = self.source, self.anim
 	if a then
 		self.t += dt * self.vitesse
