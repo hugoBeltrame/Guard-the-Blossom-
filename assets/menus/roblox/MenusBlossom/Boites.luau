@@ -21,7 +21,7 @@ local function pied(page: Frame, menus: any, texte: string, retour: () -> ())
 	for i, l in UI.couper(texte, 280, 6) do
 		UI.texte(page, l, 6, 137 + i * 8, C.rosePale, 6, "gauche", 6)
 	end
-	UI.foyer = UI.bouton(page, "RETOUR", 300, 144, 100, if menus.tactile then 19 else 17, retour, { style = "violet", z = 6, petales = false }).cadre
+	UI.foyer = UI.bouton(page, "RETOUR", 292, 142, 100, if menus.tactile then 19 else 17, retour, { style = "violet", z = 6, petales = false }).cadre
 end
 
 -- Les seize armes d'un skin, en vrai
@@ -35,7 +35,7 @@ local function armes(page: Frame, menus: any, theme: string, chance: number, ret
 		UI.texte(carte, a.nom, 24, 50, C.blanc, 6, "milieu", 6)
 		Anim.surgir(carte, 0.015 * i)
 	end
-	pied(page, menus, `Chaque arme a la même chance de sortir : {Skins.pourcent(chance / #Skins.armes)}.`, retour)
+	pied(page, menus, `Chaque arme a la même chance : {Skins.pourcent(chance / #Skins.armes)}.`, retour)
 end
 
 -- Tout ce que la box peut donner, en 3D, avant de l'acheter : chaque chance est écrite, leur somme fait 100 %

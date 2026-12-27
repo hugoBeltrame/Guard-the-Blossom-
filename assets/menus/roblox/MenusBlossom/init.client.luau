@@ -285,7 +285,12 @@ Api.annoncer = function(genre: string, n: any, special: string?, vedette: string
 	if #bandeaux == 1 then
 		task.spawn(function()
 			while bandeaux[1] do
-				task.wait(bandeaux[1]())
+				-- un bandeau raté ne doit pas empêcher les suivants
+				local ok, duree = pcall(bandeaux[1])
+				if not ok then
+					warn("Bandeau : " .. tostring(duree))
+				end
+				task.wait(if ok then duree else 0)
 				table.remove(bandeaux, 1)
 			end
 		end)

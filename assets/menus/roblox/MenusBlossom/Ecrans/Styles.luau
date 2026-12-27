@@ -41,7 +41,7 @@ return function(parent: Frame, menus: any)
 		end
 		-- quinze animaux par page, ou quatre fleurs
 		local animaux = famille == "compagnon"
-		local colonnes, l, haut = if animaux then 5 else 4, if animaux then 78 else 97, if animaux then 53 else 78
+		local colonnes, l, haut = if animaux then 5 else 4, if animaux then 78 else 97, if animaux then 51 else 78
 		page:ClearAllChildren()
 		local i = 0
 		for _, s in Styles.liste do
@@ -57,7 +57,7 @@ return function(parent: Frame, menus: any)
 				local animal: { jouer: (string, string?) -> (), tourner: (number?) -> () }? = nil
 				if s.modele then
 					-- le compagnon en vrai ; tant qu'on ne l'a pas, seulement son ombre
-					animal = Api.modele3d(UI.cadre(carte, 4, 2, l - 8, if menus.tactile then 25 else 27, nil, 5), s.modele, { anim = "Repos", face = -26, zoom = 1.15, ombre = not Etat.v.styles[s.id] })
+					animal = Api.modele3d(UI.cadre(carte, 4, 2, l - 8, if menus.tactile then 23 else 25, nil, 5), s.modele, { anim = "Repos", face = -26, zoom = 1.3, ombre = not Etat.v.styles[s.id] })
 				else
 					Vignettes(carte, s, 48, if menus.tactile then 21 else 24, 5)
 				end

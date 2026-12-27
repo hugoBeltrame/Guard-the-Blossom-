@@ -17,7 +17,7 @@ export type Options = {
 type Lot = { pieces: { BasePart }, cadres: { CFrame } }
 type Montre = {
 	image: ViewportFrame, monde: WorldModel, camera: Camera, vue: Modeles.Vue, silhouettes: { WorldModel }, vues: { Modeles.Vue }, lot: Lot, options: Options,
-	t: number, centre: Vector3, rayon: number, prete: boolean,
+	t: number, centre: Vector3, rayon: number, demi: Vector3, etroit: number, prete: boolean,
 }
 local montres: { [ViewportFrame]: Montre } = {}
 
@@ -28,6 +28,11 @@ local function viser(m: Montre)
 	local a = (if face then math.rad(face) elseif arme then math.rad(-62) else math.rad(22)) + m.t * (m.options.tourne or 0) * math.pi * 2
 	local loin = m.rayon / math.tan(math.rad(m.camera.FieldOfView / 2)) * 1.06 / (m.options.zoom or 1)
 	local d = Vector3.new(math.sin(a), if face then 0.14 elseif arme then 0.18 else 0.42, -math.cos(a)).Unit
+	if m.etroit < 1 then
+		-- cadre plus haut que large : une arme longue ne doit pas être coupée sur les côtés
+		local cote = Vector3.yAxis:Cross(d).Unit:Abs():Dot(m.demi)
+		loin = math.max(loin, cote / (math.tan(math.rad(m.camera.FieldOfView / 2)) * m.etroit) * 1.12)
+	end
 	m.camera.CFrame = CFrame.lookAt(m.centre + d * loin, m.centre)
 	m.image.LightDirection = -d - Vector3.yAxis + m.camera.CFrame.RightVector * 0.5 -- la lumière suit le regard
 end
@@ -99,7 +104,7 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 	end
 	local m: Montre = {
 		image = image, monde = monde, camera = camera, vue = vue, silhouettes = silhouettes, vues = vues, lot = { pieces = {}, cadres = {} }, options = o,
-		t = 0, centre = Vector3.zero, rayon = 1, prete = false,
+		t = 0, centre = Vector3.zero, rayon = 1, demi = Vector3.one, etroit = 1, prete = false,
 	}
 	vue:placer(CFrame.identity)
 	if o.anim then
@@ -115,7 +120,9 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 			bas, haut = bas:Min(p.Position - d / 2) :: Vector3, haut:Max(p.Position + d / 2) :: Vector3
 		end
 	end
-	m.centre, m.rayon = (bas + haut) / 2, (haut - bas).Magnitude / 2
+	m.centre, m.rayon, m.demi = (bas + haut) / 2, (haut - bas).Magnitude / 2, (haut - bas) / 2
+	local taille = cadre.AbsoluteSize
+	m.etroit = if taille.X > 0 and taille.Y > 0 then math.min(1, taille.X / taille.Y) else 1
 	viser(m)
 	image.Parent = cadre
 	montres[image] = m

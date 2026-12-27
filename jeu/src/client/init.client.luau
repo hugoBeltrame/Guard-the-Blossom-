@@ -96,6 +96,23 @@ local function chauffer(ids: { string })
 	end
 end
 Reseau.quand("Chauffe", chauffer)
+-- Dans le lobby : les animaux des box, pour qu'ils aient leurs couleurs dès la première ouverture de la boutique
+local function chaufferAnimaux()
+	local ids = {}
+	for _, b in Skins.box do
+		if b.compagnons then
+			for _, c in b.chances do
+				table.insert(ids, Skins.lot(c[1]).modele)
+			end
+		end
+	end
+	chauffer(ids)
+end
+task.delay(2, function()
+	if not enJeu then
+		chaufferAnimaux()
+	end
+end)
 Reseau.quand("Annonce", function(genre: string, n: any, special: string?, vedette: string?)
 	Api.annoncer(genre, n, special, vedette)
 	Sons.attenuer(if genre == "boss" then 2.5 else 1.5)
