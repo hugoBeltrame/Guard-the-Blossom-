@@ -87,7 +87,7 @@ end
 
 -- Un style de la boutique : `tons` du plus foncé au plus clair remplacent les couleurs du modèle.
 -- `selon` : couleur d'origine -> numéro du ton ; les autres couleurs ne changent pas.
-export type Teinte = { id: string, tons: { string }, brille: boolean?, selon: { [string]: number }? }
+export type Teinte = { id: string, tons: { string }, selon: { [string]: number }? }
 
 local function clarte(c: Color3): number
 	return 0.3 * c.R + 0.55 * c.G + 0.15 * c.B
@@ -111,9 +111,7 @@ local function teindre(g: Gabarit, t: Teinte): Gabarit
 			local bas = math.clamp(math.floor(k), 1, #t.tons)
 			local haut = math.min(bas + 1, #t.tons)
 			c.Color = Color3.fromHex(t.tons[bas]):Lerp(Color3.fromHex(t.tons[haut]), k - bas)
-			if t.brille and k > #t.tons * 0.62 then
-				c.Material = Enum.Material.Neon
-			end
+			c.Material = Enum.Material.SmoothPlastic
 		end
 		n.pieces[i] = c
 	end

@@ -17,8 +17,8 @@ local tenues: { [Player]: Tenue } = {}
 -- Les styles de la boutique : de petits grains autour de l'arme, jamais une autre couleur.
 -- débit, vitesse, poids (négatif : ça tombe), taille
 local ECLATS = {
-	arme_sakura = { 13, 0.7, -3, 0.42 }, arme_or = { 15, 0.5, -0.6, 0.3 }, arme_givre = { 15, 0.5, -1.6, 0.34 }, arme_ombre = { 14, 0.5, 1.2, 0.5 },
-	arme_lave = { 20, 0.9, 3.5, 0.38 }, arme_galaxie = { 20, 0.6, 0, 0.45 }, arme_soleil = { 20, 0.8, 1.5, 0.42 },
+	arme_sakura = { 9, 0.6, -3, 0.28 }, arme_or = { 10, 0.4, -0.6, 0.2 }, arme_givre = { 10, 0.4, -1.6, 0.22 }, arme_ombre = { 9, 0.4, 1.2, 0.32 },
+	arme_lave = { 12, 0.8, 3.5, 0.24 }, arme_galaxie = { 11, 0.5, 0, 0.26 }, arme_soleil = { 12, 0.7, 1.5, 0.26 },
 } :: { [string]: { number } }
 
 local dossier = Instance.new("Folder")
@@ -38,7 +38,7 @@ local function eclats(style: any): Part
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.6, 1.2), NumberRange.new(r[2] * 0.5, r[2]), Vector2.new(180, 180)
 	e.Acceleration, e.Rotation, e.RotSpeed = Vector3.new(0, r[3], 0), NumberRange.new(0, 360), NumberRange.new(-120, 120)
-	e.LightEmission = if style.brille then 0.8 else 0.2
+	e.LightEmission, e.LightInfluence = 0, 1 -- jamais fluo : ils prennent la lumière du jeu
 	e.Parent = p
 	p.Parent = dossier
 	return p

@@ -55,7 +55,7 @@ local function mettre(j: Player, corps: Model, r: BasePart, trace: any, titre: a
 		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1) })
 		e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.8, 1.6), NumberRange.new(t[2] * 0.5, t[2]), Vector2.new(180, 180)
 		e.Acceleration, e.Rotation, e.RotSpeed = Vector3.new(0, t[3], 0), NumberRange.new(0, 360), NumberRange.new(-160, 160)
-		e.LightEmission = if trace.brille then 0.9 else 0.2
+		e.LightEmission, e.LightInfluence = 0, 1 -- jamais fluo
 		e.Parent = bas
 		p.grains = e
 		if trace.brille then
@@ -63,7 +63,7 @@ local function mettre(j: Player, corps: Model, r: BasePart, trace: any, titre: a
 			l.Attachment0, l.Attachment1 = bas, haut
 			l.Color, l.Lifetime = couleurs, 0.45
 			l.Transparency = NumberSequence.new(0.65, 1)
-			l.LightEmission, l.FaceCamera = 0.8, true
+			l.LightEmission, l.LightInfluence, l.FaceCamera = 0, 1, true
 			l.Parent = r
 			p.ruban = l
 		end
