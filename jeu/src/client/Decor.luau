@@ -96,7 +96,7 @@ local function averse(): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	e.Color, e.LightEmission = ColorSequence.new(Color3.fromHex("#a9d4ff")), 0.3
-	e.Size, e.Squash = NumberSequence.new(0.55), NumberSequence.new(2.6)
+	e.Size, e.Squash = NumberSequence.new(0.55), NumberSequence.new(-2.6) -- négatif : étirée dans le sens de la chute
 	e.Transparency = NumberSequence.new(0.35)
 	e.Orientation = Enum.ParticleOrientation.VelocityParallel
 	e.Lifetime, e.Rate = NumberRange.new(0.7, 0.9), 0

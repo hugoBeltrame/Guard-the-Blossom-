@@ -12,13 +12,13 @@ local S: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Styles)
 
 local Armes = {}
 type Tenue = { id: string, style: string?, corps: Model, vues: { Prise } }
-type Prise = { vue: Modeles.Vue, main: Attachment, halo: Part?, decale: CFrame? }
+type Prise = { vue: Modeles.Vue, main: Attachment, halo: Part?, decale: CFrame?, posee: boolean? }
 local tenues: { [Player]: Tenue } = {}
 -- Les styles de la boutique : de petits grains autour de l'arme, jamais une autre couleur.
 -- débit, vitesse, poids (négatif : ça tombe), taille
 local ECLATS = {
-	arme_sakura = { 7, 0.6, -3, 0.24 }, arme_or = { 9, 0.4, -0.6, 0.16 }, arme_givre = { 9, 0.4, -1.6, 0.18 }, arme_ombre = { 8, 0.4, 1.2, 0.3 },
-	arme_lave = { 11, 0.8, 3.5, 0.2 }, arme_galaxie = { 9, 0.5, 0, 0.22 }, arme_soleil = { 12, 0.7, 1.5, 0.22 },
+	arme_sakura = { 13, 0.7, -3, 0.42 }, arme_or = { 15, 0.5, -0.6, 0.3 }, arme_givre = { 15, 0.5, -1.6, 0.34 }, arme_ombre = { 14, 0.5, 1.2, 0.5 },
+	arme_lave = { 20, 0.9, 3.5, 0.38 }, arme_galaxie = { 20, 0.6, 0, 0.45 }, arme_soleil = { 20, 0.8, 1.5, 0.42 },
 } :: { [string]: { number } }
 
 local dossier = Instance.new("Folder")
@@ -148,6 +148,11 @@ function Armes.avancer(dt: number)
 			v.vue:avancer(dt)
 			local halo = v.halo
 			if halo then
+				if not v.posee then
+					-- à la première image, les pièces de l'arme ne sont pas encore à leur place : on mesure à la suivante
+					v.posee = true
+					continue
+				end
 				if not v.decale then
 					local centre, taille = v.vue.dossier:GetBoundingBox()
 					v.decale, halo.Size = v.main.WorldCFrame:ToObjectSpace(centre), taille

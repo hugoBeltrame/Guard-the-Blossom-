@@ -1,6 +1,7 @@
 --!strict
 -- Un double du personnage, animé avec les poses faites dans Blender (assets/joueur).
 -- Le vrai corps est caché pendant ce temps : on peut le faire tomber et tourner sans jamais toucher à la physique.
+local RunService = game:GetService("RunService")
 local Modeles = require(script.Parent.Modeles)
 
 local Pantin = {}
@@ -25,6 +26,17 @@ local ARTICULATIONS = {
 	{ "LeftUpperLeg", "LowerTorso", "LeftHip" }, { "LeftLowerLeg", "LeftUpperLeg", "LeftKnee" }, { "LeftFoot", "LeftLowerLeg", "LeftAnkle" },
 }
 local BASSIN = 2.2 -- hauteur du bassin du mannequin de Blender, en studs
+
+-- L'Humanoid du double rend son torse solide : il éjecterait le vrai joueur, qui est au même endroit.
+-- On le remet traversé à chaque image, juste avant la physique.
+local actifs: { [Pantin]: boolean } = {}
+RunService.Stepped:Connect(function()
+	for p in actifs do
+		for _, l in p.liens do
+			l.piece.CanCollide = false
+		end
+	end
+end)
 
 local function liens(corps: Model): { Lien }?
 	local res: { Lien }, rang = {}, { HumanoidRootPart = 0 } :: { [string]: number }
@@ -107,6 +119,7 @@ function Pantin.creer(corps: Model, parent: Instance): Pantin?
 	m.Name = "Double"
 	m:SetAttribute("Cache", nil)
 	m.Parent = parent
+	actifs[self] = true
 	return self
 end
 
@@ -154,6 +167,7 @@ function Pantin.pieces(self: Pantin): { BasePart }
 end
 
 function Pantin.detruire(self: Pantin)
+	actifs[self] = nil
 	self.modele:Destroy()
 end
 
