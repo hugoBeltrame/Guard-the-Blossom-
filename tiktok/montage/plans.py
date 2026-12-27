@@ -57,7 +57,7 @@ VIDEOS = {
          "plans": [("nuit_tombe", 0.9, 5, 1.6), ("terrier", 0.5, 3, 1), ("bataille_dehors", 0.4, 9, 1, I), ("bataille_haut", 0.6, 7, 1), ("bataille_dedans", 0.8, 10, 1, I)]},
     11: {"nom": "pieges", "musique": "mystery", "titres": [("Les pièges les plus\nsatisfaisants", 0, None, {"taille": 98})],
          "plans": [("pieges", 0.0, 28, 1.0)]},
-    12: {"nom": "nuits-speciales", "musique": "psychic", "titres": [("Chaque nuit\npeut changer", 0, None)] + noms(["Lune de sang", "Brume", "Pluie", "Nuit de pétales"], 2, 4),
+    12: {"nom": "nuits-speciales", "musique": "psychic", "titres": [("Chaque nuit\npeut changer", 0, None)] + noms(["Lune de sang", "Nuit de brume", "Nuit de pluie", "Nuit des pétales"], 2, 4),
          "plans": [("nuit_tombe", 0.9, 2, 2.2), ("nuit_lune", 0.2, 4, 1, I), ("nuit_brume", 0.2, 4, 1), ("nuit_pluie", 0.2, 4, 1), ("nuit_petales", 0.2, 4, 1)]},
     13: {"nom": "le-lobby", "musique": "lost", "bandes": 2, "titres": [("Le lobby 😳".replace(" 😳", ""), 0, None, {"taille": 170, "doux": True})],
          "plans": [("lobby_tour", 0.2, 9, 1), ("lobby_pont", 0.2, 8, 1.1, I), ("lobby_cercle", 0.2, 5, 1.1)]},
