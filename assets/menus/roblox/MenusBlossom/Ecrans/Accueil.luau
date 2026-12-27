@@ -22,15 +22,15 @@ return function(parent: Frame, menus: any)
 	end)
 
 	-- de petites images et leur nom : on voit le lobby, pas les boutons
-	local cote = if menus.tactile then 24 else 18
+	local cote = if menus.tactile then 20 else 18
 	local liste = {
-		{ "cadeau", "CADEAU", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", "AMÉLIORER", "violet", "ic_epee" },
+		{ "cadeau", "CADEAU", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", if menus.tactile then "AMÉLIO." else "AMÉLIORER", "violet", "ic_epee" },
 		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "classement", "RECORDS", "violet", "ic_coche" },
 	}
 	for i, b in liste do
 		-- au doigt, deux rangées : le bas à gauche est au pouce qui fait marcher
 		local col, rang = if menus.tactile then (i - 1) % 3 else 0, if menus.tactile then (i - 1) // 3 else i - 1
-		local bx, by = x + col * 56 + (if menus.tactile then 14 else 0), y + 24 + rang * (cote + (if menus.tactile then 16 else 7))
+		local bx, by = x + col * 50 + (if menus.tactile then 14 else 0), y + 23 + rang * (cote + (if menus.tactile then 14 else 7))
 		local function ouvrir()
 			menus.ouvrir(b[1])
 		end

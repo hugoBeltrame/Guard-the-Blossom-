@@ -282,7 +282,7 @@ local function avancerTombe(x: Tombe, dt: number)
 	-- quand on l'aide, il finit de pousser d'un coup
 	vue:regler("Attente", POUSSE * (k + (1 - k) * releve))
 	vue:avancer(dt)
-	x.lueur.Brightness = math.min(1, x.t - PAUSE) * (0.7 + 0.5 * math.sin(x.t * 6) + 2 * releve)
+	x.lueur.Brightness = math.min(1, x.t - PAUSE) * (0.7 + 0.5 * math.sin(x.t * 6))
 	-- ce qu'il faut faire, pour ceux qui sont encore debout
 	local aide = p:GetAttribute("Aide") == true and x.joueur ~= moi
 	x.panneau.Enabled = aide
