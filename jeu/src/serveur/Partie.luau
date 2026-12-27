@@ -13,6 +13,7 @@ local Inventaire = require(script.Parent.Inventaire)
 local Marchand = require(script.Parent.Marchand)
 local Monde = require(script.Parent.Monde)
 local Memoire = require(script.Parent.Memoire)
+local Navigation = require(script.Parent.Navigation)
 local Progres = require(script.Parent.Progres)
 
 local Classement = require(script.Parent.Classement)
@@ -51,7 +52,7 @@ local function lacher(x: Insectes.Vivant, seul: boolean?)
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
 			local a = math.random() * 6.28
 			local ou = x.pos + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(1, math.ceil(x.rayon) + 2)
-			local sol = require(RS.Jeu.Grille).sol(ou.X, ou.Z) or 16
+			local sol = Navigation.pont(ou.X, ou.Z) or require(RS.Jeu.Grille).sol(ou.X, ou.Z) or 16
 			p.Position = Vector3.new(ou.X, math.max(sol, 0) + 1.5, ou.Z)
 			p:SetAttribute("Nombre", b[2] * x.butin)
 			p.Parent = butins

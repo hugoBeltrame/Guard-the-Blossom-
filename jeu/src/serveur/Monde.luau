@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 local E = require(RS.Jeu.Equilibrage)
 local Inventaire = require(script.Parent.Inventaire)
+local Navigation = require(script.Parent.Navigation)
 local Progres = require(script.Parent.Progres)
 local Reseau = require(RS.Jeu.Reseau)
 
@@ -12,6 +13,7 @@ local Monde = {}
 export type Noeud = { modele: Model, tag: string, pos: Vector3, rayon: number, coups: number, max: number }
 Monde.noeuds = {} :: { Noeud }
 Monde.chemins = {} :: { { Vector3 } }
+Monde.gros = {} :: { { Vector3 } } -- les mêmes, sans passer sur le pont, pour les plus gros insectes
 Monde.table = Vector3.new(-31, 16, 20)
 Monde.trou = Vector3.new(32, 16, 22)
 Monde.marchand = Vector3.new(-17, 16, 42) -- la place du marchand de passage, à côté du portail d'arrivée
@@ -31,12 +33,12 @@ function Monde.construire()
 	else
 		(require(RS:WaitForChild("MapBuilder")) :: any).Construire(maillages)
 	end
+	local boites = RS:FindFirstChild("MapHitbox")
+	Navigation.preparer(Data, if boites then (require(boites) :: any) else {})
 	for i, chemin in Data.Chemins do
-		local pts = {}
-		for k, p in chemin do
-			pts[k] = Vector3.new(p[1], p[2], p[3])
-		end
-		Monde.chemins[i] = pts
+		local p = chemin[1]
+		local fond = Vector3.new(p[1], p[2], p[3])
+		Monde.chemins[i], Monde.gros[i] = Navigation.tracer(fond, false), Navigation.tracer(fond, true)
 	end
 	for tag, r in E.recolte do
 		for _, m in CollectionService:GetTagged(tag) do

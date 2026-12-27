@@ -9,6 +9,7 @@ local Grille = require(RS.Jeu.Grille)
 local Reseau = require(RS.Jeu.Reseau)
 local Arbre = require(script.Parent.Arbre)
 local Monde = require(script.Parent.Monde)
+local Navigation = require(script.Parent.Navigation)
 
 local Insectes = {}
 
@@ -61,6 +62,19 @@ end
 
 local function placer(v: Vivant)
 	v.piece.CFrame = CFrame.lookAlong(v.pos, v.dir)
+end
+
+local function gros(v: Vivant): boolean
+	return v.rayon >= Navigation.LARGE
+end
+
+-- Pousse un insecte sans le faire tomber à l'eau ni entrer dans un rocher
+local function pousser(v: Vivant, pas: Vector3)
+	local p = v.pos + pas * PLAT
+	if v.fiche.vole or Navigation.permis(p.X, p.Z)
+		or (not Navigation.permis(v.pos.X, v.pos.Z) and not Navigation.mouille(p.X, p.Z)) then
+		v.pos = p
+	end
 end
 
 function Insectes.creer(id: string, chemin: { Vector3 }, force: number): Vivant
@@ -287,7 +301,7 @@ local function attaquer(v: Vivant, cible: string, quoi: any, ou: Vector3)
 				end
 			end
 			if special then
-				Reseau.effet("Onde", v.pos * PLAT + Vector3.new(0, (Grille.sol(v.pos.X, v.pos.Z) or 16) + 0.5, 0), 24)
+				Reseau.effet("Onde", v.pos * PLAT + Vector3.new(0, (Navigation.pont(v.pos.X, v.pos.Z) or Grille.sol(v.pos.X, v.pos.Z) or 16) + 0.5, 0), 24)
 				if Insectes.casserZone then
 					Insectes.casserZone(v.pos, 24, n * 0.5)
 				end
@@ -351,7 +365,7 @@ local function avancer(v: Vivant, t: number, dt: number)
 	if v.recul.Magnitude > 0.05 then
 		local pas = v.recul * math.min(1, dt * 7)
 		v.recul -= pas
-		v.pos += pas * PLAT
+		pousser(v, pas)
 		placer(v)
 	end
 	if t < v.occupe or lent == 0 then
@@ -363,11 +377,13 @@ local function avancer(v: Vivant, t: number, dt: number)
 	local h, ou = joueurProche(v.pos, chasse + v.rayon)
 	local portee = v.rayon + 3.5
 	local but: Vector3
-	if h and ou then
-		if ((ou - v.pos) * PLAT).Magnitude < portee + 1 then
-			attaquer(v, "joueur", h, ou)
-			return
-		end
+	local ecart = if ou then (ou - v.pos) * PLAT else Vector3.zero
+	if h and ou and ecart.Magnitude < portee + 1 then
+		attaquer(v, "joueur", h, ou)
+		return
+	end
+	-- on ne poursuit pas un joueur à travers l'eau ou un rocher : on continue sur le chemin
+	if ou and (v.fiche.vole or Navigation.droit(v.pos, v.pos + ecart.Unit * (ecart.Magnitude - portee))) then
 		but = ou
 	else
 		local loin = (v.pos * PLAT).Magnitude
@@ -384,10 +400,19 @@ local function avancer(v: Vivant, t: number, dt: number)
 				v.etape += 1
 			end
 			-- après une poursuite ou un recul, on reprend le chemin sans revenir en arrière
-			while v.etape < n and (v.chemin[v.etape] * PLAT).Magnitude > loin + 4 do
+			local reste = Navigation.reste(v.pos, gros(v)) + 6
+			while v.etape < n and v.etape > 2 and Navigation.reste(v.chemin[v.etape], gros(v)) > reste do
 				v.etape += 1
 			end
-			but = v.chemin[v.etape] + (if (v.chemin[v.etape] * PLAT).Magnitude > 30 then v.decale else Vector3.zero)
+			-- chacun marche un peu à côté du chemin, sauf s'il n'y a pas la place
+			local point = v.chemin[v.etape]
+			but = if (point * PLAT).Magnitude > 30 then point + v.decale else point
+			if not Navigation.droit(v.pos, but) then
+				but = point
+				if v.etape > 2 and not Navigation.droit(v.pos, but) then
+					but = Navigation.vers(v.pos, gros(v)) or point -- rejeté loin du chemin : on contourne
+				end
+			end
 		end
 	end
 
@@ -406,7 +431,19 @@ local function avancer(v: Vivant, t: number, dt: number)
 	local pas = v.allure * lent
 	v.dir = (v.dir:Lerp(dir, math.min(1, dt * 6)) * PLAT).Unit
 	local p = v.pos + dir * math.min(vers.Magnitude, pas * dt)
+	if not v.fiche.vole and v.etape > 2 and not Navigation.permis(p.X, p.Z) and Navigation.permis(v.pos.X, v.pos.Z) then
+		-- au ras d'un obstacle, on glisse le long
+		local x, z = Vector3.new(p.X, p.Y, v.pos.Z), Vector3.new(v.pos.X, p.Y, p.Z)
+		local glisse = if Navigation.permis(x.X, x.Z) then x elseif Navigation.permis(z.X, z.Z) then z else p
+		if (glisse - v.pos).Magnitude > pas * dt * 0.3 then -- jamais coincé
+			p = glisse
+		end
+	end
 	local sol = Grille.sol(p.X, p.Z)
+	local pont = Navigation.pont(p.X, p.Z)
+	if sol and pont then
+		sol = math.max(sol, pont)
+	end
 	if sol then
 		local y = (if v.fiche.vole then math.max(sol, 4) else sol) + altitude(v)
 		p = Vector3.new(p.X, v.pos.Y + (y - v.pos.Y) * math.min(1, dt * 8), p.Z)
@@ -436,10 +473,10 @@ function Insectes.tic(dt: number)
 			if e < m and e > 0.01 and l[a].fiche.vole == l[b].fiche.vole then
 				local pousse = d / e * (m - e) * math.min(1, dt * 2)
 				if not l[a].fiche.boss then
-					l[a].pos += pousse
+					pousser(l[a], pousse)
 				end
 				if not l[b].fiche.boss then
-					l[b].pos -= pousse
+					pousser(l[b], -pousse)
 				end
 			end
 		end
@@ -448,7 +485,9 @@ end
 
 -- Un terrier éloigné et ouvert cette nuit
 function Insectes.sortir(id: string, terriers: { number }, force: number)
-	local chemin = Monde.chemins[terriers[math.random(#terriers)]]
+	local fiche = Catalogue[id]
+	local large = not fiche.vole and math.min(fiche.taille.X, fiche.taille.Z) / 2 >= Navigation.LARGE
+	local chemin = (if large then Monde.gros else Monde.chemins)[terriers[math.random(#terriers)]]
 	return Insectes.creer(id, chemin, force)
 end
 
