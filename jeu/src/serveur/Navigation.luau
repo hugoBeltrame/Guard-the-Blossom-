@@ -214,7 +214,8 @@ function Navigation.preparer(Data: any, Hitbox: any)
 		end
 	end
 	for _, b in boites do
-		remplir(b, b.dx + 1, b.dz + 1, function(c)
+		-- 1.8 de marge : un panneau plus mince qu'une case ne doit pas passer entre deux milieux
+		remplir(b, b.dx + 1.8, b.dz + 1.8, function(c)
 			-- ce qui dépasse à peine du sol se piétine, ce qui est haut laisse passer dessous
 			if b.y + b.dy > sols[c] + 1.2 and b.y - b.dy < sols[c] + 6 then
 				bloque[c] = true
