@@ -10,6 +10,7 @@ Le jeu peut ainsi montrer et animer chaque modèle sans rien importer. Quand les
 Axes : Blender (x, y, z) -> Roblox (x, z, -y).
 """
 import base64
+import importlib.util
 import json
 import struct
 import sys
@@ -20,14 +21,13 @@ import bpy  # noqa: F401  (donne mathutils)
 
 RACINE = Path(__file__).resolve().parents[2]
 SORTIE = RACINE / "jeu" / "src" / "modeles"
-sys.path[:0] = [str(RACINE / "assets" / d / "src") for d in ("insectes", "arsenal", "joueur", "skins")]
+sys.path[:0] = [str(RACINE / "assets" / d / "src") for d in ("insectes", "arsenal", "joueur", "skins", "compagnons")]
 IPS, PAS = 30, 2           # une pose sur deux : le jeu calcule les poses entre deux
 UNITE = 200                # 1 stud = 200, dans des entiers de 16 bits
 
 
 def charger(nom_module, dossier):
     """Les deux dossiers ont chacun leur catalogue.py."""
-    import importlib.util
     spec = importlib.util.spec_from_file_location(nom_module, RACINE / "assets" / dossier / "src" / "catalogue.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
@@ -36,6 +36,9 @@ def charger(nom_module, dossier):
 
 INS = charger("cat_insectes", "insectes")
 ARS = charger("cat_arsenal", "arsenal")
+_spec = importlib.util.spec_from_file_location("build_compagnons", RACINE / "assets/compagnons/src/build.py")
+COM = importlib.util.module_from_spec(_spec)      # compagnons, marchand, soleil et lune
+_spec.loader.exec_module(COM)
 import blocs  # noqa: E402
 import box as B  # noqa: E402
 import joueur as J  # noqa: E402
@@ -143,6 +146,15 @@ def exporter(nom):
         m = modeles[0][1]
         poses = {a: M.echantillonner(m, n, fn) for a, (n, fn, _) in B.ANIMS.items()}
         fiche = {"modeles": {b: {"taille_studs": mesurer(x)} for b, x in modeles}, "animations": {a: {"duree_s": round(n / IPS, 3), "boucle": c} for a, (n, _, c) in B.ANIMS.items()}}
+    elif nom in COM.CATALOGUE:
+        famille = "compagnons"
+        fabrique, anims = COM.CATALOGUE[nom]
+        m = fabrique()
+        modeles = [(nom, m)]
+        poses = {a: COM.echantillonner(m, n, fn) for a, (n, fn, _) in anims.items()}
+        extra = f"vole={str(nom in COM.G.VOLANTS).lower()},"
+        fiche = {"modeles": {nom: {"taille_studs": mesurer(m), "bas_du_corps_studs": round(min(p[2] for p in m.blocs) * m.taille, 1)}},
+                 "animations": {a: {"duree_s": round(n / IPS, 3), "boucle": b} for a, (n, _, b) in anims.items()}}
     elif nom in J.CATALOGUE:
         famille, extra = "joueur", ""
         fabrique, anims = J.CATALOGUE[nom]
@@ -166,7 +178,7 @@ def exporter(nom):
         os_lua.append('{"%s",%d,%s}' % (os, rang[parent] if parent else 0, ",".join(f"{v:.3f}" for v in d)))
     boites, comptes = [], {}
     for t, x in modeles:
-        s, comptes[t] = lua_boites(x, rang, famille == "insectes")
+        s, comptes[t] = lua_boites(x, rang, famille == "insectes", 560 if famille == "compagnons" else 260)
         taille = fiche["modeles"][t]["taille_studs"]
         boites.append(f"\t\t{t}={{taille=Vector3.new({taille[0]},{taille[2]},{taille[1]}),{s[1:]},")
     lignes = ["-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.", "return {",
@@ -188,7 +200,7 @@ def exporter(nom):
 
 
 if __name__ == "__main__":
-    noms = sys.argv[1:] or [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE, "Box", *("skins/" + a for a in SK.ARMES)]
+    noms = sys.argv[1:] or [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE, *COM.CATALOGUE, "Box", *("skins/" + a for a in SK.ARMES)]
     index = {}
     with Pool(4) as p:
         for nom, comptes, ligne in p.imap_unordered(exporter, noms):
@@ -200,5 +212,5 @@ if __name__ == "__main__":
     for ligne in fichier.read_text().splitlines() if fichier.exists() else []:
         if ligne.startswith("\t"):
             index.setdefault(ligne.strip().split("=")[0], ligne)
-    ordre = [n for n in [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE, "Box"] if n in index]
+    ordre = [n for n in [*INS.ESPECES, *ARS.CATALOGUE, *J.CATALOGUE, *COM.CATALOGUE, "Box"] if n in index]
     fichier.write_text("-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.\nreturn {\n" + "\n".join(index[n] for n in ordre) + "\n}\n")

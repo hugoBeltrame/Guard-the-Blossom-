@@ -220,21 +220,78 @@ D.insectes = {
 	{ id = "BousierMagma", nom = "Bousier de magma", vole = false, fort = true, texte = "Sa boule est une pierre en fusion.", butin = { "carapace", "pierre" } },
 	{ id = "MillePattes", nom = "Mille-pattes", vole = false, texte = "Long, solide et très pressé.", butin = { "carapace", "corde" } },
 	{ id = "MillePattesSpectral", nom = "Mille-pattes spectral", vole = false, fort = true, texte = "On dit qu'il revient d'une autre nuit.", butin = { "carapace", "corde" } },
+	{ id = "Cloporte", nom = "Cloporte", vole = false, mode = "normal", texte = "Il se met en boule et roule sur tes murs.", butin = { "carapace", "pierre" } },
+	{ id = "CloporteObsidienne", nom = "Cloporte d'obsidienne", vole = false, fort = true, mode = "normal", texte = "Une boule de lave refroidie, dure comme la roche.", butin = { "carapace", "pierre" } },
+	{ id = "PerceOreille", nom = "Perce-oreille", vole = false, mode = "normal", texte = "Sa pince passe par-dessus sa tête.", butin = { "carapace", "corde" } },
+	{ id = "PerceOreilleRoyal", nom = "Perce-oreille royal", vole = false, fort = true, mode = "normal", texte = "Il a déjà choisi ton oreille.", butin = { "carapace", "corde" } },
+	{ id = "Cigale", nom = "Cigale", vole = true, mode = "normal", texte = "Son chant fait mal, même de loin.", butin = { "aile", "lueur" } },
+	{ id = "CigaleDoree", nom = "Cigale dorée", vole = true, fort = true, mode = "normal", texte = "Une seule note, et les tourelles tremblent.", butin = { "aile", "lueur" } },
+	{ id = "Guepe", nom = "Guêpe", vole = true, mode = "difficile", texte = "Trois coups de dard à la suite.", butin = { "dard", "aile" } },
+	{ id = "GuepeRonin", nom = "Guêpe rônin", vole = true, fort = true, mode = "difficile", texte = "Elle n'a plus de reine, seulement une lame.", butin = { "dard", "aile" } },
+	{ id = "Phasme", nom = "Phasme", vole = false, mode = "difficile", texte = "Tu croyais que c'était un arbre ?", butin = { "bois", "feuille" } },
+	{ id = "PhasmeFantome", nom = "Phasme fantôme", vole = false, fort = true, mode = "difficile", texte = "Une branche blanche qui marche dans la nuit.", butin = { "bois", "feuille" } },
+	{ id = "Punaise", nom = "Punaise", vole = false, mode = "difficile", texte = "Retiens ta respiration.", butin = { "carapace", "toile" } },
+	{ id = "PunaiseVenin", nom = "Punaise venin", vole = false, fort = true, mode = "difficile", texte = "Son nuage vert reste longtemps dans les poumons.", butin = { "carapace", "toile" } },
 	{ id = "Phalene", nom = "Phalène géante", vole = true, boss = true, texte = "Ses ailes cachent la lune.", butin = { "aile", "essence" } },
 	{ id = "PhaleneSang", nom = "Phalène de sang", vole = true, boss = true, fort = true, texte = "Quand la lune devient rouge...", butin = { "aile", "essence" } },
 	{ id = "Tisseuse", nom = "Tisseuse", vole = false, boss = true, texte = "Sa toile bloque tes tourelles.", butin = { "corde", "essence", "toile" } },
 	{ id = "Shogun", nom = "Shogun mante", vole = false, boss = true, texte = "Un guerrier en armure. Il ne recule jamais.", butin = { "carapace", "essence" } },
 	{ id = "Reine", nom = "Reine de la ruche", vole = true, boss = true, texte = "Elle appelle ses frelons au combat.", butin = { "dard", "lueur", "essence" } },
 	{ id = "VerLotus", nom = "Ver-lotus", vole = false, boss = true, texte = "Une fleur géante qui a très faim.", butin = { "essence", "feuille" } },
-	{ id = "Colosse", nom = "Colosse des racines", vole = false, boss = true, texte = "Une colline qui marche. Le dernier gardien.", butin = { "carapace", "essence" } },
-} :: { { id: string, nom: string, vole: boolean, fort: boolean?, boss: boolean?, texte: string, butin: { string } } }
+	{ id = "Colosse", nom = "Colosse des racines", vole = false, boss = true, texte = "Une colline qui marche.", butin = { "carapace", "essence" } },
+	{ id = "Lucane", nom = "Lucane daimyo", vole = false, boss = true, mode = "normal", texte = "Un seigneur, son étendard et deux lames géantes.", butin = { "carapace", "essence" } },
+	{ id = "Ryu", nom = "Ryu, libellule-dragon", vole = true, boss = true, mode = "difficile", texte = "Le tout dernier gardien. Personne ne l'a encore battu.", butin = { "aile", "essence" } },
+} :: { { id: string, nom: string, vole: boolean, fort: boolean?, boss: boolean?, mode: string?, texte: string, butin: { string } } }
+
+-- `mode` d'un insecte : la difficulté où on commence à le croiser ; sans rien, il est là dès la facile
+
+-- Les difficultés, dans l'ordre où elles se débloquent. Leurs nuits sont dans Equilibrage.modes.
+D.modes = {
+	{ id = "facile", nom = "FACILE", nuits = "10 NUITS", style = "vert" },
+	{ id = "normal", nom = "NORMALE", nuits = "20 NUITS", style = "or_" },
+	{ id = "difficile", nom = "DIFFICILE", nuits = "30 NUITS", style = "rose" },
+	{ id = "sansFin", nom = "SANS FIN", nuits = "RECORD", style = "violet" },
+} :: { { id: string, nom: string, nuits: string, style: string } }
+D.mode = {} :: { [string]: { id: string, nom: string, nuits: string, style: string } }
+for _, x in D.modes do
+	D.mode[x.id] = x
+end
+-- Nombre de difficultés finies qu'il faut pour ouvrir celle-ci
+function D.verrou(mode: string): number
+	return if mode == "normal" then 1 elseif mode == "difficile" then 2 else 0
+end
+
+-- Les échanges du marchand de passage : à chaque visite, il en propose un de chaque genre.
+-- `donne` : ce qu'on reçoit ; `bonus` : un effet, dont les chiffres sont dans serveur/Marchand.
+export type Offre = { id: string, genre: string, nom: string, texte: string, image: string, cout: { [string]: number }, donne: { [string]: number }?, bonus: string? }
+D.troc = {
+	{ id = "sakura", genre = "arme", nom = "Épée du sakura", texte = "La lame la plus fine de la forêt.", image = "ars_EpeeGrandSakura", cout = { carapace = 8, corde = 14 }, donne = { EpeeGrandSakura = 1 } },
+	{ id = "orchidee", genre = "arme", nom = "Faux orchidée", texte = "Large, élégante, redoutable.", image = "ars_FauxOrchidee", cout = { carapace = 8, feuille = 40 }, donne = { FauxOrchidee = 1 } },
+	{ id = "violette", genre = "arme", nom = "Arbalète violette", texte = "Traverse trois insectes d'un coup.", image = "ars_ArbaleteViolette", cout = { bois = 50, corde = 16 }, donne = { ArbaleteViolette = 1 } },
+	{ id = "cristal", genre = "arme", nom = "Sceptre cristal", texte = "Des sorts plus grands et plus forts.", image = "ars_SceptreCristal", cout = { pierre = 50, feuille = 30 }, donne = { SceptreCristal = 1 } },
+	{ id = "bombes", genre = "arme", nom = "Sac de bombes", texte = "Six bombes toxiques prêtes à lancer.", image = "ars_BombeToxique", cout = { pierre = 25, corde = 8 }, donne = { BombeToxique = 6 } },
+
+	{ id = "the", genre = "bonus", nom = "Thé du courage", texte = "+30 % de dégâts avec tes armes jusqu'au matin.", image = "obj_feuille", cout = { feuille = 30, corde = 6 }, bonus = "courage" },
+	{ id = "sandales", genre = "bonus", nom = "Sandales du vent", texte = "Tu cours 25 % plus vite jusqu'au matin.", image = "ic_joueur", cout = { corde = 12, bois = 15 }, bonus = "vent" },
+	{ id = "seve", genre = "bonus", nom = "Sève dorée", texte = "Le sakura retrouve 30 % de sa vie.", image = "mini_sakura", cout = { bois = 45, feuille = 25 }, bonus = "arbre" },
+	{ id = "outils", genre = "bonus", nom = "Vieux outils", texte = "Toutes les constructions sont réparées.", image = "ic_marteau", cout = { bois = 30, pierre = 30 }, bonus = "reparer" },
+
+	{ id = "essences", genre = "lot", nom = "Fiole d'essence", texte = "Trois essences de sakura.", image = "obj_essence", cout = { bois = 40, feuille = 25 }, donne = { essence = 3 } },
+	{ id = "lueurs", genre = "lot", nom = "Bocal de lueurs", texte = "Huit lueurs qui bougent encore.", image = "obj_lueur", cout = { feuille = 35, corde = 6 }, donne = { lueur = 8 } },
+	{ id = "toiles", genre = "lot", nom = "Rouleau de toile", texte = "Six toiles de pétales bien pliées.", image = "obj_toile", cout = { pierre = 25, corde = 10 }, donne = { toile = 6 } },
+	{ id = "dards", genre = "lot", nom = "Carquois de dards", texte = "Huit dards. Attention aux doigts.", image = "obj_dard", cout = { pierre = 40 }, donne = { dard = 8 } },
+} :: { Offre }
+D.offre = {} :: { [string]: Offre }
+for _, o in D.troc do
+	D.offre[o.id] = o
+end
 
 -- Les nuits spéciales, annoncées dès le matin
 D.speciales = {
-	lune = { nom = "Lune de sang", texte = "Insectes plus rapides, butin doublé !", couleur = "#ff5a5a", bandes = { "#1c0410", "#5c0f24", "#b3202e" }, grain = "braise" },
-	brume = { nom = "Nuit de brume", texte = "Tes tourelles voient moins loin.", couleur = "#c4c9ec", bandes = { "#1f2338", "#4a5078", "#8f93b8" }, grain = "cendre" },
-	pluie = { nom = "Nuit de pluie", texte = "Le feu s'éteint, les volants ralentissent.", couleur = "#8fc4ff", bandes = { "#0a1430", "#1d3a6e", "#3f78b8" }, grain = "luciole" },
-	petales = { nom = "Nuit des pétales", texte = "Le sakura guérit toute la nuit.", couleur = "#ff9fe0", bandes = { "#3a1050", "#8a2690", "#e07ae0" }, grain = "petale" },
-} :: { [string]: { nom: string, texte: string, couleur: string, bandes: { string }, grain: string } }
+	lune = { nom = "Lune de sang", titre = "LUNE DE SANG", texte = "Insectes plus rapides, butin doublé !", couleur = "#ff5a5a", bandes = { "#1c0410", "#5c0f24", "#b3202e" }, grain = "braise" },
+	brume = { nom = "Nuit de brume", titre = "DANS LA BRUME", texte = "Tes tourelles voient moins loin.", couleur = "#c4c9ec", bandes = { "#1f2338", "#4a5078", "#8f93b8" }, grain = "cendre" },
+	pluie = { nom = "Nuit de pluie", titre = "SOUS LA PLUIE", texte = "Le feu s'éteint, les volants ralentissent.", couleur = "#8fc4ff", bandes = { "#0a1430", "#1d3a6e", "#3f78b8" }, grain = "luciole" },
+	petales = { nom = "Nuit des pétales", titre = "PLUIE DE PÉTALES", texte = "Le sakura guérit toute la nuit.", couleur = "#ff9fe0", bandes = { "#3a1050", "#8a2690", "#e07ae0" }, grain = "petale" },
+} :: { [string]: { nom: string, titre: string, texte: string, couleur: string, bandes: { string }, grain: string } }
 
 return D

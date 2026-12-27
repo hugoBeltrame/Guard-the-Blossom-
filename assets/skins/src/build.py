@@ -1,6 +1,7 @@
-"""Enregistre les fichiers Blender : python build.py  ->  ../blend/<Thème>.blend (les 16 armes, rangées) et ../blend/Box.blend (4 box animées)."""
+"""Enregistre les fichiers Blender : python build.py [box]  ->  ../blend/<Thème>.blend (les 16 armes, rangées) et ../blend/Box.blend (5 box animées)."""
 import importlib.util
 import math
+import sys
 from pathlib import Path
 
 import box as B
@@ -26,7 +27,7 @@ def enregistrer(nom):
 if __name__ == "__main__":
     textures = ICI / "textures"
     textures.mkdir(exist_ok=True)
-    for t in S.THEMES:
+    for t in S.THEMES if "box" not in sys.argv else ():
         scene.vider()
         for i, a in enumerate(S.ARMES):
             m = S.skin(a, t)

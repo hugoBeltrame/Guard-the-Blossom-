@@ -1,11 +1,12 @@
 --!strict
--- La boutique : box de skins, skins d'armes, traces, titres et fleurs, à montrer aux autres. Rien ne rend plus fort.
+-- La boutique : box de skins et de compagnons, ce qu'on a gagné dedans, titres et fleurs.
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Api = require(M.Api)
 local Boites = require(M.Boites)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
+local Skins = require(M.Skins)
 local Styles = require(M.Styles)
 local UI = require(M.UI)
 local Vestiaire = require(M.Vestiaire)
@@ -27,7 +28,8 @@ return function(parent: Frame, menus: any)
 	local onglets: { [string]: UI.Bouton } = {}
 	local cartes: { () -> () } = {}
 
-	local function montrer(famille: string)
+	local montrer: (string) -> ()
+	function montrer(famille: string)
 		Etat.v.familleStyle = famille
 		for id, b in onglets do
 			b.style(if id == famille then "or_" else "violet")
@@ -49,14 +51,24 @@ return function(parent: Frame, menus: any)
 				for _, r in { { 1, 0, 95, 2 }, { 1, 76, 95, 2 }, { 0, 1, 2, 76 }, { 95, 1, 2, 76 } } do
 					UI.cadre(tour, r[1], r[2], r[3], r[4], C.or_)
 				end
-				Vignettes(carte, s, 48, if menus.tactile then 21 else 24, 5)
+				local animal: { jouer: (string, string?) -> (), tourner: (number?) -> () }? = nil
+				if s.modele then
+					-- le compagnon en vrai ; tant qu'on ne l'a pas, seulement son ombre
+					animal = Api.modele3d(UI.cadre(carte, 4, 3, 89, 42, nil, 5), s.modele, { anim = "Repos", face = -26, zoom = 1.15, ombre = not Etat.v.styles[s.id] })
+				else
+					Vignettes(carte, s, 48, if menus.tactile then 21 else 24, 5)
+				end
 				if s.famille ~= "titre" then
-					UI.texte(carte, s.nom, 48, if menus.tactile then 43 else 47, C.blanc, 6, "milieu", 6)
+					UI.texte(carte, s.nom, 48, if menus.tactile then 45 else 47, if s.rang then Color3.fromHex(Skins.rangs[s.rang].couleur) else C.blanc, 6, "milieu", 6)
 				end
 				local h = if menus.tactile then 17 else 15
 				local b = UI.bouton(carte, "0", 7, 73 - h - 3, 83, h, function()
-					Api.actions.Style:emettre(s.id)
-				end, { style = "rose", z = 6, petales = false })
+					if s.modele and not Etat.v.styles[s.id] then
+						montrer("box")
+					else
+						Api.actions.Style:emettre(s.id)
+					end
+				end, { style = "rose", z = 6, petales = false, taille = if s.modele and not Etat.v.styles[s.id] then 6 else 8 })
 				local piece = UI.piece(b.corps, 13, h / 2, 8)
 				local avant = Etat.v.styles[s.id] == true
 				table.insert(cartes, function()
@@ -71,8 +83,11 @@ return function(parent: Frame, menus: any)
 						b.texte(tostring(s.prix))
 						b.actif(Etat.v.pieces >= s.prix)
 					else
-						b.texte(`JOUR {s.cadeau}`)
-						b.actif(false)
+						b.texte("DANS LA BOX")
+						b.style("or_")
+					end
+					if animal then
+						animal.tourner(if porte then 0.2 else nil)
 					end
 					if a and not avant then
 						Anim.pulser(carte, 0.2)

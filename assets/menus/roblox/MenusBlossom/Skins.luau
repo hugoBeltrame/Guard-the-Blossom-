@@ -1,6 +1,8 @@
 --!strict
 -- Les skins d'armes et les box. Le serveur et les menus lisent la même liste : les chances affichées sont les vraies.
 -- Les modèles viennent de Blender (assets/skins). Un skin change l'allure d'une arme, jamais sa force.
+local Styles = require(script.Parent.Styles)
+
 local K = {}
 
 export type Theme = { id: string, nom: string, rang: number }
@@ -8,7 +10,8 @@ export type Box = {
 	id: string, nom: string, texte: string,
 	prix: number?, -- en pièces
 	robux: string?, -- ou en Robux : le nom du produit
-	chances: { { any } }, -- { thème, pour cent } ; la somme fait toujours 100
+	chances: { { any } }, -- { thème ou compagnon, pour cent } ; la somme fait toujours 100
+	compagnons: boolean?, -- elle donne un animal, pas un skin d'arme
 }
 
 K.rangs = {
@@ -16,7 +19,7 @@ K.rangs = {
 	{ nom = "RARE", couleur = "#6fb4ff", double = 120 },
 	{ nom = "ÉPIQUE", couleur = "#c98aff", double = 250 },
 	{ nom = "LÉGENDAIRE", couleur = "#ffc33a", double = 500 },
-} -- double : pièces données quand on a déjà le skin
+} -- double : pièces données quand on a déjà le skin ou le compagnon
 
 K.themes = {
 	{ id = "Erable", nom = "Érable", rang = 1 }, { id = "Ocean", nom = "Océan", rang = 1 }, { id = "Miel", nom = "Miel", rang = 1 },
@@ -41,14 +44,17 @@ for _, a in K.armes do
 end
 
 K.box = {
-	{ id = "BoxBourgeon", nom = "BOX BOURGEON", texte = "Pour commencer", prix = 250,
+	{ id = "BoxBourgeon", nom = "BOX BOURGEON", texte = "Commun", prix = 250,
 		chances = { { "Erable", 25 }, { "Ocean", 25 }, { "Miel", 25 }, { "Givre", 12 }, { "Etoile", 12 }, { "Dragon", 1 } } },
-	{ id = "BoxLotus", nom = "BOX LOTUS", texte = "Rare ou mieux", prix = 600,
+	{ id = "BoxLotus", nom = "BOX LOTUS", texte = "Rare et +", prix = 600,
 		chances = { { "Givre", 32 }, { "Etoile", 32 }, { "Lave", 16 }, { "Cristal", 16 }, { "Dragon", 4 } } },
-	{ id = "BoxDragon", nom = "BOX DRAGON", texte = "Épique ou mieux", robux = "BoxDragon",
+	{ id = "BoxDragon", nom = "BOX DRAGON", texte = "Épique et +", robux = "BoxDragon",
 		chances = { { "Lave", 35 }, { "Cristal", 35 }, { "Dragon", 30 } } },
 	{ id = "BoxCeleste", nom = "BOX CÉLESTE", texte = "Exclusif", robux = "BoxCeleste",
 		chances = { { "Celeste", 50 }, { "Spectre", 50 } } },
+	{ id = "BoxCompagnon", nom = "BOX COMPAGNON", texte = "Un animal", robux = "BoxCompagnon", compagnons = true,
+		chances = { { "comp_Lapin", 20 }, { "comp_Grenouille", 20 }, { "comp_Herisson", 20 }, { "comp_Renard", 14 }, { "comp_Ecureuil", 14 },
+			{ "comp_PandaRoux", 5 }, { "comp_Chouette", 5 }, { "comp_Dragonnet", 2 } } },
 } :: { Box }
 K.parBox = {} :: { [string]: Box }
 for _, b in K.box do
@@ -64,8 +70,13 @@ function K.id(theme: string, arme: string): string
 	return `skin_{theme}_{arme}`
 end
 
--- Un tirage. Le thème suit les chances affichées, puis chaque arme a la même chance.
-function K.tirer(box: Box, alea: Random): (string, string)
+-- Le nom et la rareté de ce qu'une box peut donner : un thème de skin ou un compagnon
+function K.lot(id: string): { nom: string, rang: number }
+	return K.theme[id] or Styles.par[id] :: any
+end
+
+-- Un tirage. Le thème (ou le compagnon) suit les chances affichées, puis chaque arme a la même chance.
+function K.tirer(box: Box, alea: Random): (string, string?)
 	local x = alea:NextNumber() * 100
 	local theme = box.chances[#box.chances][1]
 	for _, c in box.chances do
@@ -75,7 +86,7 @@ function K.tirer(box: Box, alea: Random): (string, string)
 			break
 		end
 	end
-	return theme, K.armes[alea:NextInteger(1, #K.armes)].id
+	return theme, if box.compagnons then nil else K.armes[alea:NextInteger(1, #K.armes)].id
 end
 
 -- Le thème porté par un joueur sur cette arme, ou nil

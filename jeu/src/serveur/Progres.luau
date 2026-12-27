@@ -56,7 +56,7 @@ function Progres.corps(j: Player)
 		if h.Health > 0 and plus > 0 then
 			h.Health = math.min(max, h.Health + plus)
 		end
-		h.WalkSpeed = E.JOUEUR_VITESSE * (1 + Progres.bonus(j, "vitesse"))
+		h.WalkSpeed = E.JOUEUR_VITESSE * (1 + Progres.bonus(j, "vitesse")) * (1 + (j:GetAttribute("Vent") :: number? or 0)) -- Vent : les sandales du marchand
 	end
 end
 
@@ -69,6 +69,7 @@ function Progres.envoyer(j: Player)
 	Reseau.a(j, "Etat", "porte", p.porte)
 	Reseau.a(j, "Etat", "credits", p.credits)
 	Reseau.a(j, "Etat", "record", p.record)
+	Reseau.a(j, "Etat", "fini", p.fini)
 	Reseau.a(j, "Etat", "cadeau", if Memoire.sur(j) then Progres.cadeau(j) else nil)
 	-- ce qu'il porte se voit chez tout le monde
 	for _, f in S.familles do
@@ -78,6 +79,19 @@ function Progres.envoyer(j: Player)
 	for _, a in K.armes do
 		local theme = p.porte["skin_" .. a.id]
 		j:SetAttribute("Skin_" .. a.id, if theme and p.styles[K.id(theme, a.id)] then theme else nil)
+	end
+end
+
+-- Les traces de particules n'existent plus : on rend leur prix, une seule fois
+function Progres.rendre(j: Player)
+	local p = Memoire.profil(j)
+	local total = 0
+	for id, prix in S.RENDU do
+		total += if p.styles[id] then prix else 0
+	end
+	if total > 0 and Memoire.sur(j) and not p.styles.traces_rendues then
+		Memoire.changer(j, { pieces = total, styles = { traces_rendues = true } })
+		Reseau.a(j, "Message", `Les traces ont disparu de la boutique : {total} pièces te sont rendues`)
 	end
 end
 
@@ -119,7 +133,7 @@ function Progres.style(j: Player, id: any)
 	if p.styles[id] then
 		Memoire.changer(j, { porte = { [s.famille] = if p.porte[s.famille] == id then "" else id } })
 	elseif not s.prix then
-		Reseau.a(j, "Message", "C'est un cadeau du jour " .. s.cadeau)
+		Reseau.a(j, "Message", "Il se cache dans la box Compagnon")
 		return
 	elseif p.pieces < s.prix then
 		Reseau.a(j, "Message", "Il te manque " .. s.prix - p.pieces .. " pièces")
@@ -131,19 +145,23 @@ function Progres.style(j: Player, id: any)
 	Progres.envoyer(j)
 end
 
------------------------------------------------------------- box de skins
+------------------------------------------------------------ box de skins et de compagnons
 local alea = Random.new()
 
--- Tire un skin et le donne. Un double devient des pièces. `plus` : ce qui change en même temps.
-function Progres.tirer(j: Player, box: any, plus: any?): (string, string, number?)
+-- Tire un skin ou un compagnon et le donne. Sans arme, c'est un compagnon : il suit aussitôt le joueur.
+-- Un double devient des pièces. `plus` : ce qui change en même temps.
+function Progres.tirer(j: Player, box: any, plus: any?): (string, string?, number?)
 	local theme, arme = K.tirer(box, alea)
-	local id = K.id(theme, arme)
-	local double: number? = if Memoire.profil(j).styles[id] then K.rangs[K.theme[theme].rang].double else nil
+	local id = if arme then K.id(theme, arme) else theme
+	local double: number? = if Memoire.profil(j).styles[id] then K.rangs[K.lot(theme).rang].double else nil
 	local change = if plus then table.clone(plus) else {}
 	if double then
 		change.pieces = (change.pieces or 0) + double
 	else
 		change.styles = { [id] = true }
+		if not arme then
+			change.porte = { compagnon = id }
+		end
 	end
 	Memoire.changer(j, change)
 	return theme, arme, double
@@ -204,20 +222,9 @@ function Progres.prendre(j: Player)
 		return
 	end
 	local c = S.cadeaux[info.jour]
-	local pieces = c.pieces
-	local styles, porte = {}, {}
-	if c.style then
-		if p.styles[c.style] then
-			pieces += S.DEJA
-		else
-			local famille = S.par[c.style].famille
-			styles[c.style] = true
-			porte[famille] = c.style
-		end
-	end
-	Memoire.changer(j, { pieces = pieces, styles = styles, porte = porte, cadeau = { n = p.cadeau.n + 1, date = aujourdhui() } })
+	Memoire.changer(j, { pieces = c.pieces, cadeau = { n = p.cadeau.n + 1, date = aujourdhui() } })
 	Progres.envoyer(j)
-	Reseau.a(j, "Cadeau", info.jour, pieces, next(styles))
+	Reseau.a(j, "Cadeau", info.jour, c.pieces)
 	if c.box then
 		local theme, arme, double = Progres.tirer(j, K.parBox[c.box])
 		-- d'abord les pièces du cadeau à l'écran, puis la box
@@ -261,8 +268,8 @@ function Progres.arriver(j: Player, nuits: number)
 	payees[j.UserId] = payees[j.UserId] or nuits
 end
 
--- Paie les nuits survécues, une seule fois chacune. Renvoie les pièces données.
-function Progres.payer(j: Player, nuits: number, victoire: boolean): number
+-- Paie les nuits survécues, une seule fois chacune ; gagner rapporte plus dans une difficulté élevée (`rang`). Renvoie les pièces données.
+function Progres.payer(j: Player, nuits: number, victoire: boolean, rang: number): number
 	local deja = payees[j.UserId]
 	if not deja then
 		return 0
@@ -274,7 +281,7 @@ function Progres.payer(j: Player, nuits: number, victoire: boolean): number
 	payees[j.UserId] = math.max(deja, nuits)
 	if victoire and not gagnes[j.UserId] then
 		gagnes[j.UserId] = true
-		n += A.VICTOIRE
+		n += A.VICTOIRE * rang
 	end
 	n = math.floor(n * (1 + Progres.bonus(j, "pieces")) + 0.5)
 	if n > 0 then

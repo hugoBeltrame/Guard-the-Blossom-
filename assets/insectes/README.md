@@ -1,6 +1,6 @@
 # Insectes de Guard the Blossom
 
-Seize espèces, chacune avec une variante renforcée, et six animations par espèce.
+Vingt-deux espèces, chacune avec une variante renforcée, et six animations par espèce.
 Une espèce et sa variante ont le même squelette : les animations servent aux deux.
 
 | Espèce | Variante | Triangles | Envergure × longueur × hauteur (studs) | Vitesse de marche | Impact de l'attaque |
@@ -21,10 +21,16 @@ Une espèce et sa variante ont le même squelette : les animations servent aux d
 | Bousier | BousierMagma | 5286 / 5712 | 8,4 × 13,4 × 5,6 | 6,6 | 0,75 s |
 | MillePattes | MillePattesSpectral | 5740 / 6458 | 8,3 × 25,6 × 4,8 | 8,32 | 0,756 s |
 | Bombardier | BombardierAcide | 4168 / 4884 | 7,3 × 11,4 × 4,2 | 5,85 | 0,88 s |
+| Cloporte | CloporteObsidienne | 2248 / 2960 | 7,8 × 13,5 × 3,6 | 5,25 | 0,832 s |
+| PerceOreille | PerceOreilleRoyal | 3112 / 3410 | 7,0 × 15,2 × 3,5 | 7,81 | 0,648 s |
+| Cigale | CigaleDoree | 2802 / 3084 | 13,0 × 8,6 × 4,4 | vole | 0,972 s |
+| Guepe | GuepeRonin | 2940 / 3128 | 9,2 × 10,4 × 6,4 | vole | 0,364 s puis 0,572 s puis 0,806 s |
+| Phasme | PhasmeFantome | 4498 / 4628 | 12,0 × 21,3 × 11,7 | 6,8 | 0,88 s |
+| Punaise | PunaiseVenin | 3006 / 3256 | 9,2 × 10,0 × 3,0 | 6,08 | 0,75 s |
 
 ## Boss
 
-Cinq boss, chacun avec une forme en furie pour la deuxième moitié du combat. En plus des six
+Sept boss, chacun avec une forme en furie pour la deuxième moitié du combat. En plus des six
 animations habituelles, ils ont `Attaque2` et `Rage`. Pendant `Rage`, le jeu remplace le modèle
 par sa forme en furie au moment indiqué (`bascule_s` dans `insectes.json`).
 
@@ -35,6 +41,8 @@ par sa forme en furie au moment indiqué (`bascule_s` dans `insectes.json`).
 | Tisseuse | TisseuseFurie | 18158 / 19546 | 49,0 × 45,0 × 28,0 | 15,28 | 0,684 s puis 1,152 s | 1,21 s | 1,232 s |
 | VerLotus | VerLotusFurie | 17532 / 18306 | 30,0 × 45,0 × 59,4 | libre, sous terre | 1,12 s | 1,344 s puis 2,56 s | 1,32 s |
 | Shogun | ShogunFurie | 15602 / 16256 | 29,0 × 50,0 × 41,5 | 15,62 | 0,528 s puis 0,912 s | 0,72 s puis 0,96 s puis 1,2 s | 1,232 s |
+| Lucane | LucaneFurie | 16236 / 17776 | 35,0 × 48,5 × 34,0 | 10,89 | 0,901 s | 1,276 s | 1,232 s |
+| Ryu | RyuFurie | 14680 / 16042 | 62,0 × 64,0 × 31,0 | vole | 1,045 s | 1,344 s | 1,32 s |
 
 - **Reine** (Reine de la ruche) : plante son dard, puis appelle son essaim. Elle vole.
 - **Colosse** (Colosse des racines) : soulève tout avec sa corne, puis provoque un séisme.
@@ -42,6 +50,10 @@ par sa forme en furie au moment indiqué (`bascule_s` dans `insectes.json`).
 - **VerLotus** (Ver-lotus) : s'abat pour mordre, puis souffle du pollen de gauche à droite. Le bas
   de son corps descend 12,6 studs sous le sol, exprès : il faut le poser à hauteur du sol.
 - **Shogun** (Shogun mante) : deux coupes croisées, puis un tourbillon de lames.
+- **Lucane** (Lucane daimyo) : le dernier boss de la difficulté normale.
+- **Ryu** (Dragon Ryu) : le dernier boss de la difficulté difficile. Il vole.
+
+Cloporte, PerceOreille et Cigale arrivent en normale ; Guepe, Phasme et Punaise en difficile.
 
 ## Contenu
 

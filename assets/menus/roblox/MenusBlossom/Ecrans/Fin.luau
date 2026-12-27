@@ -4,6 +4,7 @@ local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Api = require(M.Api)
 local Dessins = require(M.Dessins)
+local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local Scene = require(M.Scene)
@@ -52,7 +53,8 @@ return function(parent: Frame, menus: any, gagne: any)
 	end
 
 	-- le titre, lettre par lettre
-	local record = Etat.v.bilan.record -- mode sans fin
+	local b = Etat.v.bilan
+	local record = b.record -- mode sans fin
 	local mot = if record then `NUIT {Etat.v.bilan.nuits + 1}` elseif gagne then "VICTOIRE" else "DÉFAITE"
 	local total, lettres = 0, {}
 	for _, code in utf8.codes(mot) do
@@ -77,6 +79,21 @@ return function(parent: Frame, menus: any, gagne: any)
 					Particules.eclat(cadre, vl * (0.25 + 0.5 * ((i * 3) % 6) / 5), 80, 22, "petale", 30)
 				end)
 			end
+		end
+	end
+	local ouverte = if b.debloque then Donnees.modes[b.debloque] else nil
+	if ouverte then
+		-- la victoire ouvre la difficulté suivante
+		local sansFin = ouverte.id == "sansFin"
+		local bande = UI.cadre(cadre, vl / 2 - 165, 76, 330, 40, C.nuit, 13)
+		bande.BackgroundTransparency = 0.15
+		Anim.surgir(bande, debut + 1)
+		UI.texte(bande, if sansFin then "TU AS TOUT GAGNÉ !" else `DIFFICULTÉ {ouverte.nom}`, 165, 4, C.or_, 16, "milieu", 14)
+		UI.texte(bande, if sansFin then "Il te reste les nuits sans fin" else `Débloquée ! {string.lower(ouverte.nuits)}, d'autres insectes`, 165, 25, C.blanc, 8, "milieu", 14)
+		for i = 0, 4 do
+			Anim.apres(cadre, debut + 1.1 + i * 0.3, function()
+				Particules.eclat(cadre, vl * (0.25 + 0.5 * ((i * 3) % 5) / 4), 84, 22, "petale", 30)
+			end)
 		end
 	end
 	for i, k in lettres do
@@ -104,7 +121,6 @@ return function(parent: Frame, menus: any, gagne: any)
 	end
 
 	-- bilan de la partie
-	local b = Etat.v.bilan
 	local infos = {
 		{ "ic_couronne", "Nuits", b.nuits }, { "ic_insecte", "Insectes", b.insectes },
 		{ "ic_mur", "Construits", b.construits }, { "obj_bois", "Récoltes", b.recoltes },

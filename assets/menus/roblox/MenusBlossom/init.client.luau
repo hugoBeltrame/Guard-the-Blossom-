@@ -9,7 +9,6 @@ local UserInputService = game:GetService("UserInputService")
 local Anim = require(script.Anim)
 local Appareil = require(script.Appareil)
 local Annonce = require(script.Annonce)
-local Boss = require(script.Boss)
 local Api = require(script.Api)
 local Config = require(script.Config)
 local Decouverte = require(script.Decouverte)
@@ -35,6 +34,7 @@ local ECRANS = {
 	sac = require(script.Ecrans.Sac),
 	atelier = require(script.Ecrans.Atelier),
 	trou = require(script.Ecrans.Trou),
+	marchand = require(script.Ecrans.Marchand),
 	construction = require(script.Ecrans.Construction),
 	carnet = require(script.Ecrans.Carnet),
 	reglages = require(script.Ecrans.Reglages),
@@ -94,7 +94,7 @@ local menus = {
 	vh = 270,
 	marges = { g = 0, h = 0, d = 0, b = 0 },
 	gain = function(_id: string, _n: number) end,
-	cadeau = function(_jour: number, _pieces: number, _style: string?) end,
+	cadeau = function(_jour: number, _pieces: number) end,
 } :: any
 
 -- 1 gros pixel = un nombre rond de vrais pixels dès que l'écran est assez grand
@@ -205,9 +205,9 @@ function menus.ouvrir(nom: string, arg: any)
 	end
 end
 
--- La table ou le trou, selon l'endroit où l'on se trouve ; la même touche referme
+-- La table, le trou ou le marchand, selon l'endroit où l'on se trouve ; la même touche referme
 function menus.lieu()
-	if calque and (calque.nom == "atelier" or calque.nom == "trou") then
+	if calque and (calque.nom == "atelier" or calque.nom == "trou" or calque.nom == "marchand") then
 		menus.fermer()
 	elseif Api.etat.lieu then
 		menus.ouvrir(Api.etat.lieu)
@@ -277,13 +277,10 @@ Api.fin = function(gagne: boolean)
 	passer("fin", gagne, not gagne)
 end
 local bandeaux: { () -> number } = {}
-Api.annoncer = function(genre: string, n: any, special: string?)
+Api.annoncer = function(genre: string, n: any, special: string?, vedette: string?)
 	-- deux bandeaux ne se montrent jamais en même temps : le suivant attend son tour
 	table.insert(bandeaux, function(): number
-		if genre == "boss" or genre == "phase" then
-			return Boss(dessus, menus.vl, menus.vh, tostring(n), genre == "phase")
-		end
-		return Annonce(dessus, menus.vl, menus.vh, genre, n, special)
+		return Annonce(dessus, menus.vl, menus.vh, genre, n, special, vedette)
 	end)
 	if #bandeaux == 1 then
 		task.spawn(function()
@@ -294,8 +291,8 @@ Api.annoncer = function(genre: string, n: any, special: string?)
 		end)
 	end
 end
-Api.cadeau = function(jour: number, pieces: number, style: string?)
-	menus.cadeau(jour, pieces, style)
+Api.cadeau = function(jour: number, pieces: number)
+	menus.cadeau(jour, pieces)
 end
 Api.releve = function(par: string?, k: number)
 	if tombe then
@@ -316,7 +313,7 @@ Api.mort = function(secondes: number?)
 		tombe = Retour(dessus, menus, secondes)
 	end
 end
-Api.box = function(box: string, theme: string, arme: string, double: number?)
+Api.box = function(box: string, theme: string, arme: string?, double: number?)
 	menus.ouvrir("ouverture", { box = box, theme = theme, arme = arme, double = double })
 end
 Api.decouverte = function(id: string, pieces: number)

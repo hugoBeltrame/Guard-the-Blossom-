@@ -21,7 +21,7 @@ local function rythme(id: string): (number, { number })
 end
 
 local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, dir: Vector3)
-	local degats = a.degats * (1 + Progres.bonus(j, "degatsArme"))
+	local degats = a.degats * (1 + Progres.bonus(j, "degatsArme")) * (1 + (j:GetAttribute("Courage") :: number? or 0)) -- Courage : le thé du marchand
 	local recul = if a.recul then dir * PLAT * a.recul else nil
 	if a.genre == "coup" or a.genre == "bouclier" or a.genre == "vent" then
 		local cosinus = math.cos(math.rad(a.angle or 60))

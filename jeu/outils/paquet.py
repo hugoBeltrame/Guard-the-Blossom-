@@ -109,6 +109,8 @@ def lire(args):
         fabrique, elite = X.INS.ESPECES[objet]
         nom, m = (elite, fabrique(True)) if rang else (objet, fabrique(False))
         textures = RACINE / "assets/insectes/textures"
+    elif famille == "compagnons":
+        nom, m, textures = objet, X.COM.CATALOGUE[objet][0](), RACINE / "assets/compagnons/textures"
     else:
         f = X.ARS.CATALOGUE[objet]
         nom, m = list(f["modeles"])[rang], f["fabrique"](rang)
@@ -131,26 +133,47 @@ def lire(args):
             "lueur": lueur if np.asarray(Image.open(lueur).convert("L")).max() > 8 else None}
 
 
+def centre(m):
+    pos = m["pos"] * DEMI_TOUR
+    mini, maxi = pos.min(0), pos.max(0)
+    return [((mini + maxi) / 2).round(4).tolist(), (maxi - mini).round(4).tolist()]
+
+
+def ligne(n, c, t):
+    return f"\t{n} = {{ {json.dumps(c)[1:-1]}, {json.dumps(t)[1:-1]} }},"
+
+
+def ajouter_centres(centres):
+    """Ajoute ou remplace seulement ces modèles dans Centres.luau."""
+    f = RACINE / "jeu/src/modeles/Centres.luau"
+    lignes = [x for x in f.read_text().splitlines() if x.strip().split(" = ")[0] not in centres]
+    fin = next(i for i, x in enumerate(lignes) if x.startswith("}"))
+    f.write_text("\n".join(lignes[:fin] + [ligne(n, c, t) for n, (c, t) in centres.items()] + lignes[fin:]) + "\n")
+
+
 def principal(map_, noms):
     import modeles as X
     taches = [("insectes", o, r) for o in X.INS.ESPECES for r in (0, 1)]
+    taches += [("compagnons", o, 0) for o in X.COM.CATALOGUE]
     taches += [(f["famille"], o, r) for o, f in X.ARS.CATALOGUE.items() for r in range(len(f["modeles"]))]
     SORTIE.mkdir(parents=True, exist_ok=True)
     with Pool(4) as p:
         if noms:
             g = Glb()
-            for m in p.imap(lire, taches):
+            voulues = [t for t in taches if {t[1], *(X.INS.ESPECES[t[1]][1:] if t[0] == "insectes" else ())} & set(noms[1:])]
+            centres = {}
+            for m in p.imap(lire, voulues or taches):
                 if m["nom"] in noms[1:]:
                     g.modele(m)
+                    centres[m["nom"]] = centre(m)
             g.ecrire(SORTIE / f"{noms[0]}.glb")
+            ajouter_centres(centres)
             return
         for f in SORTIE.glob("modeles_*.glb"):
             f.unlink()
         g, k, centres, images = Glb(), 1, {}, []
         for m in p.imap(lire, taches):
-            pos = m["pos"] * DEMI_TOUR
-            mini, maxi = pos.min(0), pos.max(0)
-            centres[m["nom"]] = [((mini + maxi) / 2).round(4).tolist(), (maxi - mini).round(4).tolist()]
+            centres[m["nom"]] = centre(m)
             if len(g.d) > MAXI - 2_000_000:
                 g.ecrire(SORTIE / f"modeles_{k}.glb")
                 g, k = Glb(), k + 1
@@ -164,7 +187,7 @@ def principal(map_, noms):
         nom = "Ciel_" + f.stem if "skybox" in f.parts else "Menus_" + f.stem if "atlas" in f.parts else f.stem
         g.plan("Image__" + nom, f, i)
     g.ecrire(SORTIE / "images.glb")
-    lignes = [f"\t{n} = {{ {json.dumps(c)[1:-1]}, {json.dumps(t)[1:-1]} }}," for n, (c, t) in centres.items()]
+    lignes = [ligne(n, c, t) for n, (c, t) in centres.items()]
     (RACINE / "jeu/src/modeles/Centres.luau").write_text(
         "-- Généré par jeu/outils/paquet.py. Pour chaque maillage : son centre par rapport au pied du modèle (x, y, z), puis sa taille.\n"
         "return {\n" + "\n".join(lignes) + "\n} :: { [string]: { number } }\n")

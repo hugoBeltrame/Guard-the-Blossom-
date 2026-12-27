@@ -89,20 +89,18 @@ function Inventaire.retirer(j: Player, id: string, n: number): boolean
 	return true
 end
 
-function Inventaire.fabriquer(j: Player, id: any)
-	local r = if type(id) == "string" then Donnees.recettes[id] else nil
+-- Prend dans le sac, puis dans le trou ce qui manque. Renvoie faux, sans rien prendre, s'il n'y a pas assez.
+function Inventaire.depenser(j: Player, cout: { [string]: number }): boolean
 	local f = fiches[j]
-	-- les constructions se paient avec le trou, elles ne vont pas dans le sac
-	if not r or not f or not (r.objet or E.armes[id]) then
-		return
+	if not f then
+		return false
 	end
-	for m, n in r.cout do
+	for m, n in cout do
 		if (f.sac[m] or 0) + (Inventaire.trou[m] or 0) < n then
-			return
+			return false
 		end
 	end
-	-- on prend d'abord dans le sac, puis ce qui manque dans le trou
-	for m, n in r.cout do
+	for m, n in cout do
 		local pris = math.min(n, f.sac[m] or 0)
 		if pris > 0 then
 			f.sac[m] -= pris
@@ -114,8 +112,18 @@ function Inventaire.fabriquer(j: Player, id: any)
 			Inventaire.trou[m] -= n - pris
 		end
 	end
+	envoyer(j)
 	Reseau.tous("Etat", "trou", Inventaire.trou)
-	Inventaire.ajouter(j, id, r.donne)
+	return true
+end
+
+function Inventaire.fabriquer(j: Player, id: any)
+	local r = if type(id) == "string" then Donnees.recettes[id] else nil
+	local f = fiches[j]
+	-- les constructions se paient avec le trou, elles ne vont pas dans le sac
+	if r and f and (r.objet or E.armes[id]) and Inventaire.depenser(j, r.cout) then
+		Inventaire.ajouter(j, id, r.donne)
+	end
 end
 
 function Inventaire.jeter(j: Player, id: any, n: any)

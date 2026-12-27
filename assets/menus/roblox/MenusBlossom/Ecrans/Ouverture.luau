@@ -1,5 +1,5 @@
 --!strict
--- L'ouverture d'une box : elle tremble, s'ouvre, et le skin en sort en tournant.
+-- L'ouverture d'une box : elle tremble, s'ouvre, et le skin ou le compagnon en sort en tournant.
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Api = require(M.Api)
@@ -9,9 +9,10 @@ local Skins = require(M.Skins)
 local UI = require(M.UI)
 local C = UI.C
 
-return function(parent: Frame, menus: any, arg: { box: string, theme: string, arme: string, double: number? })
+return function(parent: Frame, menus: any, arg: { box: string, theme: string, arme: string?, double: number? })
 	local vl, vh = menus.vl, menus.vh
-	local theme = Skins.theme[arg.theme]
+	local arme = arg.arme -- sans arme : un compagnon
+	local theme: any = Skins.lot(arg.theme)
 	local rang = Skins.rangs[theme.rang]
 	local couleur = Color3.fromHex(rang.couleur)
 	local fond = UI.cadre(parent, 0, 0, vl, vh, C.noir, 1)
@@ -52,14 +53,21 @@ return function(parent: Frame, menus: any, arg: { box: string, theme: string, ar
 		scene:Destroy()
 		local skin = UI.cadre(parent, cx, cy, cote * 1.5, cote, nil, 5)
 		skin.AnchorPoint = Vector2.new(0.5, 0.5)
-		Api.modele3d(skin, arg.arme, { theme = arg.theme, tourne = 0.22 })
+		if arme then
+			Api.modele3d(skin, arme, { theme = arg.theme, tourne = 0.22 })
+		else
+			local animal = Api.modele3d(skin, theme.modele, { anim = "Repos", face = -26, tourne = 0.12 })
+			Anim.apres(parent, 0.5, function()
+				animal.jouer("Joie", "Repos")
+			end)
+		end
 		Anim.surgir(skin, 0, 0.6, Anim.elastique)
 		for i = 0, theme.rang - 1 do
 			Anim.apres(parent, i * 0.22, function()
 				Particules.eclat(parent, cx, cy, 16 + theme.rang * 6, "petale", 130)
 			end)
 		end
-		titre.poser(string.upper(`{Skins.arme[arg.arme]} {theme.nom}`))
+		titre.poser(if arme then string.upper(`{Skins.arme[arme]} {theme.nom}`) else theme.nom)
 		titre.couleur(couleur)
 		Anim.pulser(titre.cadre, 0.3)
 		local y = vh - 52
@@ -74,10 +82,15 @@ return function(parent: Frame, menus: any, arg: { box: string, theme: string, ar
 				finir("box")
 			end, { style = "rose", z = 6 }).cadre
 		else
-			UI.foyer = UI.bouton(parent, "ÉQUIPER", cx - 106, y + 14, 100, 22, function()
-				Etat.v.armeSkin = arg.arme
-				if Etat.v.porte["skin_" .. arg.arme] ~= arg.theme then
-					Api.actions.Skin:emettre(arg.theme, arg.arme)
+			UI.foyer = UI.bouton(parent, if arme then "ÉQUIPER" else "SUPER !", cx - 106, y + 14, 100, 22, function()
+				if not arme then
+					-- le serveur l'a déjà mis à nos côtés
+					finir("compagnon")
+					return
+				end
+				Etat.v.armeSkin = arme
+				if Etat.v.porte["skin_" .. arme] ~= arg.theme then
+					Api.actions.Skin:emettre(arg.theme, arme)
 				end
 				finir("skins")
 			end, { style = "vert", z = 6 }).cadre

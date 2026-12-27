@@ -15,11 +15,13 @@ local Api: any = require(Menus:WaitForChild("Api"))
 local Donnees: any = require(Menus:WaitForChild("Donnees"))
 local Appareil: any = require(Menus:WaitForChild("Appareil"))
 local Armes = require(script.Armes)
+local Compagnons = require(script.Compagnons)
 local Constructions = require(script.Constructions)
 local Decor = require(script.Decor)
 local Furie = require(script.Furie)
 local Guide = require(script.Guide)
 local Insectes = require(script.Insectes)
+local Marchand = require(script.Marchand)
 local Menace = require(script.Menace)
 local Message = require(script.Message)
 local Modeles = require(script.Modeles)
@@ -43,6 +45,9 @@ Reseau.quand("Etat", function(cle: string, valeur: any)
 	if cle == "terriers" then
 		Menace.montrer(valeur)
 	end
+	if cle == "marchand" then
+		Marchand.montrer(if valeur then valeur.pos else nil)
+	end
 	if cle == "reste" and valeur then
 		-- la fin du jour approche
 		if valeur == 30 then
@@ -64,24 +69,51 @@ Reseau.quand("Gain", function(id: string, n: number)
 	Api.gain(id, n)
 	Sons.jouer("ramasser")
 end)
-Reseau.quand("Annonce", function(genre: string, n: any, special: string?)
-	Api.annoncer(genre, n, special)
+-- Un modèle jamais vu s'affiche gris le temps que ses textures arrivent. Ceux des prochains bandeaux
+-- sont donc dessinés un peu avant, presque transparents, derrière tout le reste.
+local chauffe: ScreenGui? = nil
+local function chauffer(ids: { string })
+	if chauffe then
+		chauffe:Destroy()
+	end
+	local g = Instance.new("ScreenGui")
+	g.Name, g.DisplayOrder, g.ResetOnSpawn = "Chauffe", -20, false
+	g.Parent = moi:WaitForChild("PlayerGui")
+	chauffe = g
+	for _, id in ids do
+		for _, nom in { id, id .. "Furie" } do
+			if Catalogue[nom] then
+				local f = Instance.new("Frame")
+				f.BackgroundTransparency, f.Size, f.SizeConstraint = 1, UDim2.fromScale(0.8, 0.8), Enum.SizeConstraint.RelativeYY
+				f.Parent = g
+				Vitrine.creer(f, nom)
+				local image = f:FindFirstChildWhichIsA("ViewportFrame")
+				if image then
+					image.ImageTransparency = 0.98
+				end
+			end
+		end
+	end
+end
+Reseau.quand("Chauffe", chauffer)
+Reseau.quand("Annonce", function(genre: string, n: any, special: string?, vedette: string?)
+	Api.annoncer(genre, n, special, vedette)
 	Sons.attenuer(if genre == "boss" then 2.5 else 1.5)
 end)
 Reseau.quand("Message", Message)
 Reseau.quand("Decouverte", function(id: string, pieces: number)
 	Api.decouverte(id, pieces)
 end)
-Reseau.quand("Cadeau", function(jour: number, pieces: number, style: string?)
-	Api.cadeau(jour, pieces, style)
+Reseau.quand("Cadeau", function(jour: number, pieces: number)
+	Api.cadeau(jour, pieces)
 	Sons.jouer("fabriquer")
 end)
-Reseau.quand("Box", function(box: string, theme: string, arme: string, double: number?)
+Reseau.quand("Box", function(box: string, theme: string, arme: string?, double: number?)
 	if Api.base() == nil then
 		Api.box(box, theme, arme, double)
 	else
 		-- en pleine partie, pas de grande ouverture devant les insectes
-		Message(`{Skins.parBox[box].nom} : {Skins.arme[arme]} {Skins.theme[theme].nom} !`, 5)
+		Message(`{Skins.parBox[box].nom} : {if arme then Skins.arme[arme] .. " " else ""}{Skins.lot(theme).nom} !`, 5)
 	end
 end)
 Reseau.quand("Bravo", function()
@@ -100,6 +132,7 @@ Reseau.quand("Fermer", function()
 end)
 Reseau.quand("Partie", function()
 	enJeu, fini = true, nil
+	chauffer({ "Soleil" })
 	Api.changer("choix", 1) -- le serveur repart aussi de la première case
 	Api.partie()
 end)
@@ -128,7 +161,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Rejouer", "RetourLobby" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)
@@ -147,13 +180,17 @@ for _, nom in { "Jeter", "ToutJeter" } do
 end
 a.Tourner:quand(Constructions.pivoter)
 
--- La table et le trou ne marchent que de près : la touche F ouvre le plus proche des deux
+-- La table, le trou et le marchand ne marchent que de près : la touche F ouvre le plus proche
 local LIEUX = {
 	atelier = { tag = "TableAssemblage", texte = "Va à la table d'assemblage" },
 	trou = { tag = "TrouRessources", texte = "Va au trou près de l'arbre" },
+	marchand = { tag = "", texte = "Approche-toi du marchand" },
 } :: { [string]: { tag: string, texte: string, pos: Vector3? } }
 local function distance(l: { tag: string, texte: string, pos: Vector3? }): number
-	local m = game:GetService("CollectionService"):GetTagged(l.tag)[1]
+	if l == LIEUX.marchand then
+		l.pos = Marchand.pos -- il n'est là que certains jours
+	end
+	local m = l.tag ~= "" and game:GetService("CollectionService"):GetTagged(l.tag)[1]
 	if not l.pos and m and m:IsA("Model") and #m:GetChildren() > 0 then
 		l.pos = m:GetBoundingBox().Position
 	end
@@ -170,7 +207,7 @@ Api.peutOuvrir = function(nom: string): boolean
 	return true
 end
 Api.troploin = function()
-	Message("Approche-toi de la table ou du trou")
+	Message(if Marchand.pos then "Approche-toi de la table, du trou ou du marchand" else "Approche-toi de la table ou du trou")
 	Sons.jouer("impossible")
 end
 task.spawn(function()
@@ -346,6 +383,7 @@ end
 
 ------------------------------------------------------------ à chaque image
 local horloge = 0
+local DERNIERS = { Colosse = true, Lucane = true, Ryu = true } :: { [string]: boolean } -- le dernier boss de chaque difficulté a sa musique
 RunService.PreRender:Connect(function(dt)
 	dt = math.min(dt, 0.1)
 	horloge += dt
@@ -386,6 +424,8 @@ RunService.PreRender:Connect(function(dt)
 	Armes.avancer(dt)
 	Mort.avancer(dt)
 	Parures.avancer()
+	Compagnons.avancer(dt, cam.CFrame)
+	Marchand.avancer(dt)
 	Modeles.dessiner()
 	Vitrine.avancer(dt)
 	Decor.avancer(dt)
@@ -394,7 +434,7 @@ RunService.PreRender:Connect(function(dt)
 	if fini then
 		Sons.musique(fini, true)
 	else
-		Sons.musique(if not enJeu then "lobby" elseif not nuit then "jour" elseif boss == "Colosse" then "bossFinal" elseif boss then "boss" else "nuit")
+		Sons.musique(if not enJeu then "lobby" elseif not nuit then "jour" elseif boss and DERNIERS[boss] then "bossFinal" elseif boss then "boss" else "nuit")
 	end
 	Decor.butin(horloge)
 	Furie.camera(dt)
@@ -404,7 +444,7 @@ end)
 -- Les menus font leurs bruits avec le même module que le jeu
 local Etat: any = require(Menus:WaitForChild("Etat"))
 local UI: any = require(Menus:WaitForChild("UI"))
-local MENUS = { jour = "annonce_jour", nuit = "annonce_nuit", boss = "annonce_boss", phase = "" } :: { [string]: string }
+local MENUS = { jour = "annonce_jour", nuit = "annonce_nuit", boss = "annonce_boss", phase = "", marchand = "annonce_marchand" } :: { [string]: string }
 UI.son = function(nom: string)
 	Sons.jouer(MENUS[nom] or nom)
 end

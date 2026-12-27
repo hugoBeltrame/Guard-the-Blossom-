@@ -5,9 +5,9 @@ local Anim = require(M.Anim)
 local Api = require(M.Api)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
+local Skins = require(M.Skins)
 local Styles = require(M.Styles)
 local UI = require(M.UI)
-local Vignettes = require(M.Vignettes)
 local C = UI.C
 local hex = Color3.fromHex
 
@@ -22,7 +22,7 @@ return function(parent: Frame, menus: any)
 	local pris: { Frame } = {}
 	local centres: { Vector2 } = {}
 	for i, lot in Styles.cadeaux do
-		local gros = lot.style ~= nil or lot.box ~= nil
+		local gros = lot.box ~= nil
 		local l, h = if gros then 94 else 43, if gros then 98 else 78
 		local y = 38 + (98 - h) / 2
 		local f = UI.cadre(c, x, y, l, h, nil, if gros then 5 else 4)
@@ -39,13 +39,8 @@ return function(parent: Frame, menus: any)
 		UI.cadre(f, 2, 2, l - 4, 13, hex(if gros then "#c9781f" else "#38276a"), 5)
 		UI.texte(f, (if gros then "JOUR " else "J") .. i, l / 2, 5, if gros then C.blanc else C.mauve, 8, "milieu", 6)
 		if gros then
-			local s = if lot.style then Styles.par[lot.style] else nil
-			if s then
-				Vignettes(f, s, l / 2, 38, 6)
-			else
-				Api.modele3d(UI.cadre(f, 4, 16, l - 8, 44, nil, 6), lot.box :: string, { anim = "Repos" })
-			end
-			UI.texte(f, if s then s.nom else "Une box Dragon", l / 2, 61, C.rosePale, 6, "milieu", 6)
+			Api.modele3d(UI.cadre(f, 4, 16, l - 8, 44, nil, 6), lot.box :: string, { anim = "Repos" })
+			UI.texte(f, "Une " .. string.lower(Skins.parBox[lot.box :: string].nom), l / 2, 61, C.rosePale, 6, "milieu", 6)
 			UI.piece(f, l / 2 - 24, 82, 6)
 			UI.texte(f, "+" .. lot.pieces, l / 2 - 14, 78, C.or_, 8, "gauche", 6)
 		else
@@ -103,7 +98,7 @@ return function(parent: Frame, menus: any)
 	end)
 
 	-- le serveur l'a donné : ça éclate
-	menus.cadeau = function(jour: number, pieces: number, _style: string?)
+	menus.cadeau = function(jour: number, pieces: number)
 		local f = cases[jour]
 		if not f or not f.Parent then
 			return

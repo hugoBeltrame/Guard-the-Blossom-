@@ -5,9 +5,11 @@ La même place sert de lobby (serveur public) et de partie (serveur privé, un p
 
 ## Où régler quoi
 
-- `src/partage/Equilibrage.luau` : tous les chiffres (durée des jours, 10 nuits, vie de l'arbre, armes, tourelles, pièges, insectes).
+- `src/partage/Equilibrage.luau` : tous les chiffres (durée des jours, vagues et force de chaque difficulté, vie de l'arbre, armes, tourelles, pièges, insectes).
 - `src/serveur/` : les règles. `Partie` fait tourner les jours et les nuits, `Lobby` les groupes, `Insectes` et `Combat` les attaques.
 - `src/serveur/Tuto.luau` : les étapes de la partie guidée. `Ile` pose le lobby modélisé dans Blender, sur le serveur public ; la map n'est construite que dans les parties.
+- `src/serveur/Marchand.luau` : le marchand de passage et l'effet de ses bonus ; ses échanges sont dans `Donnees.troc`.
+- `src/serveur/Compagnon.luau` : ce que l'animal ramasse et ses coups ; ses chiffres sont dans `Styles` (flair, griffe, pause).
 - `src/partage/Grille.luau` : les cases. Les murs vont sur les bords, les piliers aux coins, le reste au milieu.
 - `src/client/` : ce que voit le joueur. `Decor` règle la lumière, la nuit et la cendre.
 - `src/modeles/` : squelettes, animations et blocs simples, fabriqués par `outils/modeles.py`. Ne pas modifier à la main.
@@ -29,7 +31,8 @@ Dans Studio, pendant une partie, côté serveur :
 ```lua
 local essai = game.ServerScriptService.Serveur.Essai
 essai:Invoke("jour", 15)            -- jours de 15 secondes
-essai:Invoke("lancer")              -- saute le lobby
+essai:Invoke("lancer", "normal")    -- saute le lobby (facile, normal, difficile ou sansFin)
+essai:Invoke("marchand")            -- fait venir le marchand
 essai:Invoke("insecte", "Reine", 1) -- fait sortir un insecte du terrier 1
 essai:Invoke("tuer")                -- tue la vague
 ```

@@ -1,5 +1,5 @@
 --!strict
--- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, skins, achats, cadeaux, record, tuto.
+-- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, skins, achats, cadeaux, record, difficultés finies, tuto.
 -- On n'écrit jamais un profil entier : seulement ce qui a changé, ajouté à ce qui est déjà gardé.
 -- Une lecture ratée ne peut donc rien effacer. Dans Studio, l'accès est souvent fermé : tout marche, mais rien n'est gardé.
 local DataStoreService = game:GetService("DataStoreService")
@@ -14,6 +14,7 @@ export type Profil = {
 	porte: { [string]: string }, -- famille -> style porté, "" pour rien
 	cadeau: { n: number, date: number }, -- cadeaux du jour déjà pris, et jour du dernier
 	record: number, -- plus grand nombre de nuits en mode sans fin
+	fini: number, -- difficultés terminées, dans l'ordre : 0 à 3
 	credits: { [string]: number }, -- payés en Robux, pas encore utilisés
 	achats: { [string]: boolean }, -- reçus Roblox déjà honorés : jamais deux fois le même
 }
@@ -27,7 +28,7 @@ type Fiche = {
 local fiches: { [Player]: Fiche } = {}
 
 local function vide(): Profil
-	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, credits = {}, achats = {} }
+	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, fini = 0, credits = {}, achats = {} }
 end
 
 local function coffre(): DataStore?
@@ -57,6 +58,7 @@ local function ajouter(p: Profil, plus: Profil)
 		p.cadeau = plus.cadeau
 	end
 	p.record = math.max(p.record, plus.record)
+	p.fini = math.max(p.fini, plus.fini)
 	for id, n in plus.credits do
 		p.credits[id] = (p.credits[id] or 0) + n
 	end
@@ -94,6 +96,7 @@ local function relire(brut: any): Profil
 			p.cadeau = { n = brut.cadeau.n, date = brut.cadeau.date }
 		end
 		p.record = if type(brut.record) == "number" then brut.record else 0
+		p.fini = if type(brut.fini) == "number" then brut.fini else 0
 		if type(brut.credits) == "table" then
 			for id, n in brut.credits do
 				p.credits[id] = n
@@ -156,7 +159,7 @@ end
 
 type Ajout = {
 	pieces: number?, niveaux: { [string]: number }?, insectes: { [string]: boolean }?, tuto: boolean?,
-	styles: { [string]: boolean }?, porte: { [string]: string }?, cadeau: { n: number, date: number }?, record: number?,
+	styles: { [string]: boolean }?, porte: { [string]: string }?, cadeau: { n: number, date: number }?, record: number?, fini: number?,
 	credits: { [string]: number }?, achats: { [string]: boolean }?,
 }
 function Memoire.changer(j: Player, plus: Ajout)
@@ -164,7 +167,7 @@ function Memoire.changer(j: Player, plus: Ajout)
 	if f then
 		local p: Profil = {
 			pieces = plus.pieces or 0, niveaux = plus.niveaux or {}, insectes = plus.insectes or {}, tuto = plus.tuto == true,
-			styles = plus.styles or {}, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0,
+			styles = plus.styles or {}, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0, fini = plus.fini or 0,
 			credits = plus.credits or {}, achats = plus.achats or {},
 		}
 		ajouter(f.vu, p)

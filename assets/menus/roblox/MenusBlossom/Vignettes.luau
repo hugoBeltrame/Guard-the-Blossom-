@@ -75,19 +75,6 @@ return function(parent: Instance, s: Styles.Style, x: number, y: number, z: numb
 				end)
 			end
 		end
-	elseif s.famille == "trace" then
-		UI.objet(f, "ic_joueur", 66, 20, 24, 4)
-		for i = 1, 14 do
-			local cote = 2 + i % 3
-			local g = UI.cadre(f, 0, 0, cote, cote, Color3.fromHex(s.tons[1 + i % #s.tons]), 3)
-			local monte = if s.id == "trace_petales" or s.id == "trace_feuilles" then 9 else -10
-			Anim.boucle(g, function(t)
-				local k = (t * 0.8 + i / 14) % 1
-				g.Position = UDim2.fromOffset(58 - k * 50, 12 + (i * 7) % 17 + monte * k + math.sin(t * 5 + i) * 1.5)
-				g.BackgroundTransparency = math.max(0, k * 1.5 - 0.5)
-				return false
-			end)
-		end
 	else
 		local lignes = UI.couper(s.nom, 88, 8)
 		for i, l in lignes do

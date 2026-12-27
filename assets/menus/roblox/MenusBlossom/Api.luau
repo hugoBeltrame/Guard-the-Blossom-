@@ -8,7 +8,7 @@ Le seul module dont le reste du jeu a besoin.
 	Api.fermer()                    -- quand il en sort
 	Api.partie()                    -- affiche l'écran de jeu
 	Api.changer("vie", 0.8)         -- vie du sakura, de 0 à 1 (voir Etat pour toute la liste)
-	Api.annoncer("nuit", 3)         -- "jour" et "nuit" avec un numéro, "boss" et "phase" avec le nom du modèle
+	Api.annoncer("nuit", 3)         -- "jour" et "nuit" avec un numéro, "boss" et "phase" avec le nom du modèle, "marchand"
 	Api.fin(true)                   -- victoire (true) ou défaite (false)
 
 	Api.actions.Fabriquer:quand(function(id) ... end)   -- ce que le joueur demande
@@ -24,7 +24,7 @@ Api.changer = Etat.changer
 Api.etat = Etat.v
 
 Api.actions = {
-	CreerGroupe = Signal.nouveau(), -- (nombre de joueurs, amis seulement, sans fin)
+	CreerGroupe = Signal.nouveau(), -- (nombre de joueurs, amis seulement, difficulté)
 	Acheter = Signal.nouveau(), -- (amélioration)
 	Style = Signal.nouveau(), -- (style) : achète, enfile ou enlève
 	OuvrirBox = Signal.nouveau(), -- (box) : payée en pièces
@@ -40,6 +40,7 @@ Api.actions = {
 	ToutJeter = Signal.nouveau(),
 	ChoisirPiece = Signal.nouveau(), -- (identifiant)
 	Tourner = Signal.nouveau(),
+	Echanger = Signal.nouveau(), -- (numéro de l'offre du marchand)
 	PasserJour = Signal.nouveau(),
 	FaireTuto = Signal.nouveau(),
 	QuitterConstruction = Signal.nouveau(),
@@ -56,9 +57,9 @@ Api.partie = function() end
 Api.attente = function(_phrase: string) end -- écran « la partie se prépare »
 Api.lobby = function() end
 Api.fin = function(_gagne: boolean) end
-Api.annoncer = function(_genre: string, _n: any, _special: string?) end
-Api.cadeau = function(_jour: number, _pieces: number, _style: string?) end -- le cadeau du jour est donné
-Api.box = function(_box: string, _theme: string, _arme: string, _double: number?) end -- une box s'ouvre ; double : pièces reçues à la place
+Api.annoncer = function(_genre: string, _n: any, _special: string?, _vedette: string?) end
+Api.cadeau = function(_jour: number, _pieces: number) end -- le cadeau du jour est donné
+Api.box = function(_box: string, _theme: string, _arme: string?, _double: number?) end -- une box s'ouvre ; sans arme, elle donne un compagnon ; double : pièces reçues à la place
 Api.gain = function(_id: string, _n: number) end
 Api.decouverte = function(_id: string, _pieces: number) end
 Api.mort = function(_secondes: number?) end -- on est tombé : décompte avant le retour ; nil quand on revient

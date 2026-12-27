@@ -3,14 +3,16 @@ from mathutils import Quaternion
 
 import animations
 import animations_boss
+import animations_modes
 import animations_renforts
 import especes
 import especes_boss
+import especes_modes
 import especes_renforts
 
-ESPECES = especes.ESPECES | especes_renforts.ESPECES | especes_boss.ESPECES
-BOSS = tuple(especes_boss.ESPECES)
-_FONCTIONS = vars(animations) | vars(animations_renforts) | vars(animations_boss)
+ESPECES = especes.ESPECES | especes_renforts.ESPECES | especes_boss.ESPECES | especes_modes.ESPECES | especes_modes.BOSS
+BOSS = (*especes_boss.ESPECES, *especes_modes.BOSS)
+_FONCTIONS = vars(animations) | vars(animations_renforts) | vars(animations_boss) | {k: v for k, v in vars(animations_modes).items() if "_" in k}
 
 # Durées en images, à 30 images par seconde.
 DUREES = {
@@ -35,6 +37,14 @@ DUREES = {
     "Tisseuse": dict(Repos=90, Marche=36, Attaque=54, Attaque2=66, Rage=84, Touche=14, Mort=110, Apparition=105),
     "VerLotus": dict(Repos=96, Marche=48, Attaque=60, Attaque2=96, Rage=90, Touche=16, Mort=120, Apparition=120),
     "Shogun": dict(Repos=90, Marche=32, Attaque=48, Attaque2=60, Rage=84, Touche=14, Mort=130, Apparition=120),
+    "Cloporte": dict(Repos=70, Marche=20, Attaque=48, Touche=12, Mort=52, Apparition=54),
+    "PerceOreille": dict(Repos=64, Marche=16, Attaque=36, Touche=12, Mort=48, Apparition=51),
+    "Cigale": dict(Repos=60, Marche=20, Attaque=54, Touche=14, Mort=44, Apparition=48),
+    "Guepe": dict(Repos=60, Marche=20, Attaque=39, Touche=14, Mort=42, Apparition=45),
+    "Phasme": dict(Repos=90, Marche=32, Attaque=48, Touche=14, Mort=60, Apparition=63),
+    "Punaise": dict(Repos=66, Marche=20, Attaque=45, Touche=12, Mort=48, Apparition=48),
+    "Lucane": dict(Repos=90, Marche=40, Attaque=51, Attaque2=66, Rage=84, Touche=14, Mort=120, Apparition=105),
+    "Ryu": dict(Repos=96, Marche=54, Attaque=57, Attaque2=72, Rage=90, Touche=16, Mort=126, Apparition=120),
 }
 # Moment où l'attaque touche, entre 0 et 1.
 IMPACTS = {
@@ -42,8 +52,10 @@ IMPACTS = {
     "Chenille": [.52], "Coccinelle": [.56], "Araignee": [.5], "Scorpion": [.32, .62], "Sauterelle": [.64],
     "Libellule": [.5], "Moustique": [.42], "Bousier": [.5], "MillePattes": [.54], "Bombardier": [.55],
     "Reine": [.54], "Colosse": [.56], "Tisseuse": [.38, .64], "VerLotus": [.56], "Shogun": [.33, .57],
+    "Cloporte": [.52], "PerceOreille": [.54], "Cigale": [.54], "Guepe": [.28, .44, .62], "Phasme": [.55], "Punaise": [.5],
+    "Lucane": [.53], "Ryu": [.55],
 }
-IMPACTS2 = {"Reine": [.62], "Colosse": [.6], "Tisseuse": [.55], "VerLotus": [.42, .8], "Shogun": [.36, .48, .6]}
+IMPACTS2 = {"Reine": [.62], "Colosse": [.6], "Tisseuse": [.55], "VerLotus": [.42, .8], "Shogun": [.36, .48, .6], "Lucane": [.58], "Ryu": [.56]}
 # Moment de la rage où remplacer le modèle par sa forme en furie.
 BASCULE = .44
 # (pas en blocs, part du cycle où le pied touche le sol, nombre de pas dans
@@ -53,6 +65,7 @@ PAS = {
     "Coccinelle": (7, .6, 1), "Araignee": (11, .6, 1), "Scorpion": (8, .62, 1), "Sauterelle": (8, .36, 1),
     "Bousier": animations_renforts.PAS_BOUSIER, "MillePattes": (6.5, .5, 2), "Bombardier": (9, .6, 1),
     "Colosse": (17, .66, 1), "Tisseuse": (22, .6, 1), "Shogun": (20, .6, 1),
+    "Cloporte": (7, .6, 1), "PerceOreille": (10, .6, 1), "Phasme": (15, .62, 1), "Punaise": (9, .6, 1), "Lucane": (18, .62, 1),
 }
 
 

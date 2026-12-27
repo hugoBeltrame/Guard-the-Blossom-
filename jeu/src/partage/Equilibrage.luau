@@ -4,7 +4,7 @@ local E = {}
 
 E.JOUR = 120 -- secondes pour récolter et construire : il faut se presser
 E.PREMIER_JOUR = 150
-E.NUITS = 10 -- nuits à tenir pour gagner
+E.NUITS = 10 -- nuits de la difficulté facile ; celles des autres sont dans E.modes
 E.ARBRE = 4000 -- vie du grand sakura
 E.SOIN_MATIN = 0.15 -- part de sa vie que l'arbre retrouve chaque matin
 E.REPARE_MATIN = 0.35 -- part des dégâts réparée sur les constructions
@@ -22,10 +22,14 @@ E.CASES_BARRE = 6
 function E.nombre(joueurs: number): number
 	return 0.7 + 0.35 * joueurs
 end
-function E.solidite(nuit: number, joueurs: number): number
-	-- en mode sans fin, chaque nuit après la dixième compte beaucoup plus
-	local plus = math.max(0, nuit - 10)
-	return (1 + 0.02 * (nuit - 1) + 0.1 * plus + 0.012 * plus * plus) * (0.85 + 0.15 * joueurs)
+function E.solidite(nuit: number, joueurs: number, mode: string): number
+	local m, plus = E.modes[mode], math.max(0, nuit - 10)
+	local k = m.base + m.force * (nuit - 1) + m.fort * plus
+	if mode == "sansFin" then
+		-- chaque nuit après la dixième compte beaucoup plus
+		k += 0.1 * plus + 0.012 * plus * plus
+	end
+	return k * (0.85 + 0.15 * joueurs)
 end
 
 ------------------------------------------------------------ récolte
@@ -190,12 +194,22 @@ E.insectes = {
 	Bombardier = { pv = 205, degats = 31, allure = 11, tir = 32, butin = { { "lueur", 1, 0.8 }, { "carapace", 1, 0.6 } } },
 	Bousier = { pv = 480, degats = 49, allure = 11, butin = { { "carapace", 2, 1 }, { "pierre", 6, 0.8 } } },
 	MillePattes = { pv = 515, degats = 34, allure = 15.4, butin = { { "carapace", 3, 1 }, { "corde", 2, 0.7 } } },
+	-- difficulté normale
+	Cloporte = { pv = 170, degats = 18, allure = 11, butin = { { "carapace", 1, 0.8 }, { "pierre", 2, 0.4 } } },
+	PerceOreille = { pv = 125, degats = 22, allure = 14.3, chasse = 18, butin = { { "carapace", 1, 0.6 }, { "corde", 1, 0.4 } } },
+	Cigale = { pv = 120, degats = 20, allure = 12.1, tir = 30, butin = { { "aile", 1, 0.8 }, { "lueur", 1, 0.4 } } },
+	-- difficulté difficile
+	Guepe = { pv = 125, degats = 24, allure = 18.7, chasse = 34, butin = { { "dard", 1, 0.8 }, { "aile", 1, 0.5 } } },
+	Phasme = { pv = 330, degats = 30, allure = 13.2, butin = { { "bois", 4, 0.9 }, { "feuille", 3, 0.7 } } },
+	Punaise = { pv = 210, degats = 22, allure = 12.1, chasse = 20, effet = "poison", butin = { { "carapace", 1, 0.8 }, { "toile", 1, 0.3 } } },
 	Phalene = { pv = 2565, degats = 58, allure = 12.1, butin = { { "aile", 6, 1 }, { "essence", 3, 1 } } },
 	Tisseuse = { pv = 4860, degats = 78, allure = 14.3, butin = { { "corde", 14, 1 }, { "essence", 4, 1 }, { "toile", 4, 1 } } },
 	Shogun = { pv = 6750, degats = 91, allure = 14.3, butin = { { "carapace", 10, 1 }, { "essence", 5, 1 } } },
 	Reine = { pv = 5670, degats = 58, allure = 13.2, butin = { { "dard", 12, 1 }, { "lueur", 8, 1 }, { "essence", 6, 1 } } },
 	VerLotus = { pv = 9450, degats = 110, allure = 11, butin = { { "essence", 8, 1 }, { "feuille", 30, 1 } } },
 	Colosse = { pv = 11475, degats = 124, allure = 9.9, butin = { { "carapace", 20, 1 }, { "essence", 12, 1 } } },
+	Lucane = { pv = 13000, degats = 130, allure = 11, butin = { { "carapace", 20, 1 }, { "essence", 14, 1 } } },
+	Ryu = { pv = 16500, degats = 140, allure = 12.1, butin = { { "aile", 20, 1 }, { "essence", 20, 1 } } },
 } :: { [string]: Insecte }
 E.ELITE = { pv = 2, degats = 1.4, allure = 1.1, butin = 2 } -- les variantes, par rapport à l'insecte de base
 E.COUP_MAX = 55 -- un insecte ne peut pas enlever plus de vie que ça à un joueur en un seul coup
@@ -216,19 +230,100 @@ E.nuits = {
 	{ terriers = 6, duree = 75, liste = { { "MillePattesSpectral", 3 }, { "BousierMagma", 3 }, { "ManteOrchidee", 4 }, { "FourmiBraise", 10 }, { "PhaleneSang", 1 }, { "Colosse", 1 } } },
 } :: { { terriers: number, duree: number, liste: { { any } } } }
 
--- Le plan de la nuit `n` ; après la dernière (mode sans fin), les nuits 6 à 10 reviennent avec plus d'insectes
+------------------------------------------------------------ difficultés
+-- On commence par la facile. Finir une difficulté débloque la suivante, avec de nouveaux insectes.
+-- `force` : solidité ajoutée à chaque nuit ; `fort` : en plus, à partir de la onzième. Les noms sont dans MenusBlossom/Donnees.
 export type Plan = { terriers: number, duree: number, liste: { { any } } }
-function E.plan(n: number): Plan
-	if n <= E.NUITS then
-		return E.nuits[n]
+export type Mode = { rang: number, nuits: number, plans: { Plan }, base: number, force: number, fort: number }
+E.modes = {
+	facile = { rang = 1, nuits = E.NUITS, plans = E.nuits, base = 1, force = 0.02, fort = 0 },
+	normal = { rang = 2, nuits = 20, base = 1.05, force = 0.015, fort = 0.005, plans = {
+		{ terriers = 1, duree = 25, liste = { { "Fourmi", 14 }, { "Chenille", 5 } } },
+		{ terriers = 2, duree = 35, liste = { { "Cloporte", 6 }, { "Fourmi", 12 }, { "Frelon", 6 } } },
+		{ terriers = 2, duree = 42, liste = { { "Cloporte", 8 }, { "Coccinelle", 9 }, { "Luciole", 6 }, { "Scarabee", 6 } } },
+		{ terriers = 3, duree = 48, liste = { { "PerceOreille", 8 }, { "FourmiBraise", 7 }, { "Frelon", 8 }, { "Phalene", 1 } } },
+		{ terriers = 3, duree = 50, liste = { { "PerceOreille", 9 }, { "Araignee", 9 }, { "Sauterelle", 8 }, { "CoccinelleDoree", 6 } } },
+		{ terriers = 4, duree = 55, liste = { { "Cigale", 6 }, { "Mante", 8 }, { "Cloporte", 10 }, { "Moustique", 8 } } },
+		{ terriers = 4, duree = 58, liste = { { "Cigale", 8 }, { "ScarabeeCristal", 5 }, { "Libellule", 8 }, { "ChenilleEpineuse", 6 }, { "Tisseuse", 1 } } },
+		{ terriers = 4, duree = 60, liste = { { "Scorpion", 6 }, { "Bombardier", 6 }, { "PerceOreille", 12 }, { "FrelonRoyal", 6 } } },
+		{ terriers = 5, duree = 62, liste = { { "CloporteObsidienne", 6 }, { "Bousier", 6 }, { "Cigale", 8 }, { "AraigneeVeuve", 6 } } },
+		{ terriers = 5, duree = 66, liste = { { "ManteOrchidee", 6 }, { "MoustiqueToxique", 8 }, { "SauterelleCriquet", 8 }, { "Shogun", 1 } } },
+		{ terriers = 5, duree = 64, liste = { { "CloporteObsidienne", 8 }, { "PerceOreille", 13 }, { "LucioleToxique", 6 }, { "Libellule", 9 } } },
+		{ terriers = 5, duree = 66, liste = { { "PerceOreilleRoyal", 6 }, { "MillePattes", 5 }, { "Cigale", 10 }, { "FourmiBraise", 13 } } },
+		{ terriers = 6, duree = 68, liste = { { "ScorpionJade", 4 }, { "BombardierAcide", 4 }, { "FrelonRoyal", 6 }, { "Reine", 1 } } },
+		{ terriers = 6, duree = 68, liste = { { "CigaleDoree", 6 }, { "CloporteObsidienne", 8 }, { "ManteOrchidee", 6 }, { "SauterelleCriquet", 8 } } },
+		{ terriers = 6, duree = 70, liste = { { "PerceOreilleRoyal", 8 }, { "BousierMagma", 3 }, { "LibelluleFeu", 7 }, { "AraigneeVeuve", 8 } } },
+		{ terriers = 6, duree = 72, liste = { { "MillePattes", 5 }, { "CigaleDoree", 6 }, { "MoustiqueToxique", 8 }, { "VerLotus", 1 } } },
+		{ terriers = 6, duree = 72, liste = { { "MillePattesSpectral", 3 }, { "CloporteObsidienne", 8 }, { "ScorpionJade", 5 }, { "LucioleToxique", 6 } } },
+		{ terriers = 6, duree = 74, liste = { { "BousierMagma", 4 }, { "PerceOreilleRoyal", 7 }, { "CigaleDoree", 6 }, { "PhaleneSang", 1 } } },
+		{ terriers = 6, duree = 75, liste = { { "MillePattesSpectral", 4 }, { "ManteOrchidee", 8 }, { "BombardierAcide", 6 }, { "LibelluleFeu", 8 } } },
+		{ terriers = 6, duree = 85, liste = { { "CloporteObsidienne", 8 }, { "PerceOreilleRoyal", 8 }, { "CigaleDoree", 6 }, { "Colosse", 1 }, { "Lucane", 1 } } },
+	} },
+	difficile = { rang = 3, nuits = 30, base = 1.05, force = 0.01, fort = 0, plans = {
+		{ terriers = 2, duree = 28, liste = { { "Fourmi", 14 }, { "Cloporte", 5 } } },
+		{ terriers = 2, duree = 36, liste = { { "Guepe", 5 }, { "Fourmi", 12 }, { "Chenille", 6 } } },
+		{ terriers = 3, duree = 42, liste = { { "Guepe", 7 }, { "Cloporte", 9 }, { "PerceOreille", 7 } } },
+		{ terriers = 3, duree = 48, liste = { { "Phasme", 5 }, { "Coccinelle", 10 }, { "Frelon", 9 }, { "Phalene", 1 } } },
+		{ terriers = 3, duree = 50, liste = { { "Phasme", 6 }, { "Araignee", 10 }, { "Luciole", 8 }, { "PerceOreille", 9 } } },
+		{ terriers = 4, duree = 54, liste = { { "Punaise", 8 }, { "Cigale", 8 }, { "Sauterelle", 10 }, { "Moustique", 9 } } },
+		{ terriers = 4, duree = 58, liste = { { "Punaise", 9 }, { "Guepe", 10 }, { "ScarabeeCristal", 5 }, { "Tisseuse", 1 } } },
+		{ terriers = 4, duree = 60, liste = { { "Mante", 10 }, { "Phasme", 8 }, { "Cigale", 9 }, { "FourmiBraise", 10 } } },
+		{ terriers = 5, duree = 62, liste = { { "Scorpion", 8 }, { "Guepe", 12 }, { "CloporteObsidienne", 6 }, { "Moustique", 10 } } },
+		{ terriers = 5, duree = 66, liste = { { "Punaise", 12 }, { "Bombardier", 8 }, { "Libellule", 10 }, { "Shogun", 1 } } },
+		{ terriers = 5, duree = 66, liste = { { "GuepeRonin", 6 }, { "PerceOreilleRoyal", 6 }, { "ChenilleEpineuse", 10 }, { "Cigale", 10 } } },
+		{ terriers = 5, duree = 66, liste = { { "Bousier", 8 }, { "Phasme", 10 }, { "AraigneeVeuve", 9 }, { "LucioleToxique", 6 } } },
+		{ terriers = 6, duree = 68, liste = { { "GuepeRonin", 5 }, { "ManteOrchidee", 5 }, { "Punaise", 9 }, { "Reine", 1 } } },
+		{ terriers = 6, duree = 68, liste = { { "PhasmeFantome", 5 }, { "CigaleDoree", 7 }, { "SauterelleCriquet", 9 }, { "CoccinelleDoree", 9 } } },
+		{ terriers = 6, duree = 70, liste = { { "MillePattes", 7 }, { "PhasmeFantome", 6 }, { "MoustiqueToxique", 10 }, { "FrelonRoyal", 9 } } },
+		{ terriers = 6, duree = 72, liste = { { "PunaiseVenin", 6 }, { "CloporteObsidienne", 8 }, { "LibelluleFeu", 7 }, { "VerLotus", 1 } } },
+		{ terriers = 6, duree = 72, liste = { { "PunaiseVenin", 7 }, { "GuepeRonin", 8 }, { "ScorpionJade", 6 }, { "BombardierAcide", 6 } } },
+		{ terriers = 6, duree = 74, liste = { { "BousierMagma", 4 }, { "PhasmeFantome", 5 }, { "PerceOreilleRoyal", 8 }, { "CigaleDoree", 7 } } },
+		{ terriers = 6, duree = 76, liste = { { "MillePattesSpectral", 4 }, { "GuepeRonin", 9 }, { "PunaiseVenin", 7 }, { "PhaleneSang", 1 } } },
+		{ terriers = 6, duree = 78, liste = { { "ManteOrchidee", 9 }, { "PhasmeFantome", 7 }, { "LucioleToxique", 8 }, { "Colosse", 1 } } },
+		{ terriers = 6, duree = 76, liste = { { "PunaiseVenin", 9 }, { "Guepe", 14 }, { "CloporteObsidienne", 10 }, { "LibelluleFeu", 9 } } },
+		{ terriers = 6, duree = 80, liste = { { "GuepeRonin", 9 }, { "BousierMagma", 5 }, { "CigaleDoree", 9 }, { "Lucane", 1 } } },
+		{ terriers = 6, duree = 78, liste = { { "PhasmeFantome", 8 }, { "ScorpionJade", 8 }, { "SauterelleCriquet", 11 }, { "MoustiqueToxique", 10 } } },
+		{ terriers = 6, duree = 78, liste = { { "MillePattesSpectral", 5 }, { "PunaiseVenin", 8 }, { "GuepeRonin", 8 }, { "BombardierAcide", 6 } } },
+		{ terriers = 6, duree = 84, liste = { { "PerceOreilleRoyal", 10 }, { "AraigneeVeuve", 10 }, { "Shogun", 1 }, { "Reine", 1 } } },
+		{ terriers = 6, duree = 80, liste = { { "CigaleDoree", 10 }, { "PhasmeFantome", 8 }, { "BousierMagma", 5 }, { "LucioleToxique", 8 } } },
+		{ terriers = 6, duree = 80, liste = { { "GuepeRonin", 11 }, { "PunaiseVenin", 9 }, { "ManteOrchidee", 9 }, { "FrelonRoyal", 9 } } },
+		{ terriers = 6, duree = 88, liste = { { "CloporteObsidienne", 10 }, { "LibelluleFeu", 9 }, { "VerLotus", 1 }, { "Colosse", 1 } } },
+		{ terriers = 6, duree = 84, liste = { { "PhasmeFantome", 6 }, { "MillePattesSpectral", 4 }, { "PunaiseVenin", 7 }, { "ScorpionJade", 6 } } },
+		{ terriers = 6, duree = 95, liste = { { "GuepeRonin", 10 }, { "PunaiseVenin", 8 }, { "PhasmeFantome", 7 }, { "Lucane", 1 }, { "Ryu", 1 } } },
+	} },
+	-- ouvert à tous : après la dixième nuit, les nuits 6 à 10 reviennent, toujours plus dures
+	sansFin = { rang = 1, nuits = math.huge, plans = E.nuits, base = 1, force = 0.02, fort = 0 },
+} :: { [string]: Mode }
+
+-- Le plan de la nuit `n` ; quand il n'y en a plus (mode sans fin), les cinq derniers reviennent avec plus d'insectes
+function E.plan(n: number, mode: string): Plan
+	local plans = E.modes[mode].plans
+	if plans[n] then
+		return plans[n]
 	end
-	local plus = n - E.NUITS
-	local base = E.nuits[6 + (plus - 1) % 5]
+	local plus = n - #plans
+	local base = plans[#plans - 4 + (plus - 1) % 5]
 	local liste = {}
 	for i, l in base.liste do
 		liste[i] = { l[1], math.ceil(l[2] * math.min(2.5, 1 + 0.08 * plus)) }
 	end
 	return { terriers = 6, duree = base.duree, liste = liste }
+end
+
+-- L'insecte montré sur le bandeau de la nuit : un nouveau s'il y en a un, sinon le premier de la liste. Jamais un boss : c'est la surprise.
+function E.vedette(n: number, mode: string, boss: (string) -> boolean): string
+	local plan, vus = E.plan(n, mode), {}
+	for k = 1, math.min(n - 1, #E.modes[mode].plans) do
+		for _, l in E.modes[mode].plans[k].liste do
+			vus[l[1]] = true
+		end
+	end
+	for _, l in plan.liste do
+		if not vus[l[1]] and not boss(l[1]) then
+			return l[1]
+		end
+	end
+	return plan.liste[1][1]
 end
 
 ------------------------------------------------------------ nuits spéciales

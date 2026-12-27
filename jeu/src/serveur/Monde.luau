@@ -14,6 +14,7 @@ Monde.noeuds = {} :: { Noeud }
 Monde.chemins = {} :: { { Vector3 } }
 Monde.table = Vector3.new(-31, 16, 20)
 Monde.trou = Vector3.new(32, 16, 22)
+Monde.marchand = Vector3.new(-17, 16, 42) -- la place du marchand de passage, à côté du portail d'arrivée
 Monde.HAUTEUR = 16
 
 local function centre(m: Model): (Vector3, Vector3)

@@ -16,6 +16,7 @@ local Combat = require(script.Combat)
 local Construction = require(script.Construction)
 local Inventaire = require(script.Inventaire)
 local Lobby = require(script.Lobby)
+local Marchand = require(script.Marchand)
 local Memoire = require(script.Memoire)
 local Monde = require(script.Monde)
 local Partie = require(script.Partie)
@@ -65,6 +66,7 @@ local function joueur(j: Player)
 	end
 	if Memoire.attendre(j) then
 		Progres.corps(j)
+		Progres.rendre(j)
 		Progres.envoyer(j)
 	end
 end
@@ -199,6 +201,13 @@ Reseau.quand("ToutJeter", limiter(4, enJeu(function(j)
 		Reseau.a(j, "Message", "Va au trou près de l'arbre")
 	end
 end)))
+Reseau.quand("Echanger", limiter(4, enJeu(function(j, n)
+	if pres(j, Monde.marchand) then
+		Marchand.echanger(j, n)
+	else
+		Reseau.a(j, "Message", "Approche-toi du marchand")
+	end
+end)))
 Reseau.quand("Ameliorer", limiter(8, enJeu(function(j, bloc)
 	local raison = Construction.ameliorer(j, bloc)
 	if raison then
@@ -262,7 +271,7 @@ Reseau.quand("FaireTuto", limiter(1, faireTuto))
 if prive then
 	task.spawn(function()
 		-- on attend tout le groupe, 40 secondes au plus
-		local debut, attendus, guide, sansFin = os.clock(), 1, false, false
+		local debut, attendus, guide, mode = os.clock(), 1, false, "facile"
 		while os.clock() - debut < 40 do
 			local n = 0
 			for j in prets do
@@ -271,7 +280,10 @@ if prive then
 				if type(info) == "table" and type((info :: any).joueurs) == "number" then
 					attendus = (info :: any).joueurs
 					guide = (info :: any).tuto == true
-					sansFin = (info :: any).sansFin == true
+					local m = (info :: any).mode
+					if type(m) == "string" and E.modes[m] then
+						mode = m
+					end
 				end
 			end
 			if n > 0 and n >= attendus then
@@ -279,12 +291,12 @@ if prive then
 			end
 			task.wait(0.5)
 		end
-		Partie.lancer(if guide then Tuto.derouler else nil, sansFin)
+		Partie.lancer(if guide then Tuto.derouler else nil, mode)
 	end)
 else
-	Lobby.surPlace = function(sansFin: boolean)
+	Lobby.surPlace = function(mode: string)
 		Lobby.fermer()
-		Partie.lancer(nil, sansFin)
+		Partie.lancer(nil, mode)
 	end
 	Lobby.ouvrir()
 end
@@ -295,10 +307,17 @@ if RunService:IsStudio() then
 	essai.OnInvoke = function(code: string, ...: any): any
 		local o = Partie.essai()
 		if code == "lancer" then
-			-- (sans fin ?, première nuit)
-			local sansFin, n = ...
+			-- (difficulté, première nuit)
+			local mode, n = ...
 			o.aller(n or 1);
-			(Lobby.surPlace :: (boolean) -> ())(sansFin == true)
+			(Lobby.surPlace :: (string) -> ())(mode or "facile")
+		elseif code == "fini" then
+			-- (joueur, nombre de difficultés finies)
+			local j, n = ...
+			Memoire.changer(j, { fini = n })
+			Progres.envoyer(j)
+		elseif code == "marchand" then
+			Marchand.arriver(o.v.jour)
 		elseif code == "etat" then
 			return { v = o.v, arbre = o.Arbre.pv, vivants = #o.Insectes.vivants, trou = o.Inventaire.trou, noeuds = #o.Monde.noeuds, bilan = o.Inventaire.bilan }
 		elseif code == "jour" then

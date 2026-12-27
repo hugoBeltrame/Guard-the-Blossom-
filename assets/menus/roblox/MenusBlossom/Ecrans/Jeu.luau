@@ -357,7 +357,7 @@ return function(parent: Frame, menus: any)
 		local l = Etat.v.lieu
 		invite.cadre.Visible = l ~= nil
 		if l then
-			texteInvite.poser((if toucheLieu then toucheLieu .. " : " else "") .. (if l == "trou" then "NOURRIR LE TROU" else "FABRIQUER"))
+			texteInvite.poser((if toucheLieu then toucheLieu .. " : " else "") .. (if l == "trou" then "NOURRIR LE TROU" elseif l == "marchand" then "MARCHANDER" else "FABRIQUER"))
 		end
 	end
 	Etat.quand(cadre, "lieu", lieuChange)

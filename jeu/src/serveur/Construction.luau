@@ -113,7 +113,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	if not r or ((r.Position - Vector3.new(x, 0, z)) * PLAT).Magnitude > 60 then
 		return "Trop loin de toi"
 	end
-	for _, lieu in { Monde.table, Monde.trou, Vector3.new(0, 0, 46) } do
+	for _, lieu in { Monde.table, Monde.trou, Monde.marchand, Vector3.new(0, 0, 46) } do
 		if ((lieu - Vector3.new(x, 0, z)) * PLAT).Magnitude < 9 then
 			return "Laisse la place de passer ici"
 		end

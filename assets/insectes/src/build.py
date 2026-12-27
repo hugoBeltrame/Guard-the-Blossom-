@@ -3,6 +3,7 @@
     pip install bpy numpy
     python build.py                 # tout
     python build.py Fourmi Mante    # seulement ces espèces
+    python build.py --sans-fbx Ryu  # sans les FBX, que le jeu n'utilise pas (il prend jeu/outils/paquet.py)
 """
 import json
 import sys
@@ -17,6 +18,7 @@ from catalogue import ESPECES
 
 RACINE = Path(__file__).resolve().parent.parent
 BOUCLES = ("Repos", "Marche")
+SANS_FBX = "--sans-fbx" in sys.argv
 
 
 def creer_action(rig, ins, espece, anim):
@@ -56,6 +58,8 @@ def creer_action(rig, ins, espece, anim):
 
 
 def exporter(chemin, objets, animation=False):
+    if SANS_FBX:
+        return
     chemin.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     for o in objets:
@@ -137,7 +141,7 @@ def construire(espece):
 
 if __name__ == "__main__":
     fichier = RACINE / "insectes.json"
-    for nom in sys.argv[1:] or ESPECES:
+    for nom in [a for a in sys.argv[1:] if a[0] != "-"] or ESPECES:
         fiche = construire(nom)
         tout = json.loads(fichier.read_text()) if fichier.exists() else {}
         tout[nom] = fiche

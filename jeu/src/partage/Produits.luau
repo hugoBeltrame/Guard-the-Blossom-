@@ -7,4 +7,5 @@ return {
 	Respawn = { id = 3753445993, prix = 39 },
 	BoxDragon = { id = 3753446096, prix = 49 },
 	BoxCeleste = { id = 3753446167, prix = 99 },
+	BoxCompagnon = { id = 0, prix = 99 },
 } :: { [string]: Produit }

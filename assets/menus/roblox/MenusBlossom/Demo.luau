@@ -87,10 +87,12 @@ function Demo.lancer()
 	Demo.remplir()
 	Etat.changer("pieces", 600)
 	Etat.changer("cadeau", { jour = 2, pret = true, attente = 30000 })
-	Etat.changer("robux", { Respawn = 39, BoxDragon = 49, BoxCeleste = 99 })
-	Etat.changer("styles", { titre_fleurs = true, skin_Erable_EpeePetale = true, skin_Lave_EpeePetale = true })
-	Etat.changer("porte", { titre = "titre_fleurs", skin_EpeePetale = "Lave" })
+	Etat.changer("robux", { Respawn = 39, BoxDragon = 49, BoxCeleste = 99, BoxCompagnon = 99 })
+	Etat.changer("styles", { comp_Renard = true, comp_Lapin = true, titre_fleurs = true, skin_Erable_EpeePetale = true, skin_Lave_EpeePetale = true })
+	Etat.changer("porte", { compagnon = "comp_Renard", titre = "titre_fleurs", skin_EpeePetale = "Lave" })
 	Etat.changer("record", 13)
+	Etat.changer("fini", 1)
+	Etat.changer("marchand", { offres = { "orchidee", "the", "essences" }, pris = {} })
 	Etat.changer("decouverts", { Fourmi = true, Chenille = true, Frelon = true })
 	local a = Api.actions
 	a.Acheter:quand(function(id: string)
@@ -120,7 +122,7 @@ function Demo.lancer()
 	local function tirer(id: string)
 		local theme, arme = Skins.tirer(Skins.parBox[id], Random.new())
 		local styles = table.clone(Etat.v.styles)
-		styles[Skins.id(theme, arme)] = true
+		styles[if arme then Skins.id(theme, arme) else theme] = true
 		Etat.changer("styles", styles)
 		Api.box(id, theme, arme)
 	end
@@ -135,6 +137,17 @@ function Demo.lancer()
 			tirer(id)
 		end
 	end)
+	a.Echanger:quand(function(n: number)
+		local m = Etat.v.marchand
+		if m then
+			for id, k in Donnees.offre[m.offres[n]].cout do
+				Etat.ajouter(id, -k)
+			end
+			local pris = table.clone(m.pris)
+			pris[n] = true
+			Etat.changer("marchand", { offres = m.offres, pris = pris })
+		end
+	end)
 	a.Skin:quand(function(theme: string, arme: string)
 		local porte = table.clone(Etat.v.porte)
 		porte["skin_" .. arme] = if porte["skin_" .. arme] == theme then "" else theme
@@ -145,7 +158,7 @@ function Demo.lancer()
 		if c and c.pret then
 			Etat.changer("pieces", Etat.v.pieces + Styles.cadeaux[c.jour].pieces)
 			Etat.changer("cadeau", { jour = c.jour % #Styles.cadeaux + 1, pret = false, attente = 30000 })
-			Api.cadeau(c.jour, Styles.cadeaux[c.jour].pieces, Styles.cadeaux[c.jour].style)
+			Api.cadeau(c.jour, Styles.cadeaux[c.jour].pieces)
 		end
 	end)
 	a.Classement:quand(function()

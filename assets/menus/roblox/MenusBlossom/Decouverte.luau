@@ -2,6 +2,7 @@
 -- « Tu as découvert... » : un bandeau glisse depuis la droite, une découverte après l'autre.
 local M = script.Parent
 local Anim = require(M.Anim)
+local Api = require(M.Api)
 local Dessins = require(M.Dessins)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
@@ -27,11 +28,16 @@ local function montrer(parent: Instance, menus: any, id: string, pieces: number)
 	local f = UI.cadre(parent, menus.vl + 10, y, L, H, nil, 70)
 	f.Name = "Decouverte"
 	UI.encart(f, 0, 0, L, H, 1)
-	local im = UI.objet(f, "ins_" .. id .. "_0", 25, 24, 40, 6)
-	Anim.boucle(im, function(t)
-		Dessins.poser(im, "ins_" .. id .. "_" .. math.floor(t * 12) % 6)
-		return false
-	end)
+	if Dessins.existe("ins_" .. id .. "_0") then
+		local im = UI.objet(f, "ins_" .. id .. "_0", 25, 24, 40, 6)
+		Anim.boucle(im, function(t)
+			Dessins.poser(im, "ins_" .. id .. "_" .. math.floor(t * 12) % 6)
+			return false
+		end)
+	else
+		-- les derniers insectes n'ont pas de dessin : on montre leur modèle
+		Api.modele3d(UI.cadre(f, 5, 4, 40, 40, nil, 6), id, { anim = "Repos", face = -26 })
+	end
 	UI.texte(f, "TU AS DÉCOUVERT", 50, 7, C.rosePale, 6, "gauche", 6)
 	UI.texte(f, d.nom, 50, 18, C.or_, if (utf8.len(d.nom) or 0) > 16 then 6 else 8, "gauche", 6)
 	UI.texte(f, "Récompense", 50, 33, C.blanc, 6, "gauche", 6)
