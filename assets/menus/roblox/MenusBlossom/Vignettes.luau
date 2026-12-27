@@ -23,6 +23,8 @@ local EPEE = {
 	"eme..e33e....",
 	"ee....ee.....",
 }
+-- une arme garde toujours ses vraies couleurs, seuls les grains autour changent
+local LAME = { "#6b3d22", "#c9781f", "#d768c4", "#ff9fe0", "#ffe3f8" }
 local FLEUR = {
 	".......eee.......",
 	"......e333e......",
@@ -71,7 +73,7 @@ return function(parent: Instance, s: Styles.Style, x: number, y: number, z: numb
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Name = "Vignette"
 	if s.famille == "arme" or s.famille == "fleur" then
-		local d = dessiner(f, if s.famille == "arme" then EPEE else FLEUR, s.tons, if s.famille == "arme" then 2.5 else 2, 2)
+		local d = dessiner(f, if s.famille == "arme" then EPEE else FLEUR, if s.famille == "arme" then LAME else s.tons, if s.famille == "arme" then 2.5 else 2, 2)
 		d.AnchorPoint = Vector2.new(0.5, 0.5)
 		local phase = x * 0.05
 		Anim.boucle(d, function(t)
@@ -79,13 +81,13 @@ return function(parent: Instance, s: Styles.Style, x: number, y: number, z: numb
 			d.Rotation = math.sin(t * 1.6 + phase) * (if s.famille == "arme" then 5 else 9)
 			return false
 		end)
-		if s.brille then
-			-- des étincelles autour de ce qui brille
-			for i = 1, 4 do
-				local e = UI.cadre(f, 0, 0, 2, 2, Color3.fromHex(s.tons[#s.tons - 1]), 3)
+		if s.brille or s.famille == "arme" then
+			-- des grains autour
+			for i = 1, if s.famille == "arme" then 9 else 4 do
+				local e = UI.cadre(f, 0, 0, if s.famille == "arme" then 4 else 2, if s.famille == "arme" then 4 else 2, Color3.fromHex(s.tons[if s.famille == "arme" then 3 + i % 2 else #s.tons - 1]), 3)
 				Anim.boucle(e, function(t)
-					local k = (t * 0.7 + i / 4) % 1
-					e.Position = UDim2.fromOffset(45 + math.cos(i * 1.7 + math.floor(t * 0.7 + i / 4)) * 20, 32 - k * 28)
+					local k = (t * 0.7 + i * 0.27) % 1
+					e.Position = UDim2.fromOffset(45 + math.cos(i * 1.7 + math.floor(t * 0.7 + i * 0.27)) * (if s.famille == "arme" then 34 else 20), 34 - k * 30)
 					e.BackgroundTransparency = math.abs(k - 0.5) * 2
 					return false
 				end)

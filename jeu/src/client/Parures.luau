@@ -1,6 +1,6 @@
 --!strict
 -- Ce que les joueurs montrent aux autres : la trace derrière eux et le titre au-dessus de leur tête.
--- Les armes teintées sont dans Armes, la couleur de la fleur dans Mort.
+-- Les effets des armes sont dans Armes, la couleur de la fleur dans Mort.
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 local S: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Styles)

@@ -11,17 +11,47 @@ local Sons = require(script.Parent.Sons)
 local S: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Styles)
 
 local Armes = {}
-type Tenue = { id: string, style: string?, corps: Model, vues: { { vue: Modeles.Vue, main: Attachment } } }
+type Tenue = { id: string, style: string?, corps: Model, vues: { Prise } }
+type Prise = { vue: Modeles.Vue, main: Attachment, halo: Part?, decale: CFrame? }
 local tenues: { [Player]: Tenue } = {}
+-- Les styles de la boutique : de petits grains autour de l'arme, jamais une autre couleur.
+-- débit, vitesse, poids (négatif : ça tombe), taille
+local ECLATS = {
+	arme_sakura = { 7, 0.6, -3, 0.24 }, arme_or = { 9, 0.4, -0.6, 0.16 }, arme_givre = { 9, 0.4, -1.6, 0.18 }, arme_ombre = { 8, 0.4, 1.2, 0.3 },
+	arme_lave = { 11, 0.8, 3.5, 0.2 }, arme_galaxie = { 9, 0.5, 0, 0.22 }, arme_soleil = { 12, 0.7, 1.5, 0.22 },
+} :: { [string]: { number } }
+
 local dossier = Instance.new("Folder")
 dossier.Name = "VueArmes"
 dossier.Parent = workspace
+
+local function eclats(style: any): Part
+	local r = ECLATS[style.id]
+	local p = Instance.new("Part")
+	p.Name, p.Transparency, p.Size = "Eclats", 1, Vector3.one
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(Color3.fromHex(style.tons[3]), Color3.fromHex(style.tons[if style.id == "arme_ombre" then 1 else 4]))
+	e.Rate, e.Shape = r[1], Enum.ParticleEmitterShape.Box
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r[4]), NumberSequenceKeypoint.new(1, r[4] * 0.3) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.6, 1.2), NumberRange.new(r[2] * 0.5, r[2]), Vector2.new(180, 180)
+	e.Acceleration, e.Rotation, e.RotSpeed = Vector3.new(0, r[3], 0), NumberRange.new(0, 360), NumberRange.new(-120, 120)
+	e.LightEmission = if style.brille then 0.8 else 0.2
+	e.Parent = p
+	p.Parent = dossier
+	return p
+end
 
 local function lacher(j: Player)
 	local t = tenues[j]
 	if t then
 		for _, v in t.vues do
 			v.vue:detruire()
+			if v.halo then
+				v.halo:Destroy()
+			end
 		end
 		tenues[j] = nil
 		Gestes.tenir(t.corps, nil)
@@ -52,13 +82,16 @@ local function verifier(j: Player)
 		if not droite then
 			return
 		end
-		local vues = { { vue = Modeles.creer(id, dossier, style), main = droite } }
+		local vues: { Prise } = { { vue = Modeles.creer(id, dossier), main = droite } }
 		local gauche = prise(corps, "Left")
 		if gauche and Catalogue[id].objet == "DagueDard" then
-			table.insert(vues, { vue = Modeles.creer(id, dossier, style), main = gauche })
+			table.insert(vues, { vue = Modeles.creer(id, dossier), main = gauche })
 		end
 		for _, v in vues do
 			v.vue:jouer("Repos")
+			if style and ECLATS[style.id] then
+				v.halo = eclats(style)
+			end
 		end
 		tenues[j] = { id = id, style = nomStyle, corps = corps, vues = vues }
 		Gestes.tenir(corps, Catalogue[id].geste)
@@ -113,6 +146,14 @@ function Armes.avancer(dt: number)
 		for _, v in t.vues do
 			v.vue:placer(v.main.WorldCFrame)
 			v.vue:avancer(dt)
+			local halo = v.halo
+			if halo then
+				if not v.decale then
+					local centre, taille = v.vue.dossier:GetBoundingBox()
+					v.decale, halo.Size = v.main.WorldCFrame:ToObjectSpace(centre), taille
+				end
+				halo.CFrame = v.main.WorldCFrame * v.decale :: CFrame
+			end
 		end
 	end
 end
