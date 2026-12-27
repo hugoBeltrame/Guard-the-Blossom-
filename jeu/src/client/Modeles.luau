@@ -111,7 +111,6 @@ local function teindre(g: Gabarit, t: Teinte): Gabarit
 			local bas = math.clamp(math.floor(k), 1, #t.tons)
 			local haut = math.min(bas + 1, #t.tons)
 			c.Color = Color3.fromHex(t.tons[bas]):Lerp(Color3.fromHex(t.tons[haut]), k - bas)
-			c.Material = Enum.Material.SmoothPlastic
 		end
 		n.pieces[i] = c
 	end
@@ -142,7 +141,7 @@ local function gabarit(id: string, s: Source, teinte: Teinte?): Gabarit
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		p.Size = Vector3.new(buffer.readu16(b, o + 8), buffer.readu16(b, o + 10), buffer.readu16(b, o + 12)) / 200
 		p.Color = Color3.fromHex(c[1])
-		p.Material = if c[2] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Material = Enum.Material.SmoothPlastic -- jamais de Neon : son halo est trop fluo
 		p.CastShadow = p.Size.Magnitude > 1.2
 		g.pieces[i + 1] = p
 		g.os[i + 1] = buffer.readu8(b, o)

@@ -53,7 +53,10 @@ return function(d: Folder): Plan
 			part.Size, part.CFrame = v3(piece[3]) * p.s, pied * CFrame.new(v3(piece[2]) * p.s)
 			part.Color = pal.vivant
 			if pal.neonVivant then
-				part.Material = Enum.Material.Neon
+				part.Material = Enum.Material.SmoothPlastic -- la couleur sans le halo fluo
+				if part:IsA("MeshPart") then
+					part.TextureID = ""
+				end
 			elseif pal.variante then
 				part.Material, part.MaterialVariant = (Enum.Material :: any)[pal.base], pal.variante
 			else

@@ -376,7 +376,7 @@ local function avancerRetour(x: Retour, dt: number)
 		end
 	elseif passe(1.05) then
 		Sons.jouer("soin", pied)
-		Effets.eclats(pied + Vector3.new(0, 4, 0), ton(x.joueur, 3), 18, 40, true)
+		Effets.eclats(pied + Vector3.new(0, 4, 0), ton(x.joueur, 3), 18, 40)
 	elseif passe(1.78) then -- l'atterrissage
 		Sons.jouer("casse_bois", pied, 0.6)
 		Effets.eclats(pied + Vector3.new(0, 0.6, 0), ton(x.joueur, 2), 14, 30)

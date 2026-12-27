@@ -14,7 +14,7 @@ local pieces: { Part } = {}
 local function piece(taille: Vector3): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Material, p.Color, p.Size = Enum.Material.Neon, ROSE, taille
+	p.Material, p.Color, p.Size = Enum.Material.SmoothPlastic, ROSE, taille
 	p.Parent = dossier
 	return p
 end

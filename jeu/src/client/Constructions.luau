@@ -125,7 +125,7 @@ local function suivre(bloc: BasePart)
 		vieux:detruire()
 		abimer(s)
 		refaireCoins()
-		Effets.eclats(pied.Position + Vector3.new(0, 3, 0), Color3.fromHex("#ffd84a"), 22, 34, true)
+		Effets.eclats(pied.Position + Vector3.new(0, 3, 0), Color3.fromHex("#ffd84a"), 22, 34)
 		Sons.jouer("fabriquer", pied.Position)
 	end)
 end

@@ -95,7 +95,7 @@ end
 local function averse(): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Color, e.LightEmission = ColorSequence.new(Color3.fromHex("#a9d4ff")), 0.3
+	e.Color, e.LightEmission = ColorSequence.new(Color3.fromHex("#a9d4ff")), 0
 	e.Size, e.Squash = NumberSequence.new(0.55), NumberSequence.new(-2.6) -- négatif : étirée dans le sens de la chute
 	e.Transparency = NumberSequence.new(0.35)
 	e.Orientation = Enum.ParticleOrientation.VelocityParallel
@@ -125,11 +125,29 @@ local function lobby(d: Instance)
 	end)
 end
 
+-- Aucune pièce fluo : le Neon fait un gros halo dès que Roblox monte la qualité. On garde la couleur, sans le halo.
+-- La map elle-même n'est pas modifiée, seulement ce que ce joueur voit.
+local function eteindre(p: Instance)
+	if p:IsA("BasePart") and p.Material == Enum.Material.Neon then
+		p.Material = Enum.Material.SmoothPlastic
+		if p:IsA("MeshPart") then
+			p.TextureID = "" -- sinon l'image du maillage délave la couleur
+		end
+	end
+end
+
 local function laMap()
+	for _, pal in (require(RS:WaitForChild("MapData")) :: any).Palette do
+		pal.neonVivant, pal.neonMort = false, false -- pour que la cendre ne rallume rien
+	end
 	local m = workspace:WaitForChild("Map", math.huge) :: Instance
 	map = m
 	m:WaitForChild("Collisions")
 	task.wait(1) -- laisse arriver toutes les pièces de la map
+	for _, p in m:GetDescendants() do
+		eteindre(p)
+	end
+	m.DescendantAdded:Connect(eteindre)
 	MapBuilder.Animer(m)
 	epuises()
 	-- une seule source par cascade, au plus bas de l'eau
@@ -249,7 +267,7 @@ local function gabarit(id: string): { modele: Model, decales: { CFrame } }
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		p.Size, p.Color = Vector3.new(b[4], b[5], b[6]), Color3.fromHex(b[7]):Lerp(Color3.new(), if b[8] then 0.3 else 0.12)
-		p.Material = if b[8] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Material = Enum.Material.SmoothPlastic
 		p.Name = tostring(i)
 		p.Parent = m
 		decales[i] = CFrame.new(b[1], b[2], b[3])

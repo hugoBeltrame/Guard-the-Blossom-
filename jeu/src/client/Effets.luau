@@ -11,20 +11,20 @@ local dossier = Instance.new("Folder")
 dossier.Name = "Effets"
 dossier.Parent = workspace
 
-local function bloc(taille: Vector3, pos: Vector3, couleur: Color3, neon: boolean?): Part
+local function bloc(taille: Vector3, pos: Vector3, couleur: Color3): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Size, p.Position, p.Color = taille, pos, couleur
-	p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	p.Material = Enum.Material.SmoothPlastic
 	p.Parent = dossier
 	return p
 end
 
 -- Des cubes qui sautent et retombent
-function Effets.eclats(pos: Vector3, couleur: Color3, n: number, force: number, neon: boolean?)
+function Effets.eclats(pos: Vector3, couleur: Color3, n: number, force: number)
 	for _ = 1, n do
 		local t = 0.35 + math.random() * 0.5
-		local p = bloc(Vector3.one * t, pos, couleur, neon)
+		local p = bloc(Vector3.one * t, pos, couleur)
 		p.Anchored = false
 		p.AssemblyLinearVelocity = Vector3.new(math.random() - 0.5, 0.6 + math.random() * 0.6, math.random() - 0.5) * force
 		p.AssemblyAngularVelocity = Vector3.new(math.random(-9, 9), math.random(-9, 9), math.random(-9, 9))
@@ -42,14 +42,14 @@ local ACTIONS = {
 	Tir = function(de: Vector3, a: Vector3, duree: number, couleur: string?, taille: number?, cloche: boolean?)
 		local c = Color3.fromHex(couleur or "#ffffff")
 		local e = taille or 1
-		local p = bloc(Vector3.new(0.5, 0.5, if cloche then 0.5 else 1.8) * e, de, c, true)
+		local p = bloc(Vector3.new(0.5, 0.5, if cloche then 0.5 else 1.8) * e, de, c)
 		local traine = Instance.new("Trail")
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Position, a1.Position = Vector3.new(0, 0.2 * e, 0), Vector3.new(0, -0.2 * e, 0)
 		a0.Parent, a1.Parent = p, p
 		traine.Attachment0, traine.Attachment1 = a0, a1
 		traine.Color, traine.Transparency = ColorSequence.new(c), NumberSequence.new(0.3, 1)
-		traine.Lifetime, traine.LightEmission = 0.25, 0.6
+		traine.Lifetime, traine.LightEmission = 0.25, 0
 		traine.Parent = p
 		local t, haut = 0, if cloche then (a - de).Magnitude * 0.28 else 0
 		local lien: RBXScriptConnection
@@ -69,15 +69,15 @@ local ACTIONS = {
 	Explosion = function(pos: Vector3, rayon: number, couleur: string?)
 		local c = Color3.fromHex(couleur or "#ffd84a")
 		Sons.jouer(if c.R > 0.9 and c.B < 0.3 then "explosion_feu" else "explosion", pos, math.clamp(rayon / 10, 0.6, 1.2), 180)
-		local p = bloc(Vector3.one, pos, c, true)
+		local p = bloc(Vector3.one, pos, c)
 		p.Shape = Enum.PartType.Ball
 		p.Transparency = 0.35
 		cube(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * rayon * 1.8, Transparency = 1 })
-		Effets.eclats(pos + Vector3.new(0, 1, 0), c, 10, 34, true)
+		Effets.eclats(pos + Vector3.new(0, 1, 0), c, 10, 34)
 	end,
 	Onde = function(pos: Vector3, rayon: number, couleur: string?, bruit: string?)
 		Sons.jouer(bruit or "onde", pos, 1, if bruit then 90 else 180)
-		local p = bloc(Vector3.new(0.4, 2, 2), pos, Color3.fromHex(couleur or "#ff7a2a"), true)
+		local p = bloc(Vector3.new(0.4, 2, 2), pos, Color3.fromHex(couleur or "#ff7a2a"))
 		p.Shape = Enum.PartType.Cylinder
 		p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
 		p.Transparency = 0.4
@@ -86,7 +86,7 @@ local ACTIONS = {
 	Rayon = function(de: Vector3, a: Vector3, couleur: string?)
 		Sons.jouer("rayon", de)
 		local d = (a - de).Magnitude
-		local p = bloc(Vector3.new(0.7, 0.7, d), de, Color3.fromHex(couleur or "#ffd84a"), true)
+		local p = bloc(Vector3.new(0.7, 0.7, d), de, Color3.fromHex(couleur or "#ffd84a"))
 		p.CFrame = CFrame.lookAt(de:Lerp(a, 0.5), a)
 		cube(p, TweenInfo.new(0.35), { Size = Vector3.new(0.05, 0.05, d), Transparency = 0.6 })
 	end,
@@ -101,7 +101,7 @@ local ACTIONS = {
 	end,
 	Bloque = function(pos: Vector3)
 		Sons.jouer("bloque", pos)
-		Effets.eclats(pos + Vector3.new(0, 2, 0), Color3.fromHex("#6ff2ff"), 6, 24, true)
+		Effets.eclats(pos + Vector3.new(0, 2, 0), Color3.fromHex("#6ff2ff"), 6, 24)
 	end,
 	CoupArbre = function(pos: Vector3)
 		Sons.jouer("arbre_touche", pos, 1, 260)

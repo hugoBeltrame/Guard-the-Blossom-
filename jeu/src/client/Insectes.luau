@@ -52,7 +52,7 @@ local function suivre(piece: BasePart)
 			if fond then
 				fond:Stop()
 			end
-			Effets.eclats(piece.Position + Vector3.new(0, 2, 0), Color3.fromHex("#c07bff"), 8, 26, true)
+			Effets.eclats(piece.Position + Vector3.new(0, 2, 0), Color3.fromHex("#c07bff"), 8, 26)
 			if s.barre then
 				s.barre.Enabled = false
 			end
@@ -81,7 +81,7 @@ local function suivre(piece: BasePart)
 		s.vue:jouer(vieux.nom, vieux.vitesse, "Repos")
 		s.vue.t, s.vue.fondu = vieux.t, 1
 		vieux:detruire()
-		Effets.eclats(piece.Position + Vector3.new(0, 6, 0), Color3.fromHex("#ff3a3a"), 24, 50, true)
+		Effets.eclats(piece.Position + Vector3.new(0, 6, 0), Color3.fromHex("#ff3a3a"), 24, 50)
 	end)
 end
 
