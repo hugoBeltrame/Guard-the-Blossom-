@@ -368,4 +368,203 @@ scene("recolte", 4.5, {
 	end,
 	cam = trajet({ { 0, V(-28, 6, 178), V(-44, 7, 162), 52 }, { 4.5, V(-32, 8, 181), V(-44, 9, 162), 54 } }) })
 
+---------------------------------------------------------------- longs plans lents de la map
+-- un acteur suit une ligne droite dans le ciel
+local function vol(c, a, de, vers, t, duree)
+	local p = de:Lerp(vers, t / duree) + V(0, math.sin(t * 1.7) * 2.5, 0)
+	a.cf = CFrame.lookAlong(p, (vers - de).Unit) * CFrame.Angles(0, 0, math.sin(t * 1.3) * 0.12)
+end
+scene("lent_ryu", 5, { chauffe = 5,
+	prepare = function(c) c.notes.a = c.acteur("Ryu", CFrame.new(60, 74, 40), { anim = "Marche", vitesse = 1.1 }) end,
+	pas = function(c, t) vol(c, c.notes.a, V(52, 70, 60), V(-46, 84, 34), t, 5) end,
+	cam = trajet({ { 0, V(0, 19, 205), V(0, 58, 0), 52 }, { 5, V(0, 21, 176), V(0, 60, 0), 52 } }) })
+scene("lent_foret", 5, { cam = trajet({ { 0, V(62, 62, 246), V(-4, 40, 0), 50 }, { 5, V(44, 52, 216), V(-4, 42, 0), 50 } }) })
+scene("lent_cascade", 5, { cam = trajet({ { 0, V(-134, 10, 108), V(-226, 58, 62), 56 }, { 5, V(-146, 17, 92), V(-228, 62, 62), 56 } }) })
+scene("lent_sanctuaire", 5, { cam = trajet({ { 0, V(74, 24, 26), V(20, 34, -34), 54 }, { 5, V(56, 22, 34), V(20, 36, -34), 54 } }) })
+scene("lent_pont", 5, { cam = trajet({ { 0, V(150, 21, 118), V(60, 28, 48), 54 }, { 5, V(130, 20, 106), V(50, 32, 40), 54 } }) })
+scene("lent_nuit", 6, { cam = trajet({ { 0, V(-40, 40, 176), V(0, 48, 0), 52 }, { 6, V(-14, 34, 160), V(0, 50, 0), 52 } }),
+	actions = { { 0.6, function(c) c.nuit(true) end } },
+	pas = function(_, t) game:GetService("Lighting").ExposureCompensation = 0.7 * math.clamp((t - 1.2) / 3, 0, 1) end })
+local COLONNE = { "Fourmi", "Scarabee", "Fourmi", "Mante", "Araignee", "FourmiBraise", "Coccinelle", "Scorpion", "Fourmi", "Cloporte", "PerceOreille", "Araignee" }
+local function colonne(c, avance, allure)
+	c.nuit(true) c.passer(6)
+	local r = c.chemin(1)
+	for n = 1, 26 do
+		local id = COLONNE[n % #COLONNE + 1]
+		c.acteur(id, nil, { route = r, avance = avance - n * 6, cote = ((n * 2) % 5 - 2) * 3.4, allure = allure, vitesse = 1.6 })
+	end
+end
+scene("lent_colonne", 5, { expo = 0.9, prepare = function(c) colonne(c, 170, 9) end,
+	cam = trajet({ { 0, V(-22, 26, 214), V(0, 26, 80), 52 }, { 5, V(-15, 22, 200), V(0, 30, 70), 52 } }) })
+scene("lent_marche", 5, { expo = 0.9, prepare = function(c) colonne(c, 200, 9) end,
+	cam = trajet({ { 0, V(-17, 11, 100), V(3, 9, 150), 52 }, { 5, V(-14, 12, 92), V(3, 10, 140), 52 } }) })
+scene("lent_base", 5.5, { prepare = function(c) fort(c, 3) end,
+	cam = trajet({ { 0, V(-70, 58, 108), V(0, 22, 10), 52 }, { 5.5, V(-46, 50, 112), V(0, 24, 10), 52 } }) })
+scene("lent_tourelles", 5, {
+	prepare = function(c)
+		for n, id in { "Baliste", "Tournesol", "Catapulte", "CristalSakura", "Ruche", "MortierChampignon", "CracheGraines" } do
+			c.notes[n] = c.acteur(id, CFrame.new(-36 + n * 9, 16, 38) * CFrame.Angles(0, math.pi, 0), {})
+		end
+	end,
+	pas = function(c, t)
+		for n = 1, 7 do
+			local quand = 0.4 + n * 0.5
+			if t >= quand and not c.notes["tir" .. n] then
+				c.notes["tir" .. n] = true
+				c.notes[n].jouer("Tir", 1, "Repos")
+			end
+		end
+	end,
+	cam = trajet({ { 0, V(-32, 22, 62), V(-20, 21, 38), 46 }, { 5, V(22, 22, 62), V(12, 21, 38), 46 } }) })
+
+---------------------------------------------------------------- un joueur contre un géant (image droite, presque carrée au montage)
+local GEANTS = { { "Shogun", 0, 26 }, { "Colosse", 0, 24 }, { "Ryu", 9, 24 } }
+for _, g in GEANTS do
+	local id, vol0, tete = g[1], g[2], g[3]
+	local function pret(c, z, anim, vitesse)
+		c.nuit(true) c.passer(6)
+		c.notes.boss = c.acteur(id, CFrame.new(0, c.sol(0, z) + vol0, z) * FACE, { anim = anim or "Repos", vitesse = vitesse or 1, suite = "Repos" })
+	end
+	-- dans son dos, il court vers le géant ; le coup tombe devant lui
+	scene("duel_dos_" .. id, 2.6, { droit = true, expo = 0.9,
+		prepare = function(c)
+			pret(c, 138)
+			c.joueur(function(t) local z = 190 - t * 9 return CFrame.new(-1, c.sol(0, z), z) end, "EpeePetale", { course = true, cadence = 1.2 })
+		end,
+		actions = { { 0.35, function(c) c.notes.boss.jouer("Attaque", 1, "Repos") end }, { 1.15, function(c, t) c.impact(V(0, c.sol(0, 160), 160), t, 1.6) end } },
+		cam = trajet({ { 0, V(-3.5, 11, 206), V(0, 21, 138), 60 }, { 2.6, V(-1.5, 9.5, 184), V(0, 24, 138), 60 } }) })
+	-- tout près de sa tête
+	scene("duel_face_" .. id, 1.8, { droit = true, expo = 0.9,
+		prepare = function(c) pret(c, 138) end,
+		actions = { { 0.15, function(c) c.notes.boss.jouer("Rage", 1.1, "Repos") end }, { 0.8, function(c, t) c.notes.choc, c.notes.force = t, 0.9 end } },
+		cam = trajet({ { 0, V(-7, 15, 176), V(0, tete + 3, 138), 48 }, { 1.8, V(-3, 17, 167), V(0, tete + 4, 138), 48 } }) })
+	-- par-dessus l'épaule du géant : le joueur est minuscule
+	scene("duel_haut_" .. id, 2.2, { droit = true, expo = 0.9,
+		prepare = function(c)
+			pret(c, 138)
+			c.joueur(function(t) return CFrame.new(math.clamp((t - 0.7) * 16, 0, 9), c.sol(0, 168), 168) * CFrame.Angles(0, if t > 0.7 and t < 1.27 then -math.pi / 2 else 0, 0) end, "EpeePetale", { course = true, cadence = 1.3 })
+		end,
+		actions = { { 0.2, function(c) c.notes.boss.jouer("Attaque2", 1.1, "Repos") end }, { 1.1, function(c, t) c.impact(V(-1, c.sol(0, 168), 168), t, 1.4) end } },
+		cam = trajet({ { 0, V(-20, 46, 112), V(1, 6, 168), 54 }, { 2.2, V(-13, 42, 116), V(3, 6, 169), 54 } }) })
+	-- de côté : le joueur frappe
+	scene("duel_coups_" .. id, 2.4, { droit = true, expo = 0.9,
+		prepare = function(c)
+			pret(c, 138, "Attaque")
+			c.joueur(function(t) return CFrame.new(-1, c.sol(0, 158), 158 - t * 1.6) end, "EpeePetale", { course = true, cadence = 0.9 })
+		end,
+		pas = function(c, t)
+			local n = math.floor((t - 0.1) / 0.58)
+			if n >= 0 and n > (c.notes.coup or -1) then
+				c.notes.coup = n
+				c.frapper("EpeePetale")
+			end
+			local m = math.floor((t - 0.34) / 0.58)
+			if m >= 0 and m > (c.notes.touche or -1) then
+				c.notes.touche = m
+				c.Effets.eclats(V(0, c.sol(0, 150) + 6, 149), Color3.fromHex("#ff9fe0"), 14, 34)
+				c.notes.choc, c.notes.force = t, 0.35
+			end
+		end,
+		cam = trajet({ { 0, V(-17, 8, 176), V(1, 13, 150), 58 }, { 2.4, V(-12, 7.5, 173), V(1, 14, 148), 58 } }) })
+	-- au ras du sol, il arrive
+	scene("duel_sol_" .. id, 2.2, { droit = true, expo = 0.9,
+		prepare = function(c)
+			c.nuit(true) c.passer(6)
+			c.notes.boss = c.acteur(id, nil, { route = { V(0, 0, 116), V(0, 0, 200) }, altitude = vol0, allure = 9, vitesse = 1.1 })
+			c.joueur(function() return CFrame.new(-2, c.sol(0, 172), 172) end, "EpeePetale", {})
+		end,
+		pas = function(c, t)
+			local n = math.floor(t / 0.75)
+			if n > (c.notes.pasLourd or 0) then
+				c.notes.pasLourd = n
+				c.notes.choc, c.notes.force = t, 0.8
+			end
+		end,
+		cam = function(t, c) local y = c.sol(0, 182) return V(-3.4, y + 1.4, 182.5 - t * 0.6), V(0, y + 17, 130), 62 end })
+end
+-- la vague contre le fort
+scene("vague_mur", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-27, 29, 53), V(2, 11, 84), 60 }, { 3, V(-22, 26, 55), V(2, 11, 80), 60 } }) })
+scene("vague_face", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(26, 22, 100), V(-3, 14, 62), 56 }, { 3, V(16, 20, 104), V(-3, 15, 60), 56 } }) })
+scene("vague_ciel", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-16, 58, 104), V(0, 12, 72), 54 }, { 3, V(8, 50, 104), V(0, 12, 70), 54 } }) })
+scene("vague_tourelle", 2.6, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-20, 21.5, 27), V(-8, 20, 70), 58 }, { 2.6, V(-18, 21, 30), V(-6, 19, 72), 58 } }) })
+
+---------------------------------------------------------------- vrai jeu, sans coupure, avec l'interface (comme quand on joue)
+local function derriere(c, t, p, cap, recul, haut)
+	-- la caméra suit avec un petit retard, comme une souris qui tourne
+	c.notes.cap = if c.notes.cap then c.notes.cap + (cap - c.notes.cap) * 0.06 else cap
+	c.notes.cy = if c.notes.cy then c.notes.cy + (p.Y - c.notes.cy) * 0.08 else p.Y
+	local dir = V(-math.sin(c.notes.cap), 0, -math.cos(c.notes.cap))
+	local oeil = V(p.X, c.notes.cy + 4.5, p.Z)
+	return oeil - dir * recul + V(0, haut, 0), oeil + dir * 6, 70
+end
+scene("joue_combat", 10, { hud = true, expo = 0.8,
+	prepare = function(c)
+		c.nuit(true)
+		c.demander("joueur", V(0, 14, 88))
+		c.demander("vague", { { "Fourmi", 12 }, { "Araignee", 3 }, { "Coccinelle", 5 } }, 1, 108, 0.8)
+		c.joueur(function(t)
+			local z = 84 + math.min(t, 9) * 4
+			local y = c.sol(0, z)
+			c.notes.y = if c.notes.y then c.notes.y + (y - c.notes.y) * 0.15 else y
+			c.notes.angle = math.pi + math.sin(t * 1.15) * 0.45
+			return CFrame.new(math.sin(t * 0.9) * 4, c.notes.y, z) * CFrame.Angles(0, c.notes.angle, 0)
+		end, "EpeePetale", { course = true, cadence = 1 })
+		task.wait(1.4)
+	end, chauffe = 0.6,
+	pas = function(c, t)
+		local n = math.floor((t - 0.5) / 0.55)
+		if n >= 0 and n > (c.notes.coup or -1) then
+			c.notes.coup = n
+			c.frapper("EpeePetale")
+		end
+		local m = math.floor((t - 0.72) / 0.55)
+		if m >= 0 and m > (c.notes.touche or -1) and c.perso.vrai then
+			c.notes.touche = m
+			c.serveur("joueur", c.perso.vrai.Position + V(0, 3, 0))
+			c.serveur("zone", (c.perso.vrai * CFrame.new(0, 2, -6)).Position, 10, 45)
+		end
+	end,
+	cam = function(t, c)
+		local p = if c.perso.vrai then c.perso.vrai.Position else V(0, 14, 84)
+		return derriere(c, t, p, (c.notes.angle or math.pi) * 0.5 + math.pi * 0.5, 12, 3)
+	end })
+do
+	local POSES = { { 0.9, "Baliste", -2, 7 }, { 1.9, "Tournesol", 1, 7 }, { 2.9, "CristalSakura", -2, 9 }, { 3.9, "Catapulte", 1, 9 } }
+	local a = { { 2.2, function(c) c.nuit(true) end }, { 3.2, function(c) c.serveur("nuit", true) end },
+		{ 3.4, function(c) c.serveur("vague", { { "Fourmi", 14 }, { "Scarabee", 3 }, { "Araignee", 3 } }, 1, 122, 1) end } }
+	for _, p in POSES do
+		table.insert(a, { p[1], function(c) c.serveur("poser", p[2], p[3], p[4], 2) end })
+	end
+	table.sort(a, function(x, y) return x[1] < y[1] end)
+	scene("joue_tourelles", 11, { hud = true,
+		prepare = function(c)
+			c.demander("joueur", V(0, 19, 44))
+			c.joueur(function(t)
+				local x = math.sin(t * 0.8) * 5
+				return CFrame.new(x, c.sol(0, 46), 46) * CFrame.Angles(0, math.pi + math.cos(t * 0.8) * 0.5, 0)
+			end, "EpeePetale", { course = true, cadence = 0.8 })
+		end,
+		actions = a,
+		pas = function(_, t) game:GetService("Lighting").ExposureCompensation = 0.8 * math.clamp((t - 2.6) / 3, 0, 1) end,
+		cam = function(t, c)
+			local p = if c.perso.vrai then c.perso.vrai.Position else V(0, 16, 46)
+			return derriere(c, t, p, math.pi + math.sin(t * 0.6) * 0.12, 15, 7)
+		end })
+end
+scene("joue_compagnon", 9, { hud = true,
+	prepare = function(c)
+		c.moi:SetAttribute("Style_compagnon", "comp_Kitsune")
+		c.demander("joueur", V(0, 5, 200))
+		c.joueur(function(t)
+			local z = 204 - t * 15
+			local y = c.sol(0, z)
+			c.notes.y = if c.notes.y then c.notes.y + (y - c.notes.y) * 0.18 else y
+			return CFrame.new(math.sin(t * 0.9) * 2.5, c.notes.y, z) * CFrame.Angles(0, -math.cos(t * 0.9) * 0.15, 0)
+		end, "EpeePetale", { course = true, cadence = 1.15 })
+	end,
+	cam = function(t, c)
+		local p = if c.perso.vrai then c.perso.vrai.Position else V(0, 4, 204)
+		return derriere(c, t, p, math.sin(t * 0.7) * 0.28, 12.5, 3)
+	end })
+
 return S

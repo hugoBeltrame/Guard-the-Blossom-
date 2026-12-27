@@ -165,6 +165,14 @@ local function nouveau()
 		c.perso = { cf = cf, o = o or {}, t = 0 }
 		moi:SetAttribute("Arme", arme)
 	end
+	-- un coup lourd : la terre saute et la caméra tremble
+	function c.impact(pos, t, force)
+		c.notes.choc, c.notes.force = t, force or 1
+		for n = 0, 4 do
+			local a = n * math.pi * 2 / 5
+			Effets.eclats(pos + Vector3.new(math.cos(a) * 4, 1, math.sin(a) * 4), Color3.fromHex(if n % 2 == 0 then "#8a5a3c" else "#6fbf3a"), 9, 46)
+		end
+	end
 	function c.frapper(arme)
 		if moi.Character then
 			Armes.frapper(moi.Character, arme)
@@ -239,9 +247,16 @@ end
 
 ---------------------------------------------------------------- filmer
 local INVISIBLES = { "Menace", "Fleches", "FlechesMenace" }
+local droit, interface = false, false -- caméra non couchée ; interface du jeu gardée à l'écran
 local function cacher()
+	if interface then
+		return
+	end
 	for _, g in moi.PlayerGui:GetChildren() do
 		if g:IsA("ScreenGui") and g ~= gui then
+			if g.Enabled then
+				g:SetAttribute("AvantTournage", true)
+			end
 			g.Enabled = false
 		end
 	end
@@ -256,9 +271,16 @@ local cadre = CFrame.new()
 local fovActuel = 50
 local function camera(scene, c, t)
 	local pos, cible, fov, roulis = scene.cam(t, c)
+	-- un choc fait trembler la caméra, puis elle se calme
+	local d = if c.notes.choc then t - c.notes.choc else -1
+	if d >= 0 and d < 0.7 then
+		local f = (1 - d / 0.7) ^ 2 * (c.notes.force or 1)
+		cible += Vector3.new(math.sin(d * 71) * f, math.cos(d * 83) * f, 0)
+		pos += Vector3.new(math.sin(d * 63) * f * 0.25, math.sin(d * 97) * f * 0.25, 0)
+	end
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
-	cadre = CFrame.lookAt(pos, cible) * CFrame.Angles(0, 0, math.rad(90 + (roulis or 0)))
+	cadre = CFrame.lookAt(pos, cible) * CFrame.Angles(0, 0, math.rad((if droit then 0 else 90) + (roulis or 0)))
 	fovActuel = fov or 50
 	cam.FieldOfView, cam.CFrame = fovActuel, cadre
 end
@@ -293,7 +315,8 @@ local function filmer(Scenes, nom, rythme, essai)
 	workspace:SetAttribute("Special", nil)
 	workspace:SetAttribute("Nuit", false)
 	workspace:SetAttribute("Vie", 1)
-	H.roulis = 90
+	droit, interface = scene.droit or scene.hud, scene.hud
+	H.roulis = if droit then nil else 90
 	for _, k in { "Style_compagnon", "Skin_EpeePetale" } do
 		moi:SetAttribute(k, nil)
 	end
@@ -308,6 +331,13 @@ local function filmer(Scenes, nom, rythme, essai)
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
 	end)
+	if interface then
+		for _, g in moi.PlayerGui:GetChildren() do
+			if g:IsA("ScreenGui") and g ~= gui and g:GetAttribute("AvantTournage") then
+				g.Enabled = true
+			end
+		end
+	end
 	local ok, erreur = pcall(function()
 		if scene.prepare then
 			scene.prepare(c)

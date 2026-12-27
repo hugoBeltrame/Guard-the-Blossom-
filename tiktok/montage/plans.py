@@ -5,7 +5,10 @@ SCENES = (
     "cendre_avance cendre_renait cendre_morte cendre_foret nuit_tombe nuit_lune nuit_brume nuit_pluie nuit_petales terrier "
     "base_construit murs_monte bataille_dedans bataille_dehors bataille_haut tourelles pieges "
     + " ".join("boss_" + b for b in BOSS)
-    + " colosse_arrive shogun_furie pov_fourmi defile arbre_attaque armes skins animaux course combat recolte"
+    + " colosse_arrive shogun_furie pov_fourmi defile arbre_attaque armes skins animaux course combat recolte "
+    "lent_ryu lent_foret lent_cascade lent_sanctuaire lent_pont lent_nuit lent_colonne lent_marche lent_base lent_tourelles "
+    + " ".join(f"duel_{v}_{b}" for b in ("Shogun", "Colosse", "Ryu") for v in ("dos", "face", "haut", "coups", "sol"))
+    + " vague_mur vague_face vague_ciel vague_tourelle joue_combat joue_tourelles joue_compagnon"
 ).split()
 
 # fichier, tempo exact, instant exact d'un premier temps (toutes CC0, opengameart.org)
