@@ -44,7 +44,7 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 	image.Size, image.ZIndex = UDim2.fromScale(1, 1), 2
 	image.Ambient, image.LightColor = Color3.fromRGB(170, 165, 185), Color3.fromRGB(255, 246, 230)
 	if o.ombre then
-		image.ImageColor3 = Color3.fromRGB(38, 26, 70)
+		image.ImageColor3 = Color3.fromRGB(110, 92, 160)
 	end
 	local monde = Instance.new("WorldModel")
 	monde.Parent = image
