@@ -7,7 +7,7 @@ local Particules = require(M.Particules)
 local UI = require(M.UI)
 local C = UI.C
 
-local COTE, PAS, PAR_LIGNE = 24, 27, 3
+local COTE, PAS, PAR_LIGNE = 24, 27, 6
 
 type Tete = { f: Frame, photo: ImageLabel, voile: Frame, vie: Frame, compte: UI.Texte, vivant: boolean, retour: number, x: number, y: number }
 
@@ -16,7 +16,7 @@ return function(parent: Instance, droite: number, y: number)
 	local tetes: { [number]: Tete } = {}
 
 	local function creer(j: Etat.Equipier, n: number): Tete
-		local f = UI.cadre(parent, droite + 80, y, COTE, COTE + 5, nil, 3)
+		local f = UI.cadre(parent, droite + 80, y, COTE, COTE + 6, nil, 3)
 		f.Name = "Tete"
 		UI.encart(f, 0, 0, COTE, COTE, 1)
 		-- l'initiale, en attendant la photo
@@ -30,8 +30,8 @@ return function(parent: Instance, droite: number, y: number)
 		local voile = UI.cadre(f, 2, 2, COTE - 4, COTE - 4, C.noir, 6)
 		voile.BackgroundTransparency = 1
 		local compte = UI.texte(f, "", COTE / 2, 8, C.blanc, 8, "milieu", 7)
-		UI.cadre(f, 0, COTE, COTE, 4, C.encre, 4)
-		local vie = UI.cadre(f, 1, COTE + 1, COTE - 2, 2, C.vert, 5)
+		UI.cadre(f, 0, COTE, COTE, 5, C.encre, 4)
+		local vie = UI.cadre(f, 1, COTE + 1, COTE - 2, 3, C.vert, 5)
 		return { f = f, photo = photo, voile = voile, vie = vie, compte = compte, vivant = true, retour = 0, x = -1, y = -1 }
 	end
 
@@ -72,12 +72,12 @@ return function(parent: Instance, droite: number, y: number)
 				t = creer(j, i)
 				tetes[j.id] = t
 			end
-			local x, yy = droite - COTE - ((i - 1) % PAR_LIGNE) * PAS, y + ((i - 1) // PAR_LIGNE) * (COTE + 8)
+			local x, yy = droite - COTE - ((i - 1) % PAR_LIGNE) * PAS, y + ((i - 1) // PAR_LIGNE) * (COTE + 9)
 			if x ~= t.x or yy ~= t.y then
 				t.x, t.y = x, yy
 				Anim.vers(t.f, 0.5, { Position = UDim2.fromOffset(x, yy) }, Anim.elan, i * 0.06)
 			end
-			Anim.vers(t.vie, 0.25, { Size = UDim2.fromOffset(math.floor((COTE - 2) * j.pv + 0.5), 2) })
+			Anim.vers(t.vie, 0.25, { Size = UDim2.fromOffset(math.floor((COTE - 2) * j.pv + 0.5), 3) })
 			t.vie.BackgroundColor3 = if j.pv < 0.35 then Color3.fromHex("#ff5a5a") else C.vert
 			t.retour = j.retour or 0
 			if j.vivant ~= t.vivant then

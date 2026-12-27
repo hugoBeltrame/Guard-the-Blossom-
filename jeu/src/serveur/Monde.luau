@@ -80,6 +80,7 @@ end
 
 local function montrer(n: Noeud, visible: boolean)
 	n.modele:SetAttribute("Epuise", not visible)
+	n.modele:SetAttribute("Reste", n.coups / n.max)
 	for _, p in n.modele:GetDescendants() do
 		if p:IsA("BasePart") then
 			if p:GetAttribute("Solide") == nil then
@@ -117,6 +118,8 @@ function Monde.recolter(j: Player, n: Noeud, force: number)
 	Reseau.effet("Recolte", n.modele, n.tag, n.coups <= 0)
 	if n.coups <= 0 then
 		montrer(n, false)
+	else
+		n.modele:SetAttribute("Reste", n.coups / n.max) -- l'objet rétrécit un peu, voir client/Recolte
 	end
 end
 

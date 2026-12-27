@@ -29,6 +29,7 @@ return {
 		pause = Enum.KeyCode.P,
 		tourner = Enum.KeyCode.R,
 		ameliorer = Enum.KeyCode.V, -- dans le mode construction
+		supprimer = Enum.KeyCode.X, -- dans le mode construction
 		nuit = Enum.KeyCode.N, -- passe le jour
 	} :: { [string]: Enum.KeyCode },
 
@@ -53,6 +54,7 @@ return {
 		-- dans le mode construction
 		tourner = Enum.KeyCode.ButtonX,
 		ameliorer = Enum.KeyCode.DPadUp,
+		supprimer = Enum.KeyCode.DPadDown,
 		familleSuivante = Enum.KeyCode.DPadRight,
 		famillePrecedente = Enum.KeyCode.DPadLeft,
 	} :: { [string]: Enum.KeyCode },

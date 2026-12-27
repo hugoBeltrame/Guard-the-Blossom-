@@ -17,6 +17,7 @@ local Appareil: any = require(Menus:WaitForChild("Appareil"))
 local Armes = require(script.Armes)
 local Constructions = require(script.Constructions)
 local Decor = require(script.Decor)
+local Furie = require(script.Furie)
 local Guide = require(script.Guide)
 local Insectes = require(script.Insectes)
 local Menace = require(script.Menace)
@@ -31,7 +32,6 @@ require(script.Effets)
 
 local enJeu = false
 local construit = false
-local boss = false -- un boss a été annoncé cette nuit
 local fini: string? = nil
 
 ------------------------------------------------------------ serveur -> menus
@@ -66,8 +66,7 @@ Reseau.quand("Gain", function(id: string, n: number)
 end)
 Reseau.quand("Annonce", function(genre: string, n: any, special: string?)
 	Api.annoncer(genre, n, special)
-	boss = genre == "boss"
-	Sons.attenuer(2.5)
+	Sons.attenuer(if genre == "boss" then 2.5 else 1.5)
 end)
 Reseau.quand("Message", Message)
 Reseau.quand("Decouverte", function(id: string, pieces: number)
@@ -100,7 +99,7 @@ Reseau.quand("Fermer", function()
 	end
 end)
 Reseau.quand("Partie", function()
-	enJeu, fini, boss = true, nil, false
+	enJeu, fini = true, nil
 	Api.changer("choix", 1) -- le serveur repart aussi de la première case
 	Api.partie()
 end)
@@ -282,6 +281,9 @@ Api.maintenir = function(oui: boolean)
 	end
 end
 Api.construire = construire
+Insectes.phase = function(objet: string)
+	Api.annoncer("phase", objet)
+end
 Api.modele3d = Vitrine.creer
 Api.sauter = function()
 	local h = moi.Character and moi.Character:FindFirstChildOfClass("Humanoid")
@@ -388,22 +390,21 @@ RunService.PreRender:Connect(function(dt)
 	Vitrine.avancer(dt)
 	Decor.avancer(dt)
 	local nuit = workspace:GetAttribute("Nuit") == true
-	if not nuit then
-		boss = false
-	end
+	local boss = Insectes.boss()
 	if fini then
 		Sons.musique(fini, true)
 	else
-		Sons.musique(if not enJeu then "lobby" elseif not nuit then "jour" elseif boss then "boss" else "nuit")
+		Sons.musique(if not enJeu then "lobby" elseif not nuit then "jour" elseif boss == "Colosse" then "bossFinal" elseif boss then "boss" else "nuit")
 	end
 	Decor.butin(horloge)
+	Furie.camera(dt)
 end)
 
 ------------------------------------------------------------ sons
 -- Les menus font leurs bruits avec le même module que le jeu
 local Etat: any = require(Menus:WaitForChild("Etat"))
 local UI: any = require(Menus:WaitForChild("UI"))
-local MENUS = { jour = "annonce_jour", nuit = "annonce_nuit", boss = "annonce_nuit" } :: { [string]: string }
+local MENUS = { jour = "annonce_jour", nuit = "annonce_nuit", boss = "annonce_boss", phase = "" } :: { [string]: string }
 UI.son = function(nom: string)
 	Sons.jouer(MENUS[nom] or nom)
 end

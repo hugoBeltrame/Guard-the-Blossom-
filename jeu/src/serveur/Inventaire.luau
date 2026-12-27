@@ -146,7 +146,7 @@ function Inventaire.toutJeter(j: Player)
 	Reseau.tous("Etat", "trou", Inventaire.trou)
 end
 
--- Remplit le trou (cadeau du tuto)
+-- Remplit le trou (cadeau du tuto, construction démontée)
 function Inventaire.offrir(quoi: { [string]: number })
 	for id, n in quoi do
 		Inventaire.trou[id] = (Inventaire.trou[id] or 0) + n
@@ -154,23 +154,23 @@ function Inventaire.offrir(quoi: { [string]: number })
 	Reseau.tous("Etat", "trou", Inventaire.trou)
 end
 
--- Paie une construction, ou son amélioration, avec le contenu du trou
-function Inventaire.payer(id: string, amelioration: boolean?): boolean
+-- Paie une construction, ou son amélioration, avec le contenu du trou. Renvoie ce qui a été payé, ou rien.
+function Inventaire.payer(id: string, amelioration: boolean?): { [string]: number }?
 	local r = Donnees.recettes[id]
 	if not r then
-		return false
+		return nil
 	end
 	local cout: { [string]: number } = if amelioration then Donnees.coutAmelioration(id) else r.cout
 	for m, n in cout do
 		if (Inventaire.trou[m] or 0) < n then
-			return false
+			return nil
 		end
 	end
 	for m, n in cout do
 		Inventaire.trou[m] -= n
 	end
 	Reseau.tous("Etat", "trou", Inventaire.trou)
-	return true
+	return cout
 end
 
 -- `vide` : sans les premières ressources

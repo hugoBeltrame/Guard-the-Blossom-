@@ -25,7 +25,7 @@ for objet, o in Index do
 	for nom, m in o.modeles do
 		fiches[nom] = {
 			id = nom, objet = objet, famille = o.famille, rang = m.rang, taille = m.taille, bas = m.bas,
-			vole = o.vole == true, boss = o.boss == true, geste = o.geste, anims = o.anims, modeles = modeles,
+			vole = o.vole == true, boss = o.boss == true or objet == "Phalene", geste = o.geste, anims = o.anims, modeles = modeles,
 		}
 	end
 end

@@ -1,9 +1,9 @@
 --!strict
 -- L'ambiance : jour et nuit, cendre qui avance avec les dégâts de l'arbre, pétales, butin qui tourne.
-local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local Butins = require(RS.Jeu.Butins)
+local Recolte = require(script.Parent.Recolte)
 local Sons = require(script.Parent.Sons)
 
 local Decor = {}
@@ -56,27 +56,6 @@ local gouttes: ParticleEmitter?
 local nuee: Part -- au-dessus de la caméra
 local petales: ParticleEmitter?
 local cendres: ParticleEmitter?
-
-local function epuises()
-	-- les ressources récoltées disparaissent, sans gêner la cendre qui règle Transparency
-	for _, tag in { "Bois", "Pierre", "Feuille", "Corde" } do
-		for _, m in CollectionService:GetTagged(tag) do
-			local function maj()
-				local cache = if m:GetAttribute("Epuise") then 1 else 0
-				for _, p in m:GetDescendants() do
-					if p:IsA("BasePart") then
-						p.LocalTransparencyModifier = cache
-						p.CastShadow = cache == 0
-					end
-				end
-			end
-			m:GetAttributeChangedSignal("Epuise"):Connect(maj)
-			if m:GetAttribute("Epuise") then
-				maj()
-			end
-		end
-	end
-end
 
 local function pluie(couleurs: ColorSequence, taille: number, debit: number): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
@@ -149,7 +128,7 @@ local function laMap()
 	end
 	m.DescendantAdded:Connect(eteindre)
 	MapBuilder.Animer(m)
-	epuises()
+	Recolte.commencer(MapBuilder)
 	-- une seule source par cascade, au plus bas de l'eau
 	local bas: { [string]: BasePart } = {}
 	for _, p in (m:FindFirstChild("Cascades") :: Instance):GetChildren() do
@@ -194,6 +173,7 @@ function Decor.commencer()
 end
 
 function Decor.avancer(dt: number)
+	Recolte.avancer(dt)
 	local but = if workspace:GetAttribute("Nuit") then 1 else 0
 	k += math.clamp(but - k, -dt / 4, dt / 4)
 	local vie = (workspace:GetAttribute("Vie") or 1) :: number

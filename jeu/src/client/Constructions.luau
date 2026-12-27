@@ -71,7 +71,10 @@ local function refaireCoins()
 	end
 end
 
-local BRUITS = { Ouvrir = "porte_ouvre", Fermer = "porte_ferme", Declenche = "piege", Tir = "tourelle_tir" } :: { [string]: string }
+local BRUITS = { Ouvrir = "porte_ouvre", Fermer = "porte_ferme", Demontage = "supprimer" } :: { [string]: string }
+
+-- le vent, le pollen et le rayon font déjà leur bruit avec leur effet
+local MUETTES = { MoulinPetales = true, LotusSoigneur = true, Tournesol = true } :: { [string]: boolean }
 
 local function abimer(s: Suivi)
 	local pv = s.bloc:GetAttribute("Pv") :: number
@@ -90,13 +93,23 @@ local function suivre(bloc: BasePart)
 	s.places = string.split(bloc:GetAttribute("Places") :: string, ";")
 	refaireCoins()
 	Effets.eclats(pied.Position + Vector3.new(0, 1, 0), Color3.fromHex("#e6c07a"), 12, 26)
-	Sons.jouer("poser", pied.Position)
+	Sons.jouer(if string.find(id, "Pierre") then "poser_pierre" else "poser", pied.Position)
 	bloc:GetAttributeChangedSignal("Etat"):Connect(function()
 		local nom = string.split(bloc:GetAttribute("Etat") :: string, ":")[1]
 		s.dort = false
 		s.cible = bloc:GetAttribute("Cible") :: Vector3?
 		local bruit = BRUITS[nom]
-		if nom == "Destruction" or nom == "Touche" then
+		local objet = Catalogue[s.vue.id].objet
+		if nom == "Tir" and not MUETTES[objet] then
+			bruit = Sons.choisir("tour_" .. s.vue.id, "tour_" .. objet, "tourelle_tir")
+		elseif nom == "Declenche" then
+			bruit = Sons.choisir("piege_" .. objet, "piege")
+		end
+		local demonte = nom == "Demontage"
+		if demonte then
+			nom = "Destruction"
+		end
+		if not demonte and (nom == "Destruction" or nom == "Touche") then
 			bruit = if string.find(s.vue.id, "Pierre") then "casse_pierre" else "casse_bois"
 		end
 		if bruit then
@@ -109,7 +122,7 @@ local function suivre(bloc: BasePart)
 		s.vue:jouer(nom, 1, if nom == "Destruction" then nil else boucle)
 		if nom == "Destruction" then
 			refaireCoins()
-			Effets.eclats(bloc.Position, Color3.fromHex("#8f88a8"), 14, 34)
+			Effets.eclats(bloc.Position, Color3.fromHex(if demonte then "#ffd84a" else "#8f88a8"), 14, 34)
 		end
 	end)
 	bloc:GetAttributeChangedSignal("Pv"):Connect(function()
@@ -181,7 +194,7 @@ type Visee = { i: number, k: number, tour: number, ok: boolean, raison: string? 
 local actif, outil, piece, pivot = false, "", "", 0
 local apercu: Modeles.Vue? = nil
 local visee: Visee? = nil
-local survolee: Suivi? = nil -- la construction montrée avec l'outil « améliorer »
+local survolee: Suivi? = nil -- la construction montrée avec les outils « améliorer » et « supprimer »
 
 local VERT, ROUGE, OR = Color3.fromHex("#7dff6a"), Color3.fromHex("#ff3a3a"), Color3.fromHex("#ffd84a")
 
@@ -257,7 +270,7 @@ local function ranger()
 	visee = nil
 end
 
--- `quel` : "poser" ou "ameliorer"
+-- `quel` : "poser", "ameliorer" ou "supprimer"
 function Constructions.mode(oui: boolean, id: string?, quel: string?)
 	local neuf = quel or "poser"
 	local voulu = if oui and neuf == "poser" and id then id else ""
@@ -280,7 +293,7 @@ function Constructions.pivoter()
 	pivot = (pivot + 1) % 4
 end
 
--- La construction sous le curseur, avec l'outil « améliorer »
+-- La construction sous le curseur, avec les outils « améliorer » et « supprimer »
 function Constructions.cible(): (BasePart?, string?)
 	local s = survolee
 	return if s then s.bloc else nil, if s then s.vue.id else nil
@@ -306,7 +319,7 @@ function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?,
 	end
 	local rayon = cam:ViewportPointToRay(x, y)
 
-	if outil == "ameliorer" then
+	if outil ~= "poser" then
 		local s = nil
 		if depuis and vers then
 			-- la construction la plus proche devant le joueur : un mur est trop mince pour le viser au centre
@@ -332,7 +345,7 @@ function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?,
 		end
 		if s then
 			local f = Catalogue[s.vue.id]
-			s.vue:teinter(if f.modeles[f.rang + 1] then OR else Color3.new(1, 1, 1), 0.6)
+			s.vue:teinter(if outil == "supprimer" then ROUGE elseif f.modeles[f.rang + 1] then OR else Color3.new(1, 1, 1), if outil == "supprimer" then 0.45 else 0.6)
 		end
 		return
 	end
@@ -368,14 +381,14 @@ function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?,
 	v:teinter(if h then VERT else ROUGE, 0.55)
 end
 
--- Pose la pièce choisie, ou améliore celle qu'on montre. Renvoie un message si c'est impossible.
+-- Pose la pièce choisie, ou améliore ou supprime celle qu'on montre. Renvoie un message si c'est impossible.
 function Constructions.agir(): string?
-	if outil == "ameliorer" then
+	if outil ~= "poser" then
 		local bloc = Constructions.cible()
 		if not bloc then
 			return "Montre une construction"
 		end
-		Reseau.demander("Ameliorer", bloc)
+		Reseau.demander(if outil == "supprimer" then "Supprimer" else "Ameliorer", bloc)
 		return nil
 	end
 	local d = visee

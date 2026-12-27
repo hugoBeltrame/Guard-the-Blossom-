@@ -185,22 +185,21 @@ local function nuit(moi: number, n: number, imposee: E.Plan?): boolean
 	local force = E.solidite(n, joueurs)
 	local file: { string } = {}
 	for _, l in plan.liste do
-		local boss = Catalogue[l[1]].boss or Catalogue[l[1]].objet == "Phalene"
-		for _ = 1, if boss then 1 else math.ceil(l[2] * E.nombre(joueurs)) do
+		for _ = 1, if Catalogue[l[1]].boss then 1 else math.ceil(l[2] * E.nombre(joueurs)) do
 			table.insert(file, l[1])
 		end
 	end
-	-- mélange, mais les boss arrivent aux deux tiers
+	-- mélange, mais le boss arrive aux deux tiers ; s'il y en a deux, ils sont bien séparés
 	local ordre: { string }, chefs: { string } = {}, {}
 	for _, id in file do
-		if Catalogue[id].boss or Catalogue[id].objet == "Phalene" then
+		if Catalogue[id].boss then
 			table.insert(chefs, id)
 		else
 			table.insert(ordre, math.random(#ordre + 1), id)
 		end
 	end
-	for _, id in chefs do
-		table.insert(ordre, math.floor(#ordre * 0.66) + 1, id)
+	for i, id in chefs do
+		table.insert(ordre, math.floor(#ordre * (if #chefs == 1 then 0.66 else 0.15 + 0.35 * i)) + 1, id)
 	end
 
 	dire("insectesTotal", #ordre)
@@ -228,8 +227,8 @@ local function nuit(moi: number, n: number, imposee: E.Plan?): boolean
 		if moi ~= numero then
 			return false
 		end
-		if E.noms[id] then
-			Reseau.tous("Annonce", "boss", E.noms[id])
+		if Catalogue[id].boss then
+			Reseau.tous("Annonce", "boss", id) -- le bandeau montre exactement ce boss-là
 		end
 		Insectes.sortir(id, terriers, force)
 		task.wait(pause)

@@ -27,6 +27,7 @@ export type Vivant = {
 	etat: string,
 	mort: boolean,
 	furie: boolean,
+	transforme: number, -- pendant sa transformation, un boss encaisse presque tout
 	effets: { [string]: { fin: number, tic: number, force: number } },
 	recul: Vector3,
 	butin: number,
@@ -81,7 +82,7 @@ function Insectes.creer(id: string, chemin: { Vector3 }, force: number): Vivant
 		allure = s.allure * (if elite then E.ELITE.allure else 1) * (0.92 + math.random() * 0.16)
 			* (if Insectes.special == "lune" then 1.2 elseif Insectes.special == "pluie" and fiche.vole then 0.7 else 1),
 		chemin = chemin, etape = 2, decale = Vector3.new(cote, 0, cote), rayon = rayon,
-		occupe = 0, coups = 0, etat = "", mort = false, furie = false, effets = {}, recul = Vector3.zero,
+		occupe = 0, coups = 0, etat = "", mort = false, furie = false, transforme = 0, effets = {}, recul = Vector3.zero,
 		butin = (if elite then E.ELITE.butin else 1) * (if Insectes.special == "lune" then 2 elseif Insectes.special == "brume" then 1.5 else 1),
 	}
 	v.pos += Vector3.new(0, altitude(v), 0)
@@ -131,6 +132,9 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 	if v.effets.gel then
 		n *= 1.15
 	end
+	if os.clock() < v.transforme then
+		n *= E.FURIE.armure
+	end
 	v.pv -= n
 	v.piece:SetAttribute("Pv", math.max(0, v.pv / v.max))
 	Reseau.effet("Degats", v.pos + Vector3.new(0, v.fiche.taille.Y, 0), math.ceil(n))
@@ -156,9 +160,11 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 		v.degats *= E.FURIE.degats
 		v.allure *= E.FURIE.allure
 		local rage: any = v.fiche.anims.Rage
-		v.occupe = os.clock() + rage.duree
-		etat(v, "Rage")
-		task.delay(rage.bascule or 1, function()
+		v.transforme = os.clock() + rage.duree / E.FURIE.vitesse
+		v.occupe = v.transforme
+		etat(v, "Rage", E.FURIE.vitesse)
+		-- le changement de forme se cache dans l'éclat de lumière (voir client/Furie)
+		task.delay((rage.bascule or 1) / E.FURIE.vitesse, function()
 			if not v.mort then
 				v.piece:SetAttribute("Modele", v.fiche.modeles[2])
 			end
@@ -217,7 +223,7 @@ local function frapperJoueur(v: Vivant, h: Humanoid, n: number, ou: Vector3)
 			return
 		end
 	end
-	h:TakeDamage(n)
+	h:TakeDamage(math.min(n, E.COUP_MAX))
 	if v.stats.effet == "poison" then
 		task.spawn(function()
 			for _ = 1, 4 do
@@ -293,7 +299,7 @@ local function attaquer(v: Vivant, cible: string, quoi: any, ou: Vector3)
 					local h = c and c:FindFirstChildOfClass("Humanoid")
 					local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 					if h and r and ((r.Position - v.pos) * PLAT).Magnitude < 24 then
-						frapperJoueur(v, h, math.min(35, n * 0.4), r.Position)
+						frapperJoueur(v, h, math.min(40, n * 0.45), r.Position)
 					end
 				end
 			end

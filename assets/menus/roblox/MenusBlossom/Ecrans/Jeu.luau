@@ -230,11 +230,14 @@ return function(parent: Frame, menus: any)
 	jourChange()
 	insectesChange(Etat.v.insectes)
 
-	------------------------------------------------------------ ressources
+	------------------------------------------------------------ joueurs et ressources
+	-- les têtes et leur vie, juste au-dessus des ressources
+	Equipe(cadre, vl - md - 5, mh + 4)
+	local yr = mh + 38
 	local puces: { [string]: any } = {}
 	for i, id in Donnees.base do
-		local p = UI.cadre(cadre, vl + 70, mh + 4 + (i - 1) * 19, 58, 16, nil, 3)
-		Anim.vers(p, 0.5, { Position = UDim2.fromOffset(vl - md - 63, mh + 4 + (i - 1) * 19) }, Anim.elan, 0.25 + i * 0.07)
+		local p = UI.cadre(cadre, vl + 70, yr + (i - 1) * 19, 58, 16, nil, 3)
+		Anim.vers(p, 0.5, { Position = UDim2.fromOffset(vl - md - 63, yr + (i - 1) * 19) }, Anim.elan, 0.25 + i * 0.07)
 		UI.encart(p, 6, 1, 52, 14, 1)
 		local ic = UI.imageC(p, "obj_" .. id, 7, 8, 6)
 		local tx = UI.texte(p, "0", 53, 4, C.blanc, 8, "droite", 6)
@@ -262,9 +265,6 @@ return function(parent: Frame, menus: any)
 			end
 		end
 	end)
-
-	-- les joueurs, à gauche des ressources
-	Equipe(cadre, vl - md - 68, mh + 5)
 
 	------------------------------------------------------------ barre rapide
 	local N, COTE = 6, if doigt then 30 else 28
@@ -404,7 +404,7 @@ return function(parent: Frame, menus: any)
 	menus.gain = function(id: string, n: number)
 		local q = puces[id]
 		local cx, cy = vl / 2 + math.random(-30, 30), vh * 0.6
-		local fx, fy = vl - md - 56, mh + 12
+		local fx, fy = vl - md - 56, yr + 8
 		if q then
 			fy = q.p.Position.Y.Offset + 8
 		end

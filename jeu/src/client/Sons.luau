@@ -45,7 +45,7 @@ end
 local FONDU = 2.5
 local enCours: string? = nil
 local lecteur: Sound? = nil
-local reprise: { [string]: number } = {} -- où chaque musique s'était arrêtée
+local piste: { [string]: number } = {} -- le morceau joué en dernier, pour passer au suivant
 
 local function fondre(s: Sound, volume: number, duree: number)
 	TweenService:Create(s, TweenInfo.new(duree, Enum.EasingStyle.Sine), { Volume = volume }):Play()
@@ -61,6 +61,18 @@ local function lancer(nom: string, a: Audios.Audio, position: number, duree: num
 	lecteur = s
 end
 
+-- Le morceau suivant de la liste
+local function suivant(nom: string, duree: number)
+	local liste: { Audios.Audio }? = Audios.musiques[nom]
+	if liste and #liste > 0 then
+		local i = if piste[nom] then piste[nom] % #liste + 1 else 1
+		piste[nom] = i
+		if existe(liste[i]) then
+			lancer(nom, liste[i], liste[i][3] or 0, duree)
+		end
+	end
+end
+
 local function eteindre()
 	local s = lecteur
 	if s then
@@ -73,25 +85,20 @@ end
 -- `unique` : la musique se joue une seule fois, depuis le début (victoire, défaite)
 function Sons.musique(nom: string?, unique: boolean?)
 	if nom ~= enCours then
-		if enCours and lecteur then
-			reprise[enCours] = lecteur.TimePosition
-		end
 		eteindre()
 		enCours = nom
-		local a = if nom then Audios.musiques[nom] else nil
-		if nom and existe(a) then
-			local audio = a :: Audios.Audio
-			lancer(nom, audio, if unique then audio[3] or 0 else reprise[nom] or audio[3] or 0, if unique then 0.3 else FONDU)
+		if nom then
+			suivant(nom, if unique then 0.3 else FONDU)
 		end
 		return
 	end
-	-- ces musiques finissent par un fondu : on relance le début avant, pour ne jamais laisser de blanc
+	-- ces musiques finissent par un fondu : on lance la suivante avant, pour ne jamais laisser de blanc
 	local s = lecteur
 	if s and nom and not unique and s.TimeLength > 0 then
-		local audio = Audios.musiques[nom]
+		local audio = (Audios.musiques[nom] :: { Audios.Audio })[piste[nom]]
 		if s.TimePosition > s.TimeLength - (audio[4] or 0) - FONDU then
 			eteindre()
-			lancer(nom, audio, audio[3] or 0, FONDU)
+			suivant(nom, FONDU)
 		end
 	end
 end
@@ -127,16 +134,26 @@ end
 local dernier: { [string]: number } = {}
 local nombre = 0
 -- les tourelles répètent ces bruits toute la nuit : on les espace pour ne pas lasser (en secondes)
-local ESPACE = { souffle = 3, soin = 4, tourelle_tir = 0.25, insecte_touche = 0.12, onde = 0.5 } :: { [string]: number }
-local MAX = 28 -- au-delà, on n'entendrait plus qu'un brouhaha
+local ESPACE = { souffle = 3, soin = 4, tourelle_tir = 0.25, insecte_touche = 0.12, onde = 0.5, attaque_petit = 0.15, attaque_gros = 0.2, cri_Fourmi = 0.6, cri_Frelon = 0.5, cri_Moustique = 0.5 } :: { [string]: number }
+local MAX = 40 -- au-delà, on n'entendrait plus qu'un brouhaha
 
 local function placer(s: Sound, portee: number)
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance, s.RollOffMaxDistance = portee * 0.12, portee
 end
 
+-- Le premier de ces bruitages qui existe
+function Sons.choisir(...: string): string
+	for _, nom in { ... } do
+		if existe(Audios.bruitages[nom]) then
+			return nom
+		end
+	end
+	return ""
+end
+
 function Sons.jouer(nom: string, ou: (Vector3 | BasePart)?, force: number?, portee: number?)
-	local a = Audios.bruitages[nom]
+	local a: Audios.Audio? = Audios.bruitages[nom]
 	local t = os.clock()
 	if not existe(a) or nombre >= MAX or t - (dernier[nom] or 0) < (ESPACE[nom] or 0.06) then
 		return
@@ -152,7 +169,7 @@ function Sons.jouer(nom: string, ou: (Vector3 | BasePart)?, force: number?, port
 	local s = creer(audio, gEffets)
 	s.Volume = audio[2] * (force or 1)
 	-- jamais deux fois exactement le même son, sauf dans les menus
-	s.PlaybackSpeed = if p then 0.93 + math.random() * 0.14 else 1
+	s.PlaybackSpeed = (audio[6] or 1) * (if p then 0.93 + math.random() * 0.14 else 1)
 	local support: Attachment? = nil
 	if p then
 		local at = Instance.new("Attachment")
@@ -177,7 +194,14 @@ function Sons.jouer(nom: string, ou: (Vector3 | BasePart)?, force: number?, port
 		end
 	end
 	s.Ended:Once(finir)
-	task.delay(8, finir)
+	-- les longs enregistrements sont coupés en douceur
+	local duree = audio[5] or 8
+	task.delay(duree - 0.3, function()
+		if not fini then
+			fondre(s, 0, 0.3)
+		end
+	end)
+	task.delay(duree, finir)
 	s:Play()
 end
 

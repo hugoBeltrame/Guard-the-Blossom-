@@ -60,7 +60,7 @@ function Demo.partie()
 			Etat.changer("insectes", 10 + jour * 2)
 			Etat.changer("temps", 0)
 			Etat.changer("nuit", true)
-			Api.annoncer(if jour % 5 == 0 then "boss" else "nuit", if jour % 5 == 0 then nil else jour)
+			Api.annoncer(if jour % 5 == 0 then "boss" else "nuit", if jour % 5 == 0 then "Tisseuse" else jour)
 			for i = 1, 24 do
 				if not pause(0.8) then
 					return

@@ -83,8 +83,11 @@ local ACTIONS = {
 		p.Transparency = 0.4
 		cube(p, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, rayon * 2, rayon * 2), Transparency = 1 })
 	end,
-	Rayon = function(de: Vector3, a: Vector3, couleur: string?)
-		Sons.jouer("rayon", de)
+	-- `bruit` : seulement quand la tourelle n'a pas déjà son propre son
+	Rayon = function(de: Vector3, a: Vector3, couleur: string?, bruit: boolean?)
+		if bruit then
+			Sons.jouer("rayon", de)
+		end
 		local d = (a - de).Magnitude
 		local p = bloc(Vector3.new(0.7, 0.7, d), de, Color3.fromHex(couleur or "#ffd84a"))
 		p.CFrame = CFrame.lookAt(de:Lerp(a, 0.5), a)

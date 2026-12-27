@@ -18,7 +18,8 @@ return function(parent: Frame, menus: any, arg: any)
 
 	local familles: { Donnees.Famille } = {}
 	for _, f in Donnees.familles do
-		if not voir or f.id ~= "materiaux" then
+		-- murs, tourelles et pièges se posent avec le mode construction : ils ne sont pas à la table
+		if if voir then f.id ~= "materiaux" else (f.id == "materiaux" or f.id == "armes") then
 			table.insert(familles, f)
 		end
 	end

@@ -562,6 +562,10 @@ js_pret(image, function(l, h, barre)
 	G.require(instances["MenusBlossom/Api"]).modele3d = function(cadre, id, o)
 		local UI = G.require(instances["MenusBlossom/UI"])
 		local l, h = cadre.Size.X.Offset, cadre.Size.Y.Offset
+		if G.require(instances["MenusBlossom/Dessins"]).existe("ins_" .. id .. "_0") then
+			UI.imageC(cadre, "ins_" .. id .. "_0", l / 2, h / 2, 2, 3)
+			return { jouer = function() end, tourner = function() end }
+		end
 		UI.cadre(cadre, l * 0.15, h * 0.1, l * 0.7, h * 0.8, if o and o.ombre then UI.C.encre else UI.C.violet, 2)
 		return { jouer = function() end, tourner = function() end }
 	end
@@ -577,7 +581,7 @@ end, function(code)
 	elseif c[1] == "groupe" then Demo.arreter() Api.lobby()
 	elseif c[1] == "partie" then Api.partie() Demo.partie()
 	elseif c[1] == "fin" then Demo.arreter() Api.fin(c[2] == "1")
-	elseif c[1] == "annonce" then Api.annoncer(c[2], tonumber(c[3]), c[4])
+	elseif c[1] == "annonce" then Api.annoncer(c[2], tonumber(c[3]) or c[3], c[4])
 	elseif c[1] == "cadeau" then Api.changer("cadeau", { jour = tonumber(c[2]), pret = c[3] == "1", attente = 30000 })
 	elseif c[1] == "prendre" then Api.actions.PrendreCadeau:emettre()
 	elseif c[1] == "style" then Api.actions.Style:emettre(c[2])

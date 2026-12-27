@@ -36,7 +36,7 @@ return function(parent: Frame, menus: any)
 
 	local familles = Donnees.construire
 	local COTE = 36
-	local lg = math.floor((vl - mg - md - 226) / (COTE + 2)) * (COTE + 2)
+	local lg = math.floor((vl - mg - md - 288) / (COTE + 2)) * (COTE + 2)
 	local fen = Instance.new("ScrollingFrame")
 	fen.BackgroundTransparency = 1
 	fen.BorderSizePixel = 0
@@ -52,6 +52,7 @@ return function(parent: Frame, menus: any)
 
 	local cases: { [string]: UI.Case } = {}
 	local boutonAmeliorer: UI.Bouton
+	local boutonSupprimer: UI.Bouton
 
 	-- le prix, avec ce qu'il y a dans le trou ; vert quand on peut payer
 	local function prix(cout: { [string]: number })
@@ -72,12 +73,14 @@ return function(parent: Frame, menus: any)
 	end
 
 	local function montrer()
-		local ameliore = Etat.v.outil == "ameliorer"
+		local outil = Etat.v.outil
+		local pose = outil == "poser"
 		for k, v in cases do
-			v.choisir(not ameliore and k == Etat.v.piece)
+			v.choisir(pose and k == Etat.v.piece)
 		end
-		boutonAmeliorer.style(if ameliore then "or_" else "violet")
-		if not ameliore then
+		boutonAmeliorer.style(if outil == "ameliorer" then "or_" else "violet")
+		boutonSupprimer.style(if outil == "supprimer" then "or_" else "rouge")
+		if pose then
 			consigne.poser(if manette
 				then `{menus.touche("frapper")} poser   {menus.touche("precedent")} {menus.touche("suivant")} pièce   {menus.touche("tourner")} tourner   {menus.touche("fermer")} quitter`
 				elseif doigt then "Touche une case pour poser"
@@ -87,10 +90,16 @@ return function(parent: Frame, menus: any)
 			return
 		end
 		consigne.poser(if manette
-			then `{menus.touche("frapper")} améliorer   {menus.touche("ameliorer")} poser   {menus.touche("fermer")} quitter`
+			then `{menus.touche("frapper")} {if outil == "supprimer" then "supprimer" else "améliorer"}   {menus.touche(outil)} poser   {menus.touche("fermer")} quitter`
 			elseif doigt then "Touche une construction"
 			else "Clique sur une construction")
 		local cible = Etat.v.cible
+		if outil == "supprimer" then
+			-- la touche ou le clic démonte, et le trou récupère 60 % du prix
+			nom.poser(if cible then Donnees.recettes[cible].nom else "Supprimer : 60% rendus")
+			prix({})
+			return
+		end
 		local suite = if cible then Donnees.suite[cible] else nil
 		if suite then
 			nom.poser(Donnees.recettes[suite].nom)
@@ -106,10 +115,21 @@ return function(parent: Frame, menus: any)
 		Etat.changer("outil", if Etat.v.outil == "ameliorer" then "poser" else "ameliorer")
 	end, { style = "violet", icone = "ic_marteau", z = 6, petales = false })
 	UI.repere("ameliorer", boutonAmeliorer.cadre)
-	UI.bouton(bas, "", droite, if doigt then 42 else 44, 56, if doigt then 25 else 20, function()
+	local y2, h1, h2 = if doigt then 40 else 43, if doigt then 27 else 24, if doigt then 28 else 24
+	boutonSupprimer = UI.bouton(bas, "SUPPRIMER", droite, y2, 118, h2, function()
+		Etat.changer("outil", if Etat.v.outil == "supprimer" then "poser" else "supprimer")
+	end, { style = "rouge", z = 6, petales = false })
+	-- une petite poubelle
+	local bac = UI.cadre(boutonSupprimer.corps, 9, h2 / 2 - 6, 10, 12, nil, 8)
+	UI.cadre(bac, 3, 0, 4, 2, C.blanc)
+	UI.cadre(bac, 0, 2, 10, 2, C.blanc)
+	UI.cadre(bac, 1, 5, 8, 7, C.blanc)
+	UI.cadre(bac, 3, 6, 1, 5, C.rouge, 2)
+	UI.cadre(bac, 6, 6, 1, 5, C.rouge, 2)
+	UI.bouton(bas, "", droite - 62, if doigt then 9 else 12, 56, h1, function()
 		Api.actions.Tourner:emettre()
 	end, { style = "violet", icone = "ic_tourner", z = 6 })
-	local quitter = UI.bouton(bas, "", droite + 62, if doigt then 42 else 44, 56, if doigt then 25 else 20, function()
+	local quitter = UI.bouton(bas, "", droite - 62, y2, 56, h2, function()
 		Api.actions.QuitterConstruction:emettre()
 		menus.fermer()
 	end, { style = "rouge", icone = "ic_croix", z = 6 })
@@ -126,8 +146,9 @@ return function(parent: Frame, menus: any)
 		end, { style = "violet", z = 6, petales = false })
 		UI.imageC(saut.corps, "ic_fleche", 18, 17, 8).Rotation = -90
 	elseif manette then
-		UI.texte(bas, menus.touche("ameliorer"), droite - 4, 21, C.mauve, 6, "droite", 6)
-		UI.texte(bas, menus.touche("tourner"), droite - 4, 51, C.mauve, 6, "droite", 6)
+		UI.texte(bas, menus.touche("ameliorer"), droite + 114, 6, C.mauve, 6, "droite", 8)
+		UI.texte(bas, menus.touche("tourner"), droite - 10, 6, C.mauve, 6, "droite", 8)
+		UI.texte(bas, menus.touche("supprimer"), droite + 114, 68, C.mauve, 6, "droite", 8)
 		UI.texte(bas, "< FLÈCHES >", mg + 8, 12, C.mauve, 6, "gauche", 6)
 	end
 

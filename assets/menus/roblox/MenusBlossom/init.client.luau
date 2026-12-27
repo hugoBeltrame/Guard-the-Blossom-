@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Anim = require(script.Anim)
 local Appareil = require(script.Appareil)
 local Annonce = require(script.Annonce)
+local Boss = require(script.Boss)
 local Api = require(script.Api)
 local Config = require(script.Config)
 local Decouverte = require(script.Decouverte)
@@ -275,8 +276,23 @@ Api.fin = function(gagne: boolean)
 	UI.son(if gagne then "victoire" else "defaite")
 	passer("fin", gagne, not gagne)
 end
+local bandeaux: { () -> number } = {}
 Api.annoncer = function(genre: string, n: any, special: string?)
-	Annonce(dessus, menus.vl, menus.vh, genre, n, special)
+	-- deux bandeaux ne se montrent jamais en même temps : le suivant attend son tour
+	table.insert(bandeaux, function(): number
+		if genre == "boss" or genre == "phase" then
+			return Boss(dessus, menus.vl, menus.vh, tostring(n), genre == "phase")
+		end
+		return Annonce(dessus, menus.vl, menus.vh, genre, n, special)
+	end)
+	if #bandeaux == 1 then
+		task.spawn(function()
+			while bandeaux[1] do
+				task.wait(bandeaux[1]())
+				table.remove(bandeaux, 1)
+			end
+		end)
+	end
 end
 Api.cadeau = function(jour: number, pieces: number, style: string?)
 	menus.cadeau(jour, pieces, style)
@@ -340,9 +356,9 @@ UserInputService.InputBegan:Connect(function(input, pris)
 				if calque and calque.nom == "construction" then
 					Api.actions.Tourner:emettre()
 				end
-			elseif nom == "ameliorer" then
+			elseif nom == "ameliorer" or nom == "supprimer" then
 				if calque and calque.nom == "construction" then
-					Api.changer("outil", if Api.etat.outil == "ameliorer" then "poser" else "ameliorer")
+					Api.changer("outil", if Api.etat.outil == nom then "poser" else nom)
 				end
 			elseif nom == "nuit" then
 				if not Api.etat.nuit then
@@ -485,8 +501,9 @@ UserInputService.InputBegan:Connect(function(input)
 			quitterConstruction()
 		elseif k == K.tourner then
 			Api.actions.Tourner:emettre()
-		elseif k == K.ameliorer then
-			Api.changer("outil", if Api.etat.outil == "ameliorer" then "poser" else "ameliorer")
+		elseif k == K.ameliorer or k == K.supprimer then
+			local outil = if k == K.ameliorer then "ameliorer" else "supprimer"
+			Api.changer("outil", if Api.etat.outil == outil then "poser" else outil)
 		elseif k == K.suivant or k == K.precedent then
 			menus.pieceSuivante(if k == K.suivant then 1 else -1)
 		elseif k == K.familleSuivante or k == K.famillePrecedente then

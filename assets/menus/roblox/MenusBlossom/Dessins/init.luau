@@ -134,6 +134,16 @@ function Dessins.poser(label: ImageLabel, nom: string)
 	end
 end
 
+-- Seulement un morceau du dessin, en pixels du dessin
+function Dessins.morceau(label: ImageLabel, nom: string, x: number, y: number, l: number, h: number)
+	Dessins.poser(label, nom)
+	local d = Index.dessins[nom]
+	local id = Config.atlas[d[3]]
+	local coin = if id and id ~= "" then Vector2.new(d[4], d[5]) else Vector2.zero
+	label.ImageRectOffset = coin + Vector2.new(x, y)
+	label.ImageRectSize = Vector2.new(l, h)
+end
+
 -- Prépare les dessins petit à petit, pour que l'ouverture d'un menu ne saccade pas
 function Dessins.prechauffer()
 	if Config.atlas[1] and Config.atlas[1] ~= "" then

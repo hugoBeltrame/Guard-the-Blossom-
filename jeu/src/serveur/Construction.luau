@@ -1,22 +1,25 @@
 --!strict
 -- Murs, portes, tourelles et pièges : pose sur la grille, dégâts, tirs.
 local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
 local RS = game:GetService("ReplicatedStorage")
 local E = require(RS.Jeu.Equilibrage)
 local Catalogue = require(RS.Jeu.Catalogue)
 local Grille = require(RS.Jeu.Grille)
+local Hitbox: { [string]: { { any } } } = require(RS.Jeu.Hitbox) :: any
 local Reseau = require(RS.Jeu.Reseau)
 local Arbre = require(script.Parent.Arbre)
 local Insectes = require(script.Parent.Insectes)
 local Inventaire = require(script.Parent.Inventaire)
 local Monde = require(script.Parent.Monde)
 local Progres = require(script.Parent.Progres)
+local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
 
 local Construction = { faits = { murs = 0, tourelles = 0, pieges = 0, ameliorations = 0 } :: { [string]: number } }
 
 export type Piece = {
 	id: string, fiche: Catalogue.Fiche,
-	bloc: BasePart, -- collision, et repère pour le dessin côté client
+	bloc: BasePart, -- repère pour le dessin côté client et pour les insectes ; ses enfants portent la collision
 	pos: Vector3, pv: number, max: number,
 	places: { string }, -- places prises sur la grille (voir Grille.places)
 	cases: { string }, -- cases touchées, pour arrêter les insectes
@@ -24,6 +27,7 @@ export type Piece = {
 	pret: number, usages: number, ouverte: boolean,
 	etourdie: number,
 	niveaux: { [string]: number }, -- améliorations de celui qui l'a posée
+	paye: { [string]: number }, -- tout ce qu'elle a coûté, pour en rendre une partie
 }
 local pieces: { Piece } = {}
 local places: { [string]: { Piece } } = {} -- du bas vers le haut
@@ -59,6 +63,33 @@ local function renforcer(p: Piece, t: E.Tourelle): E.Tourelle
 	return r
 end
 
+-- Des boîtes invisibles qui suivent la forme du modèle (voir jeu/outils/hitbox.py) : on ne se cogne plus dans le vide.
+-- L'escalier garde sa pente, bien plus douce à monter que des marches.
+local function habiller(p: Piece)
+	local boites = Hitbox[p.id]
+	if not boites or p.fiche.objet == "Escalier" then
+		return
+	end
+	p.bloc:ClearAllChildren()
+	p.bloc.CanCollide = false
+	local pied = p.bloc:GetAttribute("Pied") :: CFrame
+	for _, b in boites do
+		local c = Instance.new("Part")
+		c.Name = if b[7] then "Battant" else "Coque"
+		c.Size = Vector3.new(b[4], b[5], b[6])
+		c.CFrame = pied * CFrame.new(b[1], b[2], b[3])
+		c.Anchored, c.Transparency, c.CanTouch, c.CanQuery, c.CastShadow = true, 1, false, false, false
+		c.CanCollide = not (b[7] and p.ouverte)
+		c.Parent = p.bloc
+	end
+end
+
+local function noter(p: Piece, cout: { [string]: number })
+	for m, n in cout do
+		p.paye[m] = (p.paye[m] or 0) + n
+	end
+end
+
 local function etat(p: Piece, nom: string)
 	p.bloc:SetAttribute("Etat", nom .. ":" .. math.floor(os.clock() * 1000))
 end
@@ -91,7 +122,8 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	if not y then
 		return raison
 	end
-	if not Inventaire.payer(id) then
+	local cout = Inventaire.payer(id)
+	if not cout then
 		return "Jette plus de ressources dans le trou"
 	end
 
@@ -113,8 +145,10 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 		id = id, fiche = fiche, bloc = bloc, pos = pied.Position, pv = pv, max = pv, places = {}, cases = Grille.autour(bloc.Position, demi.X, demi.Z),
 		tourelle = if fiche.famille == "tourelles" then E.tourelles[id] else nil,
 		piege = if fiche.famille == "pieges" then E.pieges[id] else nil,
-		pret = os.clock() + 1.5, usages = 0, ouverte = false, etourdie = 0, niveaux = niveaux,
+		pret = os.clock() + 1.5, usages = 0, ouverte = false, etourdie = 0, niveaux = niveaux, paye = {},
 	}
+	noter(p, cout)
+	habiller(p)
 	for _, q in Grille.places(id, i, k, tour) do
 		table.insert(p.places, q.cle)
 		places[q.cle] = places[q.cle] or {}
@@ -165,9 +199,11 @@ function Construction.ameliorer(j: Player, bloc: any): string?
 	if not suite then
 		return "Déjà au maximum"
 	end
-	if not Inventaire.payer(suite, true) then
+	local cout = Inventaire.payer(suite, true)
+	if not cout then
 		return "Jette plus de ressources dans le trou"
 	end
+	noter(p, cout)
 	p.id, p.fiche = suite, Catalogue[suite]
 	p.tourelle, p.piege = E.tourelles[suite], E.pieges[suite]
 	-- améliorer répare aussi la pièce
@@ -176,16 +212,23 @@ function Construction.ameliorer(j: Player, bloc: any): string?
 	p.bloc.Name = suite
 	p.bloc:SetAttribute("Pv", 1)
 	p.bloc:SetAttribute("Modele", suite)
+	habiller(p)
 	Construction.faits.ameliorations += 1
 	return nil
 end
 
-local function enlever(p: Piece)
+-- `rendu` : reçoit le prix de tout ce qui part (la pièce, et ce qui était posé dessus)
+local function enlever(p: Piece, rendu: { [string]: number }?)
 	local i = table.find(pieces, p)
 	if not i then
 		return
 	end
 	table.remove(pieces, i)
+	if rendu then
+		for m, n in p.paye do
+			rendu[m] = (rendu[m] or 0) + n
+		end
+	end
 	for _, cle in p.cases do
 		local l = voisines[cle]
 		local k = l and table.find(l, p)
@@ -201,13 +244,40 @@ local function enlever(p: Piece)
 			local dessus = l[k + 1]
 			table.remove(l, k)
 			if dessus then
-				enlever(dessus)
+				enlever(dessus, rendu)
 			end
 		end
 	end
 	p.bloc.CanCollide, p.bloc.CanQuery = false, false
-	etat(p, "Destruction")
+	p.bloc:ClearAllChildren()
+	etat(p, if rendu then "Demontage" else "Destruction")
 	task.delay(1.8, p.bloc.Destroy, p.bloc)
+end
+
+-- Démonte une construction : le trou récupère une partie de ce qu'elle a coûté, améliorations comprises
+function Construction.supprimer(j: Player, bloc: any): string?
+	for _, p in pieces do
+		if p.bloc == bloc then
+			local c = j.Character
+			local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not r or ((r.Position - p.pos) * PLAT).Magnitude > 60 then
+				return "Trop loin de toi"
+			end
+			local tout: { [string]: number }, rendu: { [string]: number }, mots = {}, {}, {}
+			enlever(p, tout)
+			p.pv = 0 -- un tir déjà lancé ne part plus
+			for _, m in Donnees.ordre do
+				local n = math.floor((tout[m] or 0) * E.REPRISE)
+				if n > 0 then
+					rendu[m] = n
+					table.insert(mots, `{n} {string.lower(Donnees.objets[m].nom)}`)
+				end
+			end
+			Inventaire.offrir(rendu)
+			return if #mots > 0 then "Récupéré dans le trou : " .. table.concat(mots, ", ") else nil
+		end
+	end
+	return nil
 end
 
 function Construction.casser(p: Piece, n: number)
@@ -298,7 +368,7 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 					Insectes.blesser(v, t.degats, t.effet)
 				end
 			elseif t.genre == "rayon" then
-				Reseau.effet("Rayon", bouche, ou, t.couleur)
+				Reseau.effet("Rayon", bouche, ou, t.couleur, true)
 				Insectes.blesser(v, t.degats, t.effet)
 			elseif t.genre == "chaine" then
 				local vus: { [Insectes.Vivant]: boolean } = {}
@@ -360,7 +430,11 @@ function Construction.tic(nuit: boolean)
 			end
 			if pres ~= p.ouverte then
 				p.ouverte = pres
-				p.bloc.CanCollide = not pres
+				for _, b in p.bloc:GetChildren() do
+					if b:IsA("BasePart") and b.Name == "Battant" then
+						b.CanCollide = not pres
+					end
+				end
 				etat(p, if pres then "Ouvrir" else "Fermer")
 			end
 		elseif tour and nuit and t >= p.pret and t >= p.etourdie then
@@ -408,7 +482,9 @@ function Construction.tic(nuit: boolean)
 					end
 				end)
 				if p.usages >= usages then
-					task.delay(1, enlever, p)
+					task.delay(1, function()
+						enlever(p)
+					end)
 				end
 			end
 		end

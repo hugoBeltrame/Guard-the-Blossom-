@@ -205,6 +205,12 @@ Reseau.quand("Ameliorer", limiter(8, enJeu(function(j, bloc)
 		Reseau.a(j, "Message", raison)
 	end
 end)))
+Reseau.quand("Supprimer", limiter(8, enJeu(function(j, bloc)
+	local raison = Construction.supprimer(j, bloc)
+	if raison then
+		Reseau.a(j, "Message", raison)
+	end
+end)))
 Reseau.quand("PasserJour", limiter(3, enJeu(function(j)
 	if Partie.tuto then
 		Tuto.demanderNuit()

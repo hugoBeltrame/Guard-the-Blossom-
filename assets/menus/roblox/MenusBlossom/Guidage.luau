@@ -89,7 +89,7 @@ local GUIDES = {
 			return "construction", nil
 		elseif v.familleConstruire ~= famille then
 			return "construire_" .. famille, nil
-		elseif v.piece ~= id or v.outil == "ameliorer" then
+		elseif v.piece ~= id or v.outil ~= "poser" then
 			return "piece_" .. id, nil
 		end
 		return nil, dehors("CLIQUE SUR LE SOL", "TOUCHE LE SOL")

@@ -8,7 +8,7 @@ Le seul module dont le reste du jeu a besoin.
 	Api.fermer()                    -- quand il en sort
 	Api.partie()                    -- affiche l'écran de jeu
 	Api.changer("vie", 0.8)         -- vie du sakura, de 0 à 1 (voir Etat pour toute la liste)
-	Api.annoncer("nuit", 3)         -- "jour", "nuit" ou "boss"
+	Api.annoncer("nuit", 3)         -- "jour" et "nuit" avec un numéro, "boss" et "phase" avec le nom du modèle
 	Api.fin(true)                   -- victoire (true) ou défaite (false)
 
 	Api.actions.Fabriquer:quand(function(id) ... end)   -- ce que le joueur demande
@@ -56,7 +56,7 @@ Api.partie = function() end
 Api.attente = function(_phrase: string) end -- écran « la partie se prépare »
 Api.lobby = function() end
 Api.fin = function(_gagne: boolean) end
-Api.annoncer = function(_genre: string, _n: number?, _special: string?) end
+Api.annoncer = function(_genre: string, _n: any, _special: string?) end
 Api.cadeau = function(_jour: number, _pieces: number, _style: string?) end -- le cadeau du jour est donné
 Api.box = function(_box: string, _theme: string, _arme: string, _double: number?) end -- une box s'ouvre ; double : pièces reçues à la place
 Api.gain = function(_id: string, _n: number) end
