@@ -18,7 +18,7 @@ MUSIQUES = {
 }
 I = {"impact": True}
 S = {"souffle": True}
-INV = {"style": "inverse", "taille": 190, "doux": True, "y": 640}
+GRAND = {"taille": 190, "doux": True}
 
 E = {"eclair": True}
 B = {"bat": True}
@@ -35,7 +35,7 @@ def noms(liste, depart, pas):
 
 # Dans les scènes en série, le sujet change toutes les x secondes : la vitesse est réglée pour tomber sur les temps.
 VIDEOS = {
-    1: {"nom": "bientot", "musique": "ascend", "intro": 4, "bandes": 3, "titres": [("BIENTÔT.", 0, None, INV)],
+    1: {"nom": "bientot", "musique": "ascend", "intro": 4, "bandes": 3, "titres": [("BIENTÔT.", 0, None, GRAND)],
         "plans": [("map_survol", 0.2, 4, 1), ("map_orbite", 0.5, 4, 1.1, I), ("map_etang", 0.3, 4, 1.1), ("map_ile", 1.6, 4, 1.1), ("nuit_tombe", 1.2, 6, 1.1), ("map_torii", 0.4, 2, 1.1), ("map_monte", 0.6, 4, 1.1)]},
     2: {"nom": "protege-cet-arbre", "musique": "glory", "intro": 4, "titres": [("Si cet arbre meurt,\ntout meurt avec lui", 0, None, {"taille": 98})],
         "plans": [("map_orbite", 0.5, 4, 1), ("cendre_avance", 0.8, 9, 1.2, I), ("cendre_morte", 0.3, 4, 1)]},
@@ -59,9 +59,9 @@ VIDEOS = {
          "plans": [("pieges", 0.0, 28, 1.0)]},
     12: {"nom": "nuits-speciales", "musique": "psychic", "titres": [("Chaque nuit\npeut changer", 0, None)] + noms(["Lune de sang", "Brume", "Pluie", "Nuit de pétales"], 2, 4),
          "plans": [("nuit_tombe", 0.9, 2, 2.2), ("nuit_lune", 0.2, 4, 1, I), ("nuit_brume", 0.2, 4, 1), ("nuit_pluie", 0.2, 4, 1), ("nuit_petales", 0.2, 4, 1)]},
-    13: {"nom": "le-lobby", "musique": "lost", "bandes": 2, "titres": [("Le lobby 😳".replace(" 😳", ""), 0, None, {"style": "inverse", "taille": 170, "doux": True, "y": 560})],
+    13: {"nom": "le-lobby", "musique": "lost", "bandes": 2, "titres": [("Le lobby 😳".replace(" 😳", ""), 0, None, {"taille": 170, "doux": True})],
          "plans": [("lobby_tour", 0.2, 9, 1), ("lobby_pont", 0.2, 8, 1.1, I), ("lobby_cercle", 0.2, 5, 1.1)]},
-    14: {"nom": "pov-fourmi", "musique": "diamond", "titres": [("POV : t'es une fourmi\net il y a un arbre à manger", 0, None, {"taille": 76, "y": 500})],
+    14: {"nom": "pov-fourmi", "musique": "diamond", "titres": [("POV : t'es une fourmi\net il y a un arbre à manger", 0, None, {"taille": 76})],
          "plans": [("pov_fourmi", 0.1, 18, 1), ("bataille_dehors", 0.5, 5, 1, I)]},
     15: {"nom": "16-armes", "musique": "lab", "titres": [("16 armes.\nTu prends laquelle ?", 0, None, {"taille": 96})],
          "plans": [("armes", 0.0, 24, 0.992)]},

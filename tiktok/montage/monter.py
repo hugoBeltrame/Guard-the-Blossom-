@@ -102,23 +102,14 @@ def poser(img, t, a, b, cx, cy, echelle, alpha, style):
     y0 = int(cy - h / 2)
     z = img[y0:y0 + h]
     a16, b16 = (a.astype(np.uint16) * int(alpha * 256)) >> 8, (b.astype(np.uint16) * int(alpha * 256)) >> 8
-    if style == "inverse":
-        # le texte inverse ce qui passe derrière, comme sur les affiches de jeu
-        inv = 255 - z
-        gris = inv.mean(2, keepdims=True)
-        inv = np.clip(gris + (inv - gris) * 0.35, 0, 255)
-        lum = np.where(gris > 120, np.clip(inv * 1.35, 0, 255), inv * 0.45)
-        k = a16[..., None] / 255
-        z[:] = (z * (1 - k) + lum * k).astype(np.uint8)
-    else:
-        z[:] = (z * (255 - b16[..., None]) // 255).astype(np.uint8)
-        c = np.array(style, np.uint16)
-        z[:] = ((z * (255 - a16[..., None]) + c * a16[..., None]) // 255).astype(np.uint8)
+    z[:] = (z * (255 - b16[..., None]) // 255).astype(np.uint8)
+    c = np.array(style, np.uint16)
+    z[:] = ((z * (255 - a16[..., None]) + c * a16[..., None]) // 255).astype(np.uint8)
 
 
 def plan(scene, debut, images, vitesse):
     f = SRC / f"{P.SCENES.index(scene) + 1:02d}.mp4"
-    filtre = f"transpose=2,setpts=(PTS-STARTPTS)/{vitesse},fps={FPS},scale={L}:{H}:flags=lanczos,unsharp=5:5:0.35,eq=contrast=1.05:saturation=1.08,format=rgb24"
+    filtre = f"transpose=2,setpts=(PTS-STARTPTS)/{vitesse},fps={FPS},scale={L}:{H}:flags=lanczos,unsharp=5:5:0.35,eq=contrast=1.05:saturation=0.94,format=rgb24"
     p = subprocess.Popen(FF + ["-ss", f"{debut:.4f}", "-i", str(f), "-vf", filtre, "-frames:v", str(images), "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     der = None
     for _ in range(images):
@@ -182,7 +173,7 @@ def monter(n):
     for tx in v["titres"]:
         texte, d, f = tx[0], tx[1] * temps, (duree + 1 if tx[2] is None else tx[2] * temps)
         o = tx[3] if len(tx) > 3 else {}
-        a, bo = titre(texte, o.get("taille", 104), o.get("style") != "inverse")
+        a, bo = titre(texte, o.get("taille", 104))
         textes.append((d, f, a, bo, o))
     sortie = f"/tmp/tk/{nom}.mp4"
     enc = subprocess.Popen(FF + ["-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(FPS), "-i", "-",
@@ -209,7 +200,7 @@ def monter(n):
             bandes = v.get("bandes")
             if bandes:
                 # la vidéo s'ouvre comme des paupières
-                h = int(H / 2 * (1 - lisse(t / (bandes * temps))) if t < bandes * temps else 0)
+                h = int(H / 2 * 0.72 * (1 - lisse(t / (bandes * temps))) if t < bandes * temps else 0)
                 if h:
                     img[:h], img[H - h:] = 0, 0
             for d, f, a, bo, op in textes:
@@ -219,7 +210,7 @@ def monter(n):
                     al = min(1, q / 0.06 if not op.get("doux") else q / 0.35, max(0, (f - t) / 0.08))
                     if op.get("bat"):
                         e += 0.035 * np.exp(-((t % temps) * 9))
-                    poser(img, q, a, bo, L / 2, op.get("y", 620), float(e), float(al), op.get("style", (255, 255, 255)))
+                    poser(img, q, a, bo, L / 2, op.get("y", 400), float(e), float(al), op.get("style", (255, 255, 255)))
             enc.stdin.write(img.tobytes())
             i += 1
     enc.stdin.close()
