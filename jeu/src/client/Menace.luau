@@ -17,7 +17,7 @@ dossier.Parent = workspace
 local function piece(classe: string, taille: Vector3, couleur: Color3, transparence: number): Part
 	local p = Instance.new(classe) :: Part
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Material, p.Color, p.Size, p.Transparency = Enum.Material.Neon, couleur, taille, transparence
+	p.Material, p.Color, p.Size, p.Transparency = Enum.Material.SmoothPlastic, couleur, taille, transparence
 	p.Parent = dossier
 	return p
 end
