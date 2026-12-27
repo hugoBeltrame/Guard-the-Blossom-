@@ -32,6 +32,10 @@ local function vide(): Profil
 end
 
 local function coffre(): DataStore?
+	-- pendant un essai dans Studio, on ne touche jamais à la vraie sauvegarde du joueur
+	if RunService:IsStudio() and workspace:GetAttribute("SansTuto") then
+		return nil
+	end
 	local ok, res = pcall(function()
 		return DataStoreService:GetDataStore("Joueurs")
 	end)

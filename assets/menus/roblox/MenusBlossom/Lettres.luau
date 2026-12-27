@@ -113,7 +113,7 @@ function Lettres.ecrire(parent: Instance, s: string, x: number, y: number, p: nu
 			-- le dégradé, ligne par ligne
 			for k = 0, math.ceil(r[4]) - 1 do
 				local t = math.clamp((r[2] + k) / 6, 0, 1)
-				UI.cadre(c, rx, ry + k * p, rl, math.min(p + 0.6, rh - k * p), haut:Lerp(bas, t), 3)
+				UI.cadre(c, rx, ry + k * p, rl, math.min(p, rh - k * p) + 0.6, haut:Lerp(bas, t), 3)
 			end
 			if r[2] == 0 then
 				UI.cadre(c, rx, ry, rl, math.max(1, p * 0.3), UI.C.blanc, 4)
