@@ -1,23 +1,22 @@
 --!strict
--- La boutique : compagnons, titres et fleurs à montrer aux autres. Les skins d'armes et les box sont dans Skins.
+-- La boutique : compagnons et fleurs à montrer aux autres. Les skins d'armes et les box sont dans Skins.
 -- Et les cadeaux du jour. Le serveur et les menus lisent la même liste.
 local S = {}
 
 export type Style = {
 	id: string,
-	famille: string, -- "compagnon", "titre" ou "fleur"
+	famille: string, -- "compagnon" ou "fleur"
 	nom: string,
 	texte: string,
 	prix: number?, -- nil : il sort d'une box
-	tons: { string }, -- du plus foncé au plus clair ; pour un titre, la couleur du texte
+	tons: { string }, -- du plus foncé au plus clair
 	brille: boolean?,
 	-- pour un compagnon : sa rareté, la distance où il va chercher le butin, les dégâts de sa griffe et les secondes entre deux coups
 	modele: string?, rang: number?, flair: number?, griffe: number?, pause: number?,
 }
 
 S.familles = {
-	{ id = "compagnon", nom = "ANIMAUX" },
-	{ id = "titre", nom = "TITRES" },
+	{ id = "compagnon", nom = "MES ANIMAUX" },
 	{ id = "fleur", nom = "FLEURS" },
 }
 
@@ -30,13 +29,13 @@ S.liste = {
 	{ id = "comp_PandaRoux", famille = "compagnon", nom = "Panda roux", texte = "Voyageur au grand chapeau", tons = {}, modele = "PandaRoux", rang = 3, flair = 36, griffe = 30, pause = 2 },
 	{ id = "comp_Chouette", famille = "compagnon", nom = "Chouette", texte = "Elle veille toute la nuit", tons = {}, modele = "Chouette", rang = 3, flair = 36, griffe = 30, pause = 2 },
 	{ id = "comp_Dragonnet", famille = "compagnon", nom = "Dragonnet", texte = "Un bébé dragon des cerisiers", tons = {}, modele = "Dragonnet", rang = 4, flair = 46, griffe = 45, pause = 1.8 },
-
-	{ id = "titre_jardinier", famille = "titre", nom = "Petit jardinier", texte = "Écrit au-dessus de ta tête", prix = 100, tons = { "#b9e65a" } },
-	{ id = "titre_fleurs", famille = "titre", nom = "Ami des fleurs", texte = "Écrit au-dessus de ta tête", prix = 150, tons = { "#ff9fe0" } },
-	{ id = "titre_chasseur", famille = "titre", nom = "Chasseur d'insectes", texte = "Écrit au-dessus de ta tête", prix = 300, tons = { "#ff7a5c" } },
-	{ id = "titre_batisseur", famille = "titre", nom = "Grand bâtisseur", texte = "Écrit au-dessus de ta tête", prix = 300, tons = { "#e6c07a" } },
-	{ id = "titre_gardien", famille = "titre", nom = "Gardien du sakura", texte = "Écrit au-dessus de ta tête", prix = 700, tons = { "#c07bff" } },
-	{ id = "titre_legende", famille = "titre", nom = "Légende vivante", texte = "Écrit au-dessus de ta tête", prix = 1500, tons = { "#ffd84a" } },
+	-- ceux de la box premium
+	{ id = "comp_Axolotl", famille = "compagnon", nom = "Axolotl", texte = "Une étoile de mer sur la tête", tons = {}, modele = "Axolotl", rang = 3, flair = 40, griffe = 34, pause = 1.9 },
+	{ id = "comp_Carpe", famille = "compagnon", nom = "Carpe koï", texte = "Elle nage dans l'air", tons = {}, modele = "Carpe", rang = 3, flair = 40, griffe = 34, pause = 1.9 },
+	{ id = "comp_Grue", famille = "compagnon", nom = "Grue", texte = "Elle porte bonheur", tons = {}, modele = "Grue", rang = 3, flair = 40, griffe = 34, pause = 1.9 },
+	{ id = "comp_Loup", famille = "compagnon", nom = "Loup de lune", texte = "Un croissant sur le front", tons = {}, modele = "Loup", rang = 3, flair = 40, griffe = 34, pause = 1.9 },
+	{ id = "comp_Kitsune", famille = "compagnon", nom = "Kitsune", texte = "L'esprit renard aux cinq queues", tons = {}, modele = "Kitsune", rang = 4, flair = 52, griffe = 50, pause = 1.7 },
+	{ id = "comp_Phenix", famille = "compagnon", nom = "Phénix", texte = "Il renaît chaque matin", tons = {}, modele = "Phenix", rang = 4, flair = 52, griffe = 50, pause = 1.7 },
 
 	{ id = "fleur_bleue", famille = "fleur", nom = "Fleur bleue", texte = "Tu ressors d'une fleur bleue", prix = 250, tons = { "#2f62c9", "#6fb4ff", "#d6f0ff" } },
 	{ id = "fleur_nuit", famille = "fleur", nom = "Fleur de nuit", texte = "Tu ressors d'une fleur sombre", prix = 400, tons = { "#1f1540", "#4b2f9a", "#a98cff" } },
@@ -68,7 +67,10 @@ S.cadeaux = {
 	{ pieces = 1000, box = "BoxDragon" },
 } :: { Cadeau }
 
--- Les anciennes traces de particules ont été retirées : leur prix est rendu une fois à ceux qui les avaient
-S.RENDU = { trace_feuilles = 200, trace_bulles = 300, trace_lucioles = 400, trace_braises = 600, trace_etoiles = 900 } :: { [string]: number }
+-- Les traces de particules et les titres ont été retirés : leur prix est rendu une fois à ceux qui les avaient
+S.RENDU = {
+	trace_feuilles = 200, trace_bulles = 300, trace_lucioles = 400, trace_braises = 600, trace_etoiles = 900,
+	titre_jardinier = 100, titre_fleurs = 150, titre_chasseur = 300, titre_batisseur = 300, titre_gardien = 700, titre_legende = 1500,
+} :: { [string]: number }
 
 return S

@@ -73,13 +73,14 @@ return function(parent: Frame, menus: any, arg: { box: string, theme: string, ar
 		local y = vh - 52
 		local sous = UI.texte(parent, if arg.double then `Tu l'avais déjà : +{arg.double} pièces` else rang.nom, cx, y, if arg.double then C.or_ else couleur, 8, "milieu", 6)
 		Anim.surgir(sous.cadre, 0.3)
+		local vitrine = if arme then "box" else "animaux" -- le rayon d'où vient la box
 		local function finir(famille: string)
 			Etat.v.familleStyle = famille
 			menus.ouvrir("styles")
 		end
 		if arg.double then
 			UI.foyer = UI.bouton(parent, "OK", cx - 50, y + 14, 100, 22, function()
-				finir("box")
+				finir(vitrine)
 			end, { style = "rose", z = 6 }).cadre
 		else
 			UI.foyer = UI.bouton(parent, if arme then "ÉQUIPER" else "SUPER !", cx - 106, y + 14, 100, 22, function()
@@ -95,7 +96,7 @@ return function(parent: Frame, menus: any, arg: { box: string, theme: string, ar
 				finir("skins")
 			end, { style = "vert", z = 6 }).cadre
 			UI.bouton(parent, "PLUS TARD", cx + 6, y + 14, 100, 22, function()
-				finir("box")
+				finir(vitrine)
 			end, { style = "violet", z = 6 })
 		end
 	end

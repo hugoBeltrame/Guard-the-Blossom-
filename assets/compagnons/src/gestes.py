@@ -4,7 +4,7 @@ from animations import battre, cles, marcher, sin, trembler
 
 DUREES = {"Repos": 72, "Marche": 18, "Attaque": 24, "Joie": 36}
 BOUCLES = {"Repos", "Marche"}
-VOLANTS = {"Chouette", "Dragonnet"}
+VOLANTS = {"Chouette", "Dragonnet", "Carpe", "Grue", "Phenix"}
 
 
 def _oreilles(p, x, z=0):
@@ -15,6 +15,8 @@ def _oreilles(p, x, z=0):
 def _queue(p, x, z):
     for i, os in enumerate(o for o in p.ins.os if o.startswith("Queue")):
         p.tourner(os, x=x * (1 + .3 * i), z=z * (1 + .4 * i))
+    if "Eventail_D" in p.ins.os:            # les queues de la kitsune s'ouvrent et se referment
+        p.deux("Eventail_*", y=abs(z) * .5, x=x * .5)
 
 
 # -- à quatre pattes ---------------------------------------------------------
@@ -80,7 +82,7 @@ def planer(p, t, cycles, penche=0):
     p.tourner("Tete", x=-penche * .8, z=6 * sin(t))
     battre(p, cycles, t, -30, 44, ("Aile_*1",))
     _queue(p, 6 * sin(t * 2 - .2), 8 * sin(t))
-    for n in (1, 2):
+    for n in (1, 2) if p.ins.pattes else ():
         p.deux(f"Patte_*{n}", x=4 * sin(t * 2 - n * .1) - penche)
 
 

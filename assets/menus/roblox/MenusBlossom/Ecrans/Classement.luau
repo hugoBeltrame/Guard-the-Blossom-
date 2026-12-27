@@ -9,7 +9,7 @@ local C = UI.C
 local MEDAILLES = { C.or_, Color3.fromHex("#d6dcf0"), Color3.fromHex("#e09a5c") }
 
 return function(parent: Frame, menus: any)
-	local p = UI.panneau(parent, menus.vl, menus.vh, 300, 214, "MEILLEURES NUITS")
+	local p = UI.panneau(parent, menus.vl, menus.vh, 300, 214, "MEILLEUR RUN")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
 	UI.texte(c, "Mode sans fin", 150, 28, C.rosePale, 6, "milieu")
@@ -32,7 +32,7 @@ return function(parent: Frame, menus: any)
 	end
 	Etat.quand(c, "classement", montrer)
 	montrer()
-	UI.texte(c, if Etat.v.record > 0 then `Ton record : {Etat.v.record} nuits` else "Tu n'as pas encore de record", 150, 194, C.or_, 8, "milieu")
+	UI.texte(c, if Etat.v.record > 0 then `Ton meilleur run : {Etat.v.record} nuits` else "Tu n'as pas encore fait de run", 150, 194, C.or_, 8, "milieu")
 	Api.actions.Classement:emettre()
 	return p.fermer
 end

@@ -586,7 +586,7 @@ end, function(code)
 	elseif c[1] == "prendre" then Api.actions.PrendreCadeau:emettre()
 	elseif c[1] == "style" then Api.actions.Style:emettre(c[2])
 	elseif c[1] == "box" then Api.box(c[2], c[3], if c[4] == "_" then nil else c[4], tonumber(c[5]))
-	elseif c[1] == "robux" then Api.changer("robux", { Respawn = tonumber(c[2]), BoxDragon = tonumber(c[3]), BoxCeleste = tonumber(c[4]), BoxCompagnon = tonumber(c[5]) })
+	elseif c[1] == "robux" then Api.changer("robux", { Respawn = tonumber(c[2]), BoxDragon = tonumber(c[3]), BoxCeleste = tonumber(c[4]), BoxPremium = tonumber(c[5]) })
 	elseif c[1] == "credit" then Api.changer("credits", { Respawn = tonumber(c[2]) })
 	elseif c[1] == "rayon" then Api.etat.familleStyle = c[2]
 	elseif c[1] == "special" then Api.changer("special", c[2])

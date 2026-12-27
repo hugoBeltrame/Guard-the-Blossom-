@@ -334,12 +334,15 @@ UserInputService.InputBegan:Connect(function(input, pris)
 		return
 	end
 	if base.nom ~= "jeu" then
-		-- dans le lobby, seule la touche des améliorations sert
-		if base.nom == nil and input.KeyCode == Config.touches.boutique then
-			if calque and calque.nom == "boutique" then
-				menus.fermer()
-			else
-				menus.ouvrir("boutique")
+		if base.nom == nil then
+			for nom, touche in Config.touchesLobby do
+				if input.KeyCode ~= touche then
+					continue
+				elseif calque and calque.nom == nom then
+					menus.fermer()
+				else
+					menus.ouvrir(nom)
+				end
 			end
 		end
 		return

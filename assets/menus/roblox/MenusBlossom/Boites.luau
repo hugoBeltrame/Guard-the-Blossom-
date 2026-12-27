@@ -1,5 +1,5 @@
 --!strict
--- La page des box de la boutique (skins et compagnons) : une box en 3D par carte, ses chances exactes, et son prix.
+-- Les deux pages de box de la boutique (skins, compagnons) : une box en 3D par carte, ses chances exactes, et son prix.
 local M = script.Parent
 local Anim = require(M.Anim)
 local Api = require(M.Api)
@@ -9,55 +9,107 @@ local UI = require(M.UI)
 local C = UI.C
 local hex = Color3.fromHex
 
--- Tout ce que la box peut donner, avant de l'acheter : chaque chance est écrite, leur somme fait 100 %
+-- Un modèle dans une case ; la couleur du fond dit la rareté
+local function case(parent: Frame, x: number, y: number, l: number, h: number, rang: number): Frame
+	local carte = UI.cadre(parent, x, y, l, h, nil, 2)
+	UI.encart(carte, 0, 0, l, h, 1)
+	UI.cadre(carte, 2, 2, l - 4, 2, hex(Skins.rangs[rang].couleur), 5)
+	return carte
+end
+
+local function pied(page: Frame, menus: any, texte: string, retour: () -> ())
+	for i, l in UI.couper(texte, 280, 6) do
+		UI.texte(page, l, 6, 137 + i * 8, C.rosePale, 6, "gauche", 6)
+	end
+	UI.foyer = UI.bouton(page, "RETOUR", 300, 144, 100, if menus.tactile then 19 else 17, retour, { style = "violet", z = 6, petales = false }).cadre
+end
+
+-- Les seize armes d'un skin, en vrai
+local function armes(page: Frame, menus: any, theme: string, chance: number, retour: () -> ())
+	page:ClearAllChildren()
+	local t: any = Skins.lot(theme)
+	UI.texte(page, string.upper("Skin " .. t.nom), 200, 2, hex(Skins.rangs[t.rang].couleur), 8, "milieu", 6)
+	for i, a in Skins.armes do
+		local carte = case(page, (i - 1) % 8 * 50.3, 14 + (i - 1) // 8 * 62, 48, 60, t.rang)
+		Api.modele3d(UI.cadre(carte, 2, 5, 44, 42, nil, 5), a.id, { theme = theme, zoom = 1.1 })
+		UI.texte(carte, a.nom, 24, 50, C.blanc, 6, "milieu", 6)
+		Anim.surgir(carte, 0.015 * i)
+	end
+	pied(page, menus, `Chaque arme a la même chance de sortir : {Skins.pourcent(chance / #Skins.armes)}.`, retour)
+end
+
+-- Tout ce que la box peut donner, en 3D, avant de l'acheter : chaque chance est écrite, leur somme fait 100 %
 local function details(page: Frame, menus: any, box: Skins.Box, retour: () -> ())
 	page:ClearAllChildren()
-	local f = UI.cadre(page, 0, 0, 400, 164, nil, 2)
-	UI.encart(f, 0, 0, 400, 164, 1)
-	UI.texte(f, box.nom, 200, 7, C.or_, 8, "milieu", 6)
-	local troisieme = if box.compagnons then "SA GRIFFE" else "PAR ARME"
-	for i, t in { { if box.compagnons then "ANIMAL" else "SKIN", 24, "gauche" }, { "CHANCE", 190, "droite" }, { troisieme, 276, "droite" }, { "SI TU L'AS DÉJÀ", 388, "droite" } } :: { { any } } do
-		UI.texte(f, t[1], t[2], 21, C.mauve, 6, t[3], 6)
-	end
+	UI.texte(page, box.nom, 200, 2, C.or_, 8, "milieu", 6)
+	local n = #box.chances
+	local colonnes = if n > 6 then 4 elseif n > 3 then 3 else n
+	local rangees = math.ceil(n / colonnes)
+	local l, h = (400 - (colonnes - 1) * 4) / colonnes, (126 - (rangees - 1) * 3) / rangees
+	-- à côté du modèle s'il y a la place, sinon dessous
+	local cote = colonnes < 4
 	for i, c in box.chances do
 		local t: any = Skins.lot(c[1])
 		local rang = Skins.rangs[t.rang]
-		local y = if box.compagnons then 20 + i * 11 else 18 + i * 13
-		UI.bloc(f, 10, y, 8, 8, hex(rang.couleur), 6)
-		UI.texte(f, t.nom, 24, y, hex(rang.couleur), 8, "gauche", 6)
-		UI.texte(f, c[2] .. " %", 190, y, C.blanc, 8, "droite", 6)
-		UI.texte(f, if box.compagnons then `{t.griffe} dégâts` else Skins.pourcent(c[2] / #Skins.armes), 276, y + 1, C.blanc, 6, "droite", 6)
-		UI.texte(f, `+{rang.double} pièces`, 388, y + 1, C.or_, 6, "droite", 6)
+		local carte = case(page, (i - 1) % colonnes * (l + 4), 14 + (i - 1) // colonnes * (h + 3), l, h, t.rang)
+		local x, y = if cote then l * 0.44 else 6, if cote then h / 2 - 23 else h - 22
+		local vue = UI.cadre(carte, 2, 5, if cote then x - 5 else l - 4, if cote then h - 8 else h - 28, nil, 5)
+		UI.texte(carte, t.nom, x, y, hex(rang.couleur), if #t.nom > 9 then 6 else 8, "gauche", 6)
+		local griffe = if box.compagnons then `Griffe {t.griffe}` else nil
+		if cote then
+			UI.texte(carte, c[2] .. " %", x, y + 12, C.blanc, 8, "gauche", 6)
+			if griffe then
+				UI.texte(carte, griffe, x, y + 25, C.rosePale, 6, "gauche", 6)
+				UI.piece(carte, x + 4, y + 40, 6)
+				UI.texte(carte, `+{rang.double}`, x + 11, y + 37, C.or_, 6, "gauche", 6)
+			else
+				UI.piece(carte, l - 34, y + 16, 6)
+				UI.texte(carte, `+{rang.double}`, l - 27, y + 13, C.or_, 6, "gauche", 6)
+			end
+		else
+			UI.texte(carte, c[2] .. " %", l - 6, 7, C.blanc, 8, "droite", 7)
+			UI.texte(carte, griffe or "", x, y + 12, C.rosePale, 6, "gauche", 6)
+			UI.piece(carte, l - 32, y + 15, 6)
+			UI.texte(carte, `+{rang.double}`, l - 25, y + 12, C.or_, 6, "gauche", 6)
+		end
+		if box.compagnons then
+			Api.modele3d(vue, t.modele, { anim = "Repos", face = -26, zoom = 1.3 })
+		else
+			-- les armes défilent ; le bouton les montre toutes
+			local k = i * 3
+			local function suivante()
+				vue:ClearAllChildren()
+				Api.modele3d(vue, Skins.armes[k % #Skins.armes + 1].id, { theme = c[1] })
+				k += 1
+				Anim.apres(vue, 1.8, suivante)
+			end
+			suivante()
+			UI.bouton(carte, "VOIR TOUT", x, y + 28, l - x - 6, if menus.tactile then 17 else 15, function()
+				armes(page, menus, c[1], c[2], function()
+					details(page, menus, box, retour)
+				end)
+			end, { style = "violet", z = 6, petales = false, taille = 6 })
+		end
+		Anim.surgir(carte, 0.03 * i)
 	end
-	local noms = {}
-	for i, a in Skins.armes do
-		noms[i] = a.nom
-	end
-	local y = if box.compagnons then 121 else 112
-	local phrase = if box.compagnons
-		then "Il te suit partout, va chercher le butin plus loin que toi et griffe les insectes trop proches."
-		else "L'arme est tirée au hasard, chacune a la même chance : " .. table.concat(noms, ", ") .. "."
-	for _, l in UI.couper(phrase, 384, 6) do
-		UI.texte(f, l, 200, y, C.rosePale, 6, "milieu", 6)
-		y += 8
-	end
-	UI.foyer = UI.bouton(f, "RETOUR", 150, 142, 100, if menus.tactile then 17 else 15, retour, { style = "violet", z = 6, petales = false }).cadre
+	pied(page, menus, if box.compagnons
+		then "Il va chercher le butin et griffe les insectes. Déjà à toi ? Tu reçois les pièces."
+		else "L'arme est tirée au hasard parmi les seize. Déjà à toi ? Tu reçois les pièces.", retour)
 end
 
 -- Remplit la page. Renvoie de quoi la mettre à jour.
-local function boites(page: Frame, menus: any): () -> ()
+local function boites(page: Frame, menus: any, compagnons: boolean): () -> ()
 	page:ClearAllChildren()
 	local cartes: { () -> () } = {}
 	local liste = {}
 	for _, b in Skins.box do
 		-- une box payante interdite dans ce pays n'est pas montrée
-		if b.prix or Etat.v.robux[b.robux :: string] then
+		if (b.compagnons == true) == compagnons and (b.prix or Etat.v.robux[b.robux :: string]) then
 			table.insert(liste, b)
 		end
 	end
-	-- cinq cartes tiennent en se serrant un peu
-	local pas = if #liste > 4 then 80 else 101
-	local L = pas - (if #liste > 4 then 2 else 4)
+	local pas = if #liste < 3 then 164 else 101
+	local L = pas - 4
 	local m = L // 2
 	local x0 = (400 - #liste * pas + pas - L) / 2
 	for i, b in liste do
@@ -75,7 +127,7 @@ local function boites(page: Frame, menus: any): () -> ()
 		local h = if menus.tactile then 18 else 15
 		UI.bouton(carte, "DÉTAILS", 6, 121 - h, L - 12, h, function()
 			details(page, menus, b, function()
-				boites(page, menus)
+				boites(page, menus, compagnons)
 			end)
 		end, { style = "violet", z = 6, petales = false })
 		local acheter = UI.bouton(carte, "0", 6, 127, L - 12, 24, function()

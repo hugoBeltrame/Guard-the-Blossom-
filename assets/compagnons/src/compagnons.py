@@ -1,4 +1,4 @@
-"""Les huit compagnons de la box, et le marchand de passage. Mêmes règles que assets/insectes/src/especes.py :
+"""Les compagnons des deux box, et le marchand de passage. Mêmes règles que assets/insectes/src/especes.py :
 avant vers +Y, sol à z = 0, on dessine le côté droit et `finir()` fabrique le gauche."""
 import math
 import sys
@@ -246,6 +246,207 @@ def dragonnet():
     return m.finir()
 
 
+# -- box premium -----------------------------------------------------------------
+def axolotl():
+    m = Insecte({"peau": "#ffd3dc", "peau2": "#ffbccb", "ventre": "#fff4ef", "branchie": "#e8447a", "branchie2": "#ff86a8", "oeil": "#3a1c34",
+                 "blanc": "#ffffff", "nageoire": "#ff9db8", "or": "#ffc53d", "algue": "#3fae8a"}, T)
+    m.ajouter_os("Corps", "Racine", (0, 0, 4.4))
+    m.ajouter_os("Tete", "Corps", (0, 4.4, 6))
+    m.ajouter_os("Oreille_D", "Tete", (5, 4.6, 9))
+    m.ajouter_os("Queue1", "Corps", (0, -6, 5))
+    m.ajouter_os("Queue2", "Queue1", (0, -11, 5.4))
+    peau = _pelage("peau", "peau2", 12, .84)
+    m.bulle("Corps", (0, -1, 5), (4.2, 6.6, 3.8), lambda x, y, z: "ventre" if z < 3.4 else peau(x, y, z), exposant=2.4)
+    m.bulle("Tete", (0, 7.4, 8), (6.6, 5, 4.6), lambda x, y, z: "ventre" if z < 5.8 else peau(x, y, z), exposant=2.5)
+    m.peindre(lambda x, y, z: y > 10 and 5.8 < z < 6.8 and abs(x) < 2.8, "branchie", "Tete")
+    m.peindre(lambda x, y, z: y > 10 and 6.6 < z < 7.6 and 2.6 < abs(x) < 3.6, "branchie", "Tete")
+    _regard(m, "Tete", 4.2, 11, 8.8, 1.2)
+    m.bulle("Tete", (5, 10.4, 6.8), (1.1, 1, .8), "nageoire")
+    # trois branchies en plumes de chaque côté
+    for a, b in (((10.4, 3, 14.6), 0), ((12.2, 2.6, 10), 1), ((10.6, 3, 5.8), 2)):
+        d = (5, 5, 10 - b * 1.6)
+        m.tige("Oreille_D", [d, a], [1.3, .8], "branchie")
+        for k in (.35, .6, .85):
+            q = tuple(d[i] + (a[i] - d[i]) * k for i in range(3))
+            m.bulle("Oreille_D", (q[0], q[1] - 1, q[2] + .4), (.9, 1.5, 1.4), "branchie2")
+    # la nageoire court du dos au bout de la queue
+    m.tige("Queue1", [(0, -6, 5), (0, -11, 5.4)], [3, 2], peau, ecraser=False)
+    m.tige("Queue2", [(0, -11, 5.4), (0, -17, 7)], [2, .9], peau, ecraser=False)
+    m.remplir("Corps", (0, -3, 9.6), (1, 4, 2), lambda x, y, z: abs(x) < .8 and z < 10.6 - abs(y + 5) * .35, "nageoire")
+    m.remplir("Queue1", (0, -9, 9), (1, 3.4, 3), lambda x, y, z: abs(x) < .8 and z < 11 + (-6 - y) * .16, "nageoire")
+    m.remplir("Queue2", (0, -15, 7), (1, 6, 6), lambda x, y, z: abs(x) < .8 and math.hypot((y + 14.6) / 5.4, (z - 7) / 5) < 1, lambda x, y, z: "branchie2" if (int(y + 60) + int(z)) % 4 == 0 else "nageoire")
+    # une couronne d'algue avec une étoile de mer
+    m.bulle("Tete", (0, 6.4, 13), (3.4, 3.2, .9), "algue")
+    for i in range(5):
+        a = math.radians(90 + 72 * i)
+        m.tige("Tete", [(0, 7, 14.6), (math.cos(a) * 2.8, 7, 14.6 + math.sin(a) * 2.8)], [1.1, .6], "or")
+    _pattes(m, ((3, 3, 3), (4.8, 4.4, 1.8), (4.8, 5.2, .8)), ((3, -4, 3), (5, -3.2, 1.8), (5, -2.8, .8)), "peau2", "branchie2", 1.3)
+    return m.finir()
+
+
+def loup():
+    m = Insecte({"poil": "#4a5a94", "poil2": "#6679b8", "sombre": "#2b3562", "argent": "#dfe8fb", "argent2": "#b4c3e6", "oeil": "#1c1836", "blanc": "#ffffff",
+                 "lune": "#ffe9a0", "or": "#f0b93a"}, T)
+    m.ajouter_os("Corps", "Racine", (0, 0, 8))
+    m.ajouter_os("Tete", "Corps", (0, 6, 11.4))
+    m.ajouter_os("Oreille_D", "Tete", (2.8, 6.6, 16.4))
+    m.ajouter_os("Queue1", "Corps", (0, -7.4, 9.4))
+    m.ajouter_os("Queue2", "Queue1", (0, -12, 10))
+    poil = _pelage("poil", "poil2", 14)
+    m.bulle("Corps", (0, -1, 8.6), (4, 7.6, 4), lambda x, y, z: "argent" if z < 6.2 else ("sombre" if z > 11.4 else poil(x, y, z)), exposant=2.6)
+    # crinière argentée autour du cou
+    for i in range(9):
+        a = math.radians(-20 + 27.5 * i)
+        m.tige("Corps", [(math.cos(a) * 3, 4.4, 10 + math.sin(a) * 3), (math.cos(a) * 5.8, 2.6, 10 + math.sin(a) * 5.4)], [2, .9], "argent" if i % 2 else "argent2")
+    m.bulle("Tete", (0, 8.4, 13.4), (4.7, 3.8, 3.9), lambda x, y, z: "argent" if z < 12 and abs(x) > 1.4 else poil(x, y, z))
+    m.tige("Tete", [(0, 11, 12), (0, 15, 11.2)], [2.4, 1.5], lambda x, y, z: "argent" if z < 11.6 else "poil2")
+    m.bulle("Tete", (0, 16.2, 12.2), (1, .9, .9), "oeil")
+    _regard(m, "Tete", 2.9, 11.6, 14, 1.3)
+    # un croissant de lune sur le front
+    m.peindre(lambda x, y, z: y > 9 and math.dist((x, z), (0, 16)) < 1.9 and math.dist((x, z), (1, 16.8)) > 1.5, "lune", "Tete")
+    m.tige("Oreille_D", [(2.9, 7.2, 16), (3.9, 6.4, 21)], [2.1, .8], lambda x, y, z: "argent2" if y > 7.6 and z < 19.4 else "sombre")
+    m.tige("Queue1", [(0, -7.6, 9.4), (0, -12, 10)], [1.8, 2.8], poil, ecraser=False)
+    m.tige("Queue2", [(0, -12, 10), (0, -17, 11.6), (0, -21, 14.6)], [2.9, 3, 1.1], lambda x, y, z: "argent" if y < -17 else poil(x, y, z), ecraser=False)
+    m.bulle("Corps", (0, 6.6, 7), (1.8, 1.2, 1.8), "or")
+    m.bulle("Corps", (0, 7.6, 7), (1, .8, 1), "lune")
+    _pattes(m, ((2.4, 4, 6.4), (3, 4.6, 3.6), (2.8, 5.2, .8)), ((2.6, -5, 6.4), (3.4, -5.6, 3.8), (3, -5, .8)), "poil", "argent", 1.5)
+    return m.finir()
+
+
+def carpe():
+    m = Insecte({"blanc2": "#fff7ec", "ivoire": "#f0dfcc", "rouge": "#e2442f", "orange": "#ff8a3c", "oeil": "#2a1c2c", "blanc": "#ffffff", "or": "#ffc53d",
+                 "voile": "#ffc9b4", "voile2": "#ff9a7c", "encre": "#33304a"}, T)
+    Z = 12
+    m.ajouter_os("Corps", "Racine", (0, 0, Z))
+    m.ajouter_os("Tete", "Corps", (0, 4, Z))
+    m.ajouter_os("Machoire", "Tete", (0, 8, Z - 1.6))
+    m.ajouter_os("Aile_D1", "Corps", (3.6, 2, Z - 1))
+    m.ajouter_os("Queue1", "Corps", (0, -5, Z))
+    m.ajouter_os("Queue2", "Queue1", (0, -10.6, Z + .6))
+
+    def ecailles(x, y, z):
+        t = math.sin(x * .55 + 1.3) * math.cos(y * .42 + .6) + .35 * math.sin(z * .7)
+        c = "blanc2" if (int(y + 60) + int(z)) % 4 else "ivoire"
+        if z > Z - 1 and t > .28:
+            c = "rouge" if (int(y + 60) + int(z)) % 4 else "orange"
+        if z > Z + 2 and bruit(x, y, z, 23) > .9:
+            c = "encre"
+        return c
+    m.bulle("Corps", (0, 0, Z), (4.2, 7, 5), ecailles)
+    m.bulle("Tete", (0, 6.4, Z + .2), (4.3, 4.6, 4.2), lambda x, y, z: "rouge" if z > Z + 1.4 and math.hypot(x, y - 6) < 3.2 else "blanc2")
+    m.bulle("Machoire", (0, 9.6, Z - 1.6), (2.4, 2, 1.2), "ivoire")
+    m.bulle("Tete", (0, 10.6, Z), (2.6, 1.2, 1), "voile")
+    m.bulle("Tete", (3.8, 7.4, Z + 1.2), (.9, 1.3, 1.5), "oeil")
+    m.boite("Tete", (4.2, 7.4, Z + 1.4), (5.2, 8.4, Z + 2.4), "blanc")
+    m.tige("Tete", [(2, 10.4, Z - .6), (4.6, 12.4, Z - 2), (6.2, 11.4, Z - 5)], [.8, .7, .5], "or")
+    # nageoires en voile
+    a = [(3, 3), (8, 2.6), (14, -2), (16, -7), (11, -6), (6, -3.4), (3, -1)]
+    m.aile("Aile_D1", Z - 1, a, lambda x, y, z: "rouge" if _bord(x, y, a) < .8 and y > -3 else ("voile2" if int(x * 1.2 + y + 60) % 4 == 0 else "voile"), .8)
+    m.remplir("Corps", (0, -1, Z + 6), (1, 5, 4), lambda x, y, z: abs(x) < .8 and z < Z + 9.4 - abs(y - .6) * .8, lambda x, y, z: "rouge" if z > Z + 7.4 else "voile2")
+    m.tige("Queue1", [(0, -5, Z), (0, -10.6, Z + .6)], [3.7, 1.8], ecailles, ecraser=False)
+    for haut in (1, -1):
+        m.remplir("Queue2", (0, -16, Z + haut * 4.6), (1, 7, 7), lambda x, y, z, h=haut: abs(x) < .8 and y < -9.6 and abs((z - Z - .6) * h - (-10 - y) * .72) < 1 + (-10 - y) * .3 and y > -21,
+                  lambda x, y, z: "rouge" if y < -18.4 else ("voile2" if int(z * 1.4 + y * .5 + 80) % 4 == 0 else "voile"))
+    m.bulle("Queue2", (0, -11, Z + .6), (1.4, 1.8, 1.8), "or")
+    m.tige("Corps", [(1.6, 1, Z - 4), (3.4, -2, Z - 7.4)], [1.3, .6], "voile2")
+    return m.finir()
+
+
+def grue():
+    m = Insecte({"plume": "#fbfaff", "plume2": "#dcdff0", "noir": "#2a2836", "noir2": "#45425a", "rouge": "#e23340", "bec": "#e8b04a", "oeil": "#1c1828",
+                 "blanc": "#ffffff", "patte": "#4a4658", "or": "#ffc53d", "fleur": "#ff9fd0"}, T)
+    Z = 13
+    m.ajouter_os("Corps", "Racine", (0, 0, Z))
+    m.ajouter_os("Tete", "Corps", (0, 5, Z + 2))
+    m.ajouter_os("Aile_D1", "Corps", (3, 0, Z + 2))
+    m.ajouter_os("Queue", "Corps", (0, -5, Z))
+    m.bulle("Corps", (0, 0, Z), (4, 6.6, 4), lambda x, y, z: "plume2" if bruit(x, y, z, 31) > .8 else "plume")
+    m.tige("Tete", [(0, 5, Z + 1.4), (0, 8.4, Z + 5), (0, 7.4, Z + 10), (0, 8.6, Z + 13)], [2.2, 1.6, 1.4, 1.6], lambda x, y, z: "noir" if Z + 3.4 < z < Z + 11 else "plume")
+    m.bulle("Tete", (0, 9.4, Z + 15), (3.3, 3.3, 3), lambda x, y, z: "rouge" if z > Z + 16.2 else ("noir" if y < 8 and z < Z + 14.6 else "plume"))
+    m.tige("Tete", [(0, 12, Z + 14.6), (0, 18.6, Z + 13.6)], [1.2, .6], "bec")
+    m.bulle("Tete", (2.5, 10.8, Z + 15.4), (.9, 1.1, 1.2), "oeil")
+    m.boite("Tete", (2.8, 11, Z + 15.6), (3.8, 12, Z + 16.6), "blanc")
+    # une fleur de cerisier à l'oreille
+    for i in range(5):
+        b = math.radians(72 * i)
+        m.bulle("Tete", (3.2, 8 + math.cos(b) * 1.4, Z + 17.4 + math.sin(b) * 1.4), (.8, .9, .9), "fleur")
+    m.bulle("Tete", (3.8, 8, Z + 17.4), (.7, .7, .7), "or")
+    a = [(3, 4), (10, 6), (17, 4), (20, -2), (16, -6), (10, -6.6), (3, -4)]
+    m.aile("Aile_D1", Z + 2, a, lambda x, y, z: "noir" if y < -3 or x > 16.4 else ("plume2" if (int(x) % 4 == 0 and y < 1) or _bord(x, y, a) < .7 else "plume"), .8)
+    for x, l in ((0, 13), (1.8, 11)):
+        m.tige("Queue", [(x, -5, Z + .6), (x * 1.5, -9, Z), (x * 1.9, -l, Z - 2.6)], [1.6, 1.4, .7], "noir" if x else "noir2")
+    m.bulle("Corps", (0, 5.4, Z - 1.6), (1.2, 1, 1.2), "or")
+    _pattes(m, ((1.6, -1, Z - 3), (1.8, -3, Z - 7), (1.8, -4, Z - 11.6)), ((1, -2.4, Z - 3), (1, -5, Z - 6), (1, -7.4, Z - 9.4)), "patte", "noir", .75)
+    return m.finir()
+
+
+def kitsune():
+    m = Insecte({"neige": "#fff8f2", "neige2": "#eadff0", "rouge": "#d9283c", "rouge2": "#ff6a5c", "violet": "#8a5ad6", "violet2": "#b993f0", "oeil": "#3a1230",
+                 "iris": "#ffb52e", "blanc": "#ffffff", "or": "#f6b93b", "or2": "#c4811c", "rose": "#ffa9c0"}, T)
+    m.ajouter_os("Corps", "Racine", (0, 0, 7.4))
+    m.ajouter_os("Tete", "Corps", (0, 5.6, 10.4))
+    m.ajouter_os("Oreille_D", "Tete", (3, 6.6, 15.4))
+    queues = [(0, 24), (5.6, 21.6), (9.6, 16)]       # neuf queues dans les légendes, cinq ici
+    m.ajouter_os("Queue1", "Corps", (0, -6.4, 8.4))
+    m.ajouter_os("Eventail_D", "Queue1", (1, -7, 8.4))
+    poil = _pelage("neige", "neige2", 41, .84)
+    m.bulle("Corps", (0, -.6, 7.8), (3.7, 6.8, 3.8), poil, exposant=2.6)
+    m.peindre(lambda x, y, z: z > 10 and abs(y + 1 - abs(x) * .5) < .8, "rouge", "Corps")
+    m.bulle("Tete", (0, 8, 12.4), (4.8, 3.7, 3.9), poil)
+    m.tige("Tete", [(0, 10.6, 11.4), (0, 14, 10.8)], [2, 1.1], "neige")
+    m.bulle("Tete", (0, 14.8, 11.4), (.8, .8, .8), "rouge")
+    m.bulle("Tete", (3, 11, 13), (1.6, .9, 1.3), "iris")
+    m.boite("Tete", (2.2, 11.2, 12), (3.6, 12.4, 14), "oeil")
+    m.boite("Tete", (3, 11.4, 13.2), (3.9, 12.6, 14.1), "blanc")
+    # le maquillage des masques de renard
+    m.peindre(lambda x, y, z: y > 9 and abs(x) < 1 and z > 14, "rouge", "Tete")
+    m.peindre(lambda x, y, z: y > 8.4 and abs(x) > 3.6 and (10 < z < 10.9 or 11.6 < z < 12.4), "rouge", "Tete")
+    m.peindre(lambda x, y, z: y > 9 and 1.4 < abs(x) < 4 and 14.6 < z < 15.5, "rouge", "Tete")
+    m.tige("Oreille_D", [(3, 7.2, 15), (4.2, 6.4, 20.6)], [2.1, .7], lambda x, y, z: "rouge" if z > 18.6 else ("rose" if y > 7.4 else "neige"))
+    m.tige("Queue1", [(0, -6, 8), (0, -9.4, 11)], [1.8, 2.2], "neige", ecraser=False)
+    for i, (x, z) in enumerate(queues):
+        os = "Eventail_D" if i else "Queue1"
+        y = -11 + i * .9
+        m.tige(os, [(x * .1, -8.6, 10), (x * .62, y - 1.2, 10 + (z - 10) * .5), (x, y, z), (x * 1.12, y + 2, z + 3.4)], [1.6, 2.5, 2.7, .9],
+               lambda x_, y_, z_, h=z: "violet" if z_ > h + 1.4 else ("violet2" if z_ > h - 1.4 else poil(x_, y_, z_)), ecraser=False)
+    # un collier de corde sacrée et son grelot
+    m.bulle("Corps", (0, 5, 9.4), (3.8, 1.3, 2.7), lambda x, y, z: "or" if int(x * 1.2 + z + 40) % 3 else "or2")
+    m.bulle("Corps", (0, 7, 7.4), (1.6, 1.3, 1.6), "or")
+    m.boite("Corps", (0, 7.8, 6.4), (.9, 9, 7.4), "or2")
+    _pattes(m, ((2, 4.2, 5.8), (2.6, 4.6, 3.4), (2.4, 5, .8)), ((2.2, -4.4, 5.8), (3, -4.2, 3.4), (2.6, -4.4, .8)), "neige", "rouge", 1.3)
+    return m.finir()
+
+
+def phenix():
+    m = Insecte({"feu": "#e23a2a", "feu2": "#ff6a34", "braise": "#a81c30", "or": "#ffb52e", "or2": "#ffd76a", "creme": "#fff0c8", "oeil": "#3a1218",
+                 "blanc": "#ffffff", "bec": "#f0a02a", "violet": "#7a2f8f"}, T)
+    Z = 13
+    m.ajouter_os("Corps", "Racine", (0, 0, Z))
+    m.ajouter_os("Tete", "Corps", (0, 3, Z + 4))
+    m.ajouter_os("Aile_D1", "Corps", (3.4, 0, Z + 2.4))
+    m.ajouter_os("Queue1", "Corps", (0, -4.6, Z - 1))
+    m.ajouter_os("Queue2", "Queue1", (0, -11, Z - 3))
+    m.bulle("Corps", (0, 0, Z), (4.2, 5.4, 4.8), lambda x, y, z: ("or2" if (int(x + 40) + int(z)) % 3 == 0 else "or") if y > 1.6 and abs(x) < 3 else ("feu2" if bruit(x, y, z, 51) > .75 else "feu"))
+    m.bulle("Tete", (0, 4.6, Z + 7.4), (4, 3.7, 3.7), lambda x, y, z: "creme" if y > 5 and z < Z + 6.6 else ("feu2" if z > Z + 9 else "feu"))
+    m.tige("Tete", [(0, 7.8, Z + 7), (0, 11, Z + 6), (0, 11.4, Z + 4.4)], [1.5, 1, .5], "bec")
+    _regard(m, "Tete", 2.7, 7.2, Z + 8.2, 1.3)
+    m.peindre(lambda x, y, z: y > 5.6 and abs(x) > 1.4 and Z + 9.6 < z < Z + 10.6, "braise", "Tete")
+    # la crête : trois plumes d'or
+    for x, y, z in ((0, 0, Z + 17), (2.6, -.6, Z + 15.4)):
+        m.tige("Tete", [(x * .4, 4, Z + 10), (x * .9, 2.2, Z + 13), (x * 1.3, y, z)], [1.3, 1, .6], "or")
+        m.bulle("Tete", (x * 1.3, y, z), (1.2, 1.2, 1.2), "violet")
+    a = [(3, 3), (9, 7), (17, 7.6), (21, 3), (18.6, -1), (17, -5), (13.4, -4), (11, -7.4), (8, -4.6), (5.4, -6.4), (3, -3)]
+    m.aile("Aile_D1", Z + 2, a, lambda x, y, z: "braise" if _bord(x, y, a) < .8 and y > 2 else ("or2" if y < -3.4 else ("or" if y < -1 else ("feu2" if int(x) % 4 == 0 or y < 1.4 else "feu"))), .8)
+    m.tige("Queue1", [(0, -4.4, Z - 1), (0, -11, Z - 3)], [2.6, 1.7], "feu", ecraser=False)
+    # trois longues plumes en éventail, un oeil au bout de chacune
+    for x, l, z in ((0, 25, Z - 5), (4.6, 21.4, Z - 3.4)):
+        m.tige("Queue2", [(x * .2, -10.6, Z - 3), (x * .8, -16, Z - 5.4), (x, -l, z)], [1.7, 1.3, 1], "feu2" if x else "or", ecraser=False)
+        m.bulle("Queue2", (x, -l - .6, z), (2.4, 2.8, 1.2), "or2")
+        m.bulle("Queue2", (x, -l - .6, z), (1.2, 1.5, 1.6), "violet")
+    _pattes(m, ((1.6, 1.4, Z - 4), (1.8, 2.4, Z - 6), (1.8, 3, Z - 7.6)), ((1.6, -.8, Z - 4), (1.8, -.8, Z - 6), (1.8, -1, Z - 7.6)), "bec", "bec", .8)
+    return m.finir()
+
+
 # -- le marchand de passage ------------------------------------------------------
 def marchand():
     """Un tanuki voyageur : chapeau de paille, cape, et toute sa boutique sur le dos."""
@@ -331,4 +532,5 @@ def marchand():
 COMPAGNONS = {
     "Lapin": lapin, "Grenouille": grenouille, "Herisson": herisson, "Renard": renard, "Ecureuil": ecureuil,
     "PandaRoux": panda_roux, "Chouette": chouette, "Dragonnet": dragonnet,
+    "Axolotl": axolotl, "Loup": loup, "Carpe": carpe, "Grue": grue, "Kitsune": kitsune, "Phenix": phenix,
 }

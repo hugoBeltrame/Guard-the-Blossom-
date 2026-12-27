@@ -71,7 +71,7 @@ return function(parent: Frame, menus: any, gagne: any)
 	local x = (vl - total) / 2
 	if record then
 		local n = Etat.v.bilan.nuits
-		local t = UI.texte(cadre, if n > record then "NOUVEAU RECORD !" else `Ton record : {record} nuits tenues`, vl / 2, 84, if n > record then C.or_ else C.blanc, if n > record then 16 else 8, "milieu", 14)
+		local t = UI.texte(cadre, if n > record then "NOUVEAU RECORD !" else `Ton meilleur run : {record} nuits`, vl / 2, 84, if n > record then C.or_ else C.blanc, if n > record then 16 else 8, "milieu", 14)
 		Anim.surgir(t.cadre, debut + 0.9)
 		if n > record then
 			for i = 0, 5 do

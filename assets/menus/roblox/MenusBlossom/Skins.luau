@@ -52,9 +52,11 @@ K.box = {
 		chances = { { "Lave", 35 }, { "Cristal", 35 }, { "Dragon", 30 } } },
 	{ id = "BoxCeleste", nom = "BOX CÉLESTE", texte = "Exclusif", robux = "BoxCeleste",
 		chances = { { "Celeste", 50 }, { "Spectre", 50 } } },
-	{ id = "BoxCompagnon", nom = "BOX COMPAGNON", texte = "Un animal", robux = "BoxCompagnon", compagnons = true,
+	{ id = "BoxCompagnon", nom = "BOX COMPAGNON", texte = "Un animal qui t'aide", prix = 1000, compagnons = true,
 		chances = { { "comp_Lapin", 20 }, { "comp_Grenouille", 20 }, { "comp_Herisson", 20 }, { "comp_Renard", 14 }, { "comp_Ecureuil", 14 },
 			{ "comp_PandaRoux", 5 }, { "comp_Chouette", 5 }, { "comp_Dragonnet", 2 } } },
+	{ id = "BoxPremium", nom = "BOX PREMIUM", texte = "Épiques et légendaires", robux = "BoxPremium", compagnons = true,
+		chances = { { "comp_Axolotl", 21 }, { "comp_Carpe", 21 }, { "comp_Grue", 21 }, { "comp_Loup", 21 }, { "comp_Kitsune", 8 }, { "comp_Phenix", 8 } } },
 } :: { Box }
 K.parBox = {} :: { [string]: Box }
 for _, b in K.box do

@@ -1,5 +1,5 @@
 --!strict
--- La boutique : box de skins et de compagnons, ce qu'on a gagné dedans, titres et fleurs.
+-- La boutique : box de skins et de compagnons, ce qu'on a gagné dedans, et fleurs.
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
 local Api = require(M.Api)
@@ -13,10 +13,10 @@ local Vestiaire = require(M.Vestiaire)
 local Vignettes = require(M.Vignettes)
 local C = UI.C
 
-local ONGLETS = { { id = "box", nom = "BOX" }, { id = "skins", nom = "MES SKINS" } }
-for _, f in Styles.familles do
-	table.insert(ONGLETS, f)
-end
+local ONGLETS = {
+	{ id = "box", nom = "BOX", l = 46 }, { id = "skins", nom = "MES SKINS", l = 82 },
+	{ id = "animaux", nom = "BOX ANIMAUX", l = 98 }, { id = "compagnon", nom = "MES ANIMAUX", l = 98 }, { id = "fleur", nom = "FLEURS", l = 60 },
+}
 
 return function(parent: Frame, menus: any)
 	local p = UI.panneau(parent, menus.vl, menus.vh, 420, 222, "BOUTIQUE")
@@ -35,36 +35,37 @@ return function(parent: Frame, menus: any)
 			b.style(if id == famille then "or_" else "violet")
 		end
 		table.clear(cartes)
-		if famille == "box" or famille == "skins" then
-			cartes[1] = if famille == "box" then Boites(page, menus) else Vestiaire(page, menus)
+		if famille ~= "compagnon" and famille ~= "fleur" then
+			cartes[1] = if famille == "skins" then Vestiaire(page, menus) else Boites(page, menus, famille == "animaux")
 			return
 		end
+		-- quinze animaux par page, ou quatre fleurs
+		local animaux = famille == "compagnon"
+		local colonnes, l, haut = if animaux then 5 else 4, if animaux then 78 else 97, if animaux then 53 else 78
 		page:ClearAllChildren()
 		local i = 0
 		for _, s in Styles.liste do
 			if s.famille == famille then
-				local carte = UI.cadre(page, (i % 4) * 101, (i // 4) * 82, 97, 78, nil, 2)
+				local carte = UI.cadre(page, (i % colonnes) * (400 + 3) / colonnes, (i // colonnes) * (haut + 2.5), l, haut, nil, 2)
 				i += 1
-				UI.encart(carte, 0, 0, 97, 78, 1)
+				UI.encart(carte, 0, 0, l, haut, 1)
 				-- doré autour de ce qu'on porte
-				local tour = UI.cadre(carte, 0, 0, 97, 78, nil, 7)
-				for _, r in { { 1, 0, 95, 2 }, { 1, 76, 95, 2 }, { 0, 1, 2, 76 }, { 95, 1, 2, 76 } } do
+				local tour = UI.cadre(carte, 0, 0, l, haut, nil, 7)
+				for _, r in { { 1, 0, l - 2, 2 }, { 1, haut - 2, l - 2, 2 }, { 0, 1, 2, haut - 2 }, { l - 2, 1, 2, haut - 2 } } do
 					UI.cadre(tour, r[1], r[2], r[3], r[4], C.or_)
 				end
 				local animal: { jouer: (string, string?) -> (), tourner: (number?) -> () }? = nil
 				if s.modele then
 					-- le compagnon en vrai ; tant qu'on ne l'a pas, seulement son ombre
-					animal = Api.modele3d(UI.cadre(carte, 4, 3, 89, 42, nil, 5), s.modele, { anim = "Repos", face = -26, zoom = 1.15, ombre = not Etat.v.styles[s.id] })
+					animal = Api.modele3d(UI.cadre(carte, 4, 2, l - 8, if menus.tactile then 25 else 27, nil, 5), s.modele, { anim = "Repos", face = -26, zoom = 1.15, ombre = not Etat.v.styles[s.id] })
 				else
 					Vignettes(carte, s, 48, if menus.tactile then 21 else 24, 5)
 				end
-				if s.famille ~= "titre" then
-					UI.texte(carte, s.nom, 48, if menus.tactile then 45 else 47, if s.rang then Color3.fromHex(Skins.rangs[s.rang].couleur) else C.blanc, 6, "milieu", 6)
-				end
-				local h = if menus.tactile then 17 else 15
-				local b = UI.bouton(carte, "0", 7, 73 - h - 3, 83, h, function()
+				local h = if animaux then (if menus.tactile then 16 else 14) elseif menus.tactile then 17 else 15
+				UI.texte(carte, s.nom, l / 2, haut - h - (if animaux then 11 else 16), if s.rang then Color3.fromHex(Skins.rangs[s.rang].couleur) else C.blanc, 6, "milieu", 6)
+				local b = UI.bouton(carte, "0", 6, haut - h - (if animaux then 3 else 8), l - 12, h, function()
 					if s.modele and not Etat.v.styles[s.id] then
-						montrer("box")
+						montrer("animaux")
 					else
 						Api.actions.Style:emettre(s.id)
 					end
@@ -103,8 +104,11 @@ return function(parent: Frame, menus: any)
 		end
 	end
 
-	for i, f in ONGLETS do
-		onglets[f.id] = UI.bouton(c, f.nom, 10 + (i - 1) * 80.5, if menus.tactile then 30 else 32, 78, if menus.tactile then 18 else 14, function()
+	local x = 10
+	for _, f in ONGLETS do
+		local gauche = x
+		x += f.l + 4
+		onglets[f.id] = UI.bouton(c, f.nom, gauche, if menus.tactile then 30 else 32, f.l, if menus.tactile then 18 else 14, function()
 			montrer(f.id)
 		end, { style = "violet", petales = false })
 	end
@@ -118,8 +122,8 @@ return function(parent: Frame, menus: any)
 		Etat.quand(c, cle, actualiser)
 	end
 	Etat.quand(c, "robux", function()
-		if Etat.v.familleStyle == "box" then
-			montrer("box")
+		if Etat.v.familleStyle == "box" or Etat.v.familleStyle == "animaux" then
+			montrer(Etat.v.familleStyle)
 		end
 	end)
 	montrer(Etat.v.familleStyle)

@@ -8,6 +8,7 @@ local Catalogue = require(RS.Jeu.Catalogue)
 local Reseau = require(RS.Jeu.Reseau)
 local Effets = require(script.Parent.Effets)
 local Modeles = require(script.Parent.Modeles)
+local Sol = require(script.Parent.Sol)
 local Sons = require(script.Parent.Sons)
 local S: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Styles)
 
@@ -27,29 +28,6 @@ type Animal = {
 }
 local animaux: { [Player]: Animal } = {}
 local horloge = 0
-
-local rayon = RaycastParams.new()
-rayon.FilterType = Enum.RaycastFilterType.Exclude
-
--- Le sol sous un point : la map, une construction ou l'île du lobby, mais ni les joueurs ni les insectes
-local function sol(p: Vector3): number?
-	local ignore: { Instance } = { dossier }
-	for _, nom in { "Insectes", "VueInsectes", "Butin", "Parures" } do
-		local d = workspace:FindFirstChild(nom)
-		if d then
-			table.insert(ignore, d)
-		end
-	end
-	for _, j in Players:GetPlayers() do
-		if j.Character then
-			table.insert(ignore, j.Character)
-		end
-	end
-	rayon.FilterDescendantsInstances = ignore
-	rayon.RespectCanCollide = true
-	local r = workspace:Raycast(p + Vector3.new(0, 5, 0), Vector3.new(0, -30, 0), rayon)
-	return if r then r.Position.Y else nil
-end
 
 local function enlever(j: Player)
 	local a = animaux[j]
@@ -141,7 +119,7 @@ function Compagnons.avancer(dt: number, camera: CFrame)
 		end
 		if horloge > a.regard then
 			a.regard = horloge + 0.12
-			a.sol = sol(Vector3.new(a.pos.X, r.Position.Y, a.pos.Z)) or r.Position.Y - 3
+			a.sol = Sol.sous(Vector3.new(a.pos.X, r.Position.Y + 5, a.pos.Z)) or r.Position.Y - 3
 		end
 		local y = a.sol + (if a.vole then 3 + math.sin(horloge * 2.4) * 0.35 else 0)
 		a.pos = Vector3.new(a.pos.X, a.pos.Y + (y - a.pos.Y) * math.min(1, dt * 12), a.pos.Z)

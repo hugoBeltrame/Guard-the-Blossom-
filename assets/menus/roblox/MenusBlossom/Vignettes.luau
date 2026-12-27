@@ -54,33 +54,22 @@ return function(parent: Instance, s: Styles.Style, x: number, y: number, z: numb
 	local f = UI.cadre(parent, x, y, 90, 40, nil, z)
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Name = "Vignette"
-	if s.famille == "fleur" then
-		local d = dessiner(f, FLEUR, s.tons, 2, 2)
-		d.AnchorPoint = Vector2.new(0.5, 0.5)
-		local phase = x * 0.05
-		Anim.boucle(d, function(t)
-			d.Position = UDim2.fromOffset(45, 20 + math.sin(t * 2.4 + phase) * 1.5)
-			d.Rotation = math.sin(t * 1.6 + phase) * 9
-			return false
-		end)
-		if s.brille then
-			-- des grains autour
-			for i = 1, 4 do
-				local e = UI.cadre(f, 0, 0, 2, 2, Color3.fromHex(s.tons[#s.tons - 1]), 3)
-				Anim.boucle(e, function(t)
-					local k = (t * 0.7 + i * 0.27) % 1
-					e.Position = UDim2.fromOffset(45 + math.cos(i * 1.7 + math.floor(t * 0.7 + i * 0.27)) * 20, 34 - k * 30)
-					e.BackgroundTransparency = math.abs(k - 0.5) * 2
-					return false
-				end)
-			end
-		end
-	else
-		local lignes = UI.couper(s.nom, 88, 8)
-		for i, l in lignes do
-			local t = UI.texte(f, l, 45, 20 - #lignes * 6 + (i - 1) * 12 + 2, Color3.fromHex(s.tons[1]), 8, "milieu", 3)
-			Anim.boucle(t.cadre, function(tt)
-				t.cadre.Position = UDim2.fromOffset(45, 20 - #lignes * 6 + (i - 1) * 12 + 2 + math.sin(tt * 2.4 + x * 0.05))
+	local d = dessiner(f, FLEUR, s.tons, 2, 2)
+	d.AnchorPoint = Vector2.new(0.5, 0.5)
+	local phase = x * 0.05
+	Anim.boucle(d, function(t)
+		d.Position = UDim2.fromOffset(45, 20 + math.sin(t * 2.4 + phase) * 1.5)
+		d.Rotation = math.sin(t * 1.6 + phase) * 9
+		return false
+	end)
+	if s.brille then
+		-- des grains autour
+		for i = 1, 4 do
+			local e = UI.cadre(f, 0, 0, 2, 2, Color3.fromHex(s.tons[#s.tons - 1]), 3)
+			Anim.boucle(e, function(t)
+				local k = (t * 0.7 + i * 0.27) % 1
+				e.Position = UDim2.fromOffset(45 + math.cos(i * 1.7 + math.floor(t * 0.7 + i * 0.27)) * 20, 34 - k * 30)
+				e.BackgroundTransparency = math.abs(k - 0.5) * 2
 				return false
 			end)
 		end

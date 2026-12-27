@@ -55,7 +55,7 @@ end
 -- Le nom court de la commande sur l'appareil en main ; rien au doigt
 function Appareil.touche(nom: string): string?
 	if Appareil.mode == "clavier" then
-		local t = Config.touches[nom]
+		local t = Config.touches[nom] or Config.touchesLobby[nom]
 		return if t then t.Name else string.match(nom, "^case(%d)$")
 	elseif Appareil.mode == "manette" then
 		local t = Config.manette[nom]

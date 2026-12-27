@@ -1,4 +1,4 @@
-"""Les box de skins et celle des compagnons : cinq coffres, un seul squelette, trois animations (Repos, Secoue, Ouvre)."""
+"""Les box de skins et celles des compagnons : six coffres, un seul squelette, trois animations (Repos, Secoue, Ouvre)."""
 import math
 
 import bpy  # noqa: F401  (donne mathutils)
@@ -12,6 +12,7 @@ PALETTE.update({
     "bd.b1": "#5a0d18", "bd.b2": "#a51c28", "bd.b3": "#d6382f", "bd.o1": "#b0741a", "bd.o2": "#f0b32e", "bd.o3": "#ffe27d", "bd.n": "#1d1013",
     "bc.b1": "#c3cfe6", "bc.b2": "#f1f5ff", "bc.o1": "#c79a3a", "bc.o2": "#efc862", "bc.o3": "#fff0b8", "bc.c": "#8fd4ff",
     "bp.b1": "#c86f3a", "bp.b2": "#f09a52", "bp.b3": "#ffbd7a", "bp.o1": "#7a4326", "bp.o2": "#fff0dc", "bp.r": "#ff8fb8", "bp.n": "#3a2024", "bp.v": "#6fbf3a",
+    "bq.b1": "#3d1f66", "bq.b2": "#5b2f96", "bq.b3": "#7a46bd", "bq.o1": "#c4811c", "bq.o2": "#f6b93b", "bq.o3": "#ffe08a", "bq.r": "#ff9fc8", "bq.n": "#1f1030", "bq.g": "#d9283c",
     "bx.dedans": "#fff3c4", "bx.fond": "#ffdf7a",
 })
 IPS = 30
@@ -92,6 +93,25 @@ def box(n):
         m.touffe("Couvercle", (0, -1, 17), (3, 3, 2), ("bp.v", "bp.v"))
         m.bulle("Couvercle", (0, -1, 19), (2, 2, 1.6), "bp.r")
         eclat, serrure = ("bp.r", "bp.o2"), ("bp.n", "bp.r")
+    elif n == 5:                                            # Premium : velours violet, oreilles d'or, couronne et queue de kitsune
+        coffre(m, "bq", "bq.b1", "bq.b2", "bq.b3", "bq.o1", "bq.o2", False)
+        for s in (-1, 1):
+            m.tige("Couvercle", [(s * 6.4, 1, 16), (s * 8.4, .4, 24)], [3, .9], lambda x, y, z: "bq.r" if y > 1.4 and z < 21.4 else ("bq.o2" if z > 21.4 else "bq.b3"))
+            m.bulle("Couvercle", (s * 4.4, 6.6, 14.6), (1.9, 1.3, 1.5), "bq.o3")
+            m.boite("Couvercle", (s * 4.4 - .5, 7.2, 13.4), (s * 4.4 + .5, 8.6, 15.8), "bq.n")
+            for x, z in ((s * 5 - 2, 6.2), (s * 5, 7.2), (s * 5 + 2, 6.2)):       # empreintes d'or
+                m.boite("Caisse", (x - .9, 6, z - .9), (x + .9, 8, z + .9), "bq.o2")
+            m.bulle("Caisse", (s * 5, 7, 3.6), (2.4, 1, 1.8), "bq.o2")
+            for y in (-5, 5):
+                m.bulle("Caisse", (s * 9.4, y, 1.4), (2.6, 2.8, 1.8), "bq.o3")
+            m.tige("Caisse", [(s * 2, -7, 5), (s * 6, -12, 9), (s * 9, -12, 16)], [2, 2.6, 1.2], lambda x, y, z: "bq.o3" if z > 13 else "bq.b3")
+        m.tige("Caisse", [(0, -7, 5), (0, -13, 10), (0, -13, 19)], [2, 2.8, 1.3], lambda x, y, z: "bq.o3" if z > 15.6 else "bq.b3")
+        m.remplir("Couvercle", (0, 0, 19), (5, 5, 2), lambda x, y, z: 2.6 < math.hypot(x, y) < 4.6 and 17 < z < 20.4, "bq.o2")
+        for i in range(6):
+            a = math.tau * (i + .5) / 6
+            m.tige("Couvercle", [(math.cos(a) * 3.6, math.sin(a) * 3.6, 20), (math.cos(a) * 4.4, math.sin(a) * 4.4, 23)], [1.2, .6], "bq.o3" if i % 2 else "bq.o2")
+        m.bulle("Couvercle", (0, 0, 19.6), (2.2, 2.2, 2.6), "bq.g")
+        eclat, serrure = ("bq.r", "bq.o3"), ("bq.o1", "bq.g")
     else:                                                   # Céleste : marbre blanc, ailes et auréole
         coffre(m, "bc", "bc.b1", "bc.b2", "bc.b2", "bc.o1", "bc.o2", False)
         for s in (-1, 1):
@@ -149,5 +169,5 @@ def ouvre(p, t):
     tourne(p, t, cles(t, (0, .45), (.15, .2), (.5, 1.9), (1, 2.6)), cles(t, (0, 4), (.15, 0), (.55, 22), (1, 8)), 1)
 
 
-BOX = ["BoxBourgeon", "BoxLotus", "BoxDragon", "BoxCeleste", "BoxCompagnon"]
+BOX = ["BoxBourgeon", "BoxLotus", "BoxDragon", "BoxCeleste", "BoxCompagnon", "BoxPremium"]
 ANIMS = {"Repos": (90, repos, True), "Secoue": (48, secoue, False), "Ouvre": (45, ouvre, False)}

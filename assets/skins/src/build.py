@@ -1,4 +1,4 @@
-"""Enregistre les fichiers Blender : python build.py [box]  ->  ../blend/<Thème>.blend (les 16 armes, rangées) et ../blend/Box.blend (5 box animées)."""
+"""Enregistre les fichiers Blender : python build.py [box]  ->  ../blend/<Thème>.blend (les 16 armes, rangées) et ../blend/Box.blend (6 box animées)."""
 import importlib.util
 import math
 import sys

@@ -33,6 +33,15 @@ return {
 		nuit = Enum.KeyCode.N, -- passe le jour
 	} :: { [string]: Enum.KeyCode },
 
+	-- dans le lobby, une touche par bouton
+	touchesLobby = {
+		cadeau = Enum.KeyCode.C,
+		styles = Enum.KeyCode.B, -- la boutique
+		boutique = Enum.KeyCode.U,
+		carnet = Enum.KeyCode.N, -- pas I : Roblox s'en sert pour le zoom
+		classement = Enum.KeyCode.T,
+	} :: { [string]: Enum.KeyCode },
+
 	-- À la manette. Le coup part avec la gâchette droite (RT), RB et LB changent d'outil ou de pièce.
 	manette = {
 		sac = Enum.KeyCode.DPadUp,

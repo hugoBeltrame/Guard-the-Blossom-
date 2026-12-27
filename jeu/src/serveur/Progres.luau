@@ -82,16 +82,21 @@ function Progres.envoyer(j: Player)
 	end
 end
 
--- Les traces de particules n'existent plus : on rend leur prix, une seule fois
+-- Ce qui a été retiré de la boutique : on rend son prix, une seule fois
 function Progres.rendre(j: Player)
 	local p = Memoire.profil(j)
-	local total = 0
+	local total, rendus = 0, {}
 	for id, prix in S.RENDU do
-		total += if p.styles[id] then prix else 0
+		-- « traces_rendues » : l'ancienne marque, commune à toutes les traces
+		local fait = p.styles["rendu_" .. id] or string.find(id, "^trace_") and p.styles.traces_rendues
+		if p.styles[id] and not fait then
+			total += prix
+			rendus["rendu_" .. id] = true
+		end
 	end
-	if total > 0 and Memoire.sur(j) and not p.styles.traces_rendues then
-		Memoire.changer(j, { pieces = total, styles = { traces_rendues = true } })
-		Reseau.a(j, "Message", `Les traces ont disparu de la boutique : {total} pièces te sont rendues`)
+	if total > 0 and Memoire.sur(j) then
+		Memoire.changer(j, { pieces = total, styles = rendus })
+		Reseau.a(j, "Message", `Les traces et les titres ont quitté la boutique : {total} pièces te sont rendues`)
 	end
 end
 
