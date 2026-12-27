@@ -22,7 +22,7 @@ local montres: { [ViewportFrame]: Montre } = {}
 local function viser(m: Montre)
 	-- l'arme est vue de côté, la box presque de face, un peu de dessus
 	local arme = Catalogue[m.vue.id].famille ~= "box"
-	local a = (if arme then math.rad(-62) else math.rad(158)) + m.t * (m.options.tourne or 0) * math.pi * 2
+	local a = (if arme then math.rad(-62) else math.rad(22)) + m.t * (m.options.tourne or 0) * math.pi * 2
 	local loin = m.rayon / math.tan(math.rad(m.camera.FieldOfView / 2)) * 1.06 / (m.options.zoom or 1)
 	local d = Vector3.new(math.sin(a), if arme then 0.18 else 0.42, -math.cos(a)).Unit
 	m.camera.CFrame = CFrame.lookAt(m.centre + d * loin, m.centre)
