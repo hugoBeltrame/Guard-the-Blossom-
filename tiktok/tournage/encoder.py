@@ -17,7 +17,7 @@ for d in sorted(p for p in source.iterdir() if p.is_dir()):
     if s.sequence_editor:
         s.sequence_editor_clear()
     ed = s.sequence_editor_create()
-    bandes = getattr(ed, "strips", None) or ed.sequences
+    bandes = ed.strips if hasattr(ed, "strips") else ed.sequences
     # une image manquante est remplacée par la précédente, pour garder le rythme
     par_numero = {int(p.stem): p.name for p in images}
     dernier = max(par_numero)
@@ -43,7 +43,7 @@ for d in sorted(p for p in source.iterdir() if p.is_dir()):
     r.image_settings.file_format = "FFMPEG"
     f = r.ffmpeg
     f.format, f.codec, f.audio_codec = "MPEG4", "H264", "NONE"
-    f.constant_rate_factor, f.ffmpeg_preset, f.gopsize = "PERC_LOSSLESS", "REALTIME", 30
+    f.constant_rate_factor, f.ffmpeg_preset, f.gopsize = "HIGH", "REALTIME", 30
     r.filepath = str(sortie / f"{d.name}.mp4")
     r.use_file_extension = False
     bpy.ops.render.render(animation=True)

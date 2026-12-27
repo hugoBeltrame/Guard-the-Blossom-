@@ -302,6 +302,9 @@ local function filmer(Scenes, nom, rythme, essai)
 		c.demander("partie")
 	end
 	c.demander("vider")
+	c.passer(6) -- le jour revient, la cendre s'en va
+	-- un petit coup de lumière sur les scènes de nuit, comme on règle l'exposition d'un appareil photo
+	game:GetService("Lighting").ExposureCompensation = scene.expo or 0
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
 	end)
@@ -333,12 +336,17 @@ local function filmer(Scenes, nom, rythme, essai)
 		dire("filme " .. nom)
 		local fait = 1
 		local n, depuis, affichees = 0, 0, 99
+		local reperage = workspace:GetAttribute("Reperage")
+		local arrets = { math.floor(images * 0.12) + 1, math.floor(images * 0.5), math.floor(images * 0.88) }
 		local fini = false
 		local fil = coroutine.running()
 		local lien
 		lien = RunService.PreRender:Connect(function()
 			local maintenant = os.clock()
-			if affichees >= 3 and maintenant - depuis >= rythme then
+			-- repérage : on file entre trois images arrêtées, au début, au milieu et à la fin
+			local arret = n == arrets[1] or n == arrets[2] or n == arrets[3]
+			local tenue = if reperage then (if arret then 1.6 else 0) else rythme
+			if affichees >= (if reperage and not arret then 0 else 3) and maintenant - depuis >= tenue then
 				if n >= images then
 					lien:Disconnect()
 					fini = true
@@ -366,7 +374,7 @@ local function filmer(Scenes, nom, rythme, essai)
 					a.suivre(1 / 60)
 				end
 				H.image()
-				code(numero, n)
+				code(numero, if reperage and not table.find(arrets, n) then 0 else n)
 				if n % 30 == 0 then
 					emetteurs(H.ratio)
 				end
@@ -389,6 +397,7 @@ local function filmer(Scenes, nom, rythme, essai)
 	task.wait(0.3)
 	gui.Enabled = false
 	H.finir()
+	game:GetService("Lighting").ExposureCompensation = 0
 	H.ratio = 1
 	emetteurs(1)
 	for _, a in table.clone(c.acteurs) do

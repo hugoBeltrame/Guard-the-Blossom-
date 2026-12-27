@@ -52,9 +52,10 @@ scene("cendre_foret", 4.5, { chauffe = 3,
 	pas = function(c, t) c.vie(0.72 - 0.4 * math.clamp((t - 0.3) / 3.8, 0, 1)) end })
 
 ---------------------------------------------------------------- jour et nuit
-scene("nuit_tombe", 6, { cam = orbite(V(0, 46, 0), 155, 150, 20, 26, 100, 66, 52, 6), actions = { { 0.9, function(c) c.nuit(true) end } } })
+scene("nuit_tombe", 6, { cam = orbite(V(0, 46, 0), 155, 150, 20, 26, 100, 66, 52, 6), actions = { { 0.9, function(c) c.nuit(true) end } },
+	pas = function(_, t) game:GetService("Lighting").ExposureCompensation = 0.7 * math.clamp((t - 1.5) / 3, 0, 1) end })
 for _, id in { "lune", "brume", "pluie", "petales" } do
-	scene("nuit_" .. id, 3.2, {
+	scene("nuit_" .. id, 3.2, { expo = 0.8,
 		prepare = function(c)
 			c.nuit(true) c.special(id) c.passer(6)
 			local r = c.chemin(1)
@@ -65,7 +66,7 @@ for _, id in { "lune", "brume", "pluie", "petales" } do
 		end,
 		cam = trajet({ { 0, V(30, 17, 132), V(0, 34, 20), 54 }, { 3.2, V(14, 19, 126), V(0, 38, 20), 54 } }) })
 end
-scene("terrier", 4.5, {
+scene("terrier", 4.5, { expo = 0.9,
 	prepare = function(c)
 		c.nuit(true) c.passer(6)
 		local r = c.chemin(1)
@@ -143,9 +144,9 @@ local function bataille(c)
 	c.demander("vague", VAGUE, 1, 104, 1.6)
 	task.wait(3.2)
 end
-scene("bataille_dedans", 7, { prepare = bataille, chauffe = 1, cam = trajet({ { 0, V(-30, 43, 14), V(-2, 14, 78), 60 }, { 7, V(26, 38, 18), V(2, 14, 80), 60 } }) })
-scene("bataille_dehors", 6, { prepare = bataille, chauffe = 1, cam = trajet({ { 0, V(64, 30, 112), V(0, 18, 58), 54 }, { 6, V(34, 21, 118), V(-2, 22, 50), 56 } }) })
-scene("bataille_haut", 5, { prepare = bataille, chauffe = 1, cam = trajet({ { 0, V(-40, 92, 104), V(0, 14, 62), 54 }, { 5, V(6, 74, 112), V(0, 14, 58), 54 } }) })
+scene("bataille_dedans", 7, { prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-12, 47, 56), V(-1, 10, 88), 62 }, { 7, V(12, 43, 58), V(1, 10, 90), 62 } }) })
+scene("bataille_dehors", 6, { prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(64, 30, 112), V(0, 18, 58), 54 }, { 6, V(34, 21, 118), V(-2, 22, 50), 56 } }) })
+scene("bataille_haut", 5, { prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-40, 92, 104), V(0, 14, 62), 54 }, { 5, V(6, 74, 112), V(0, 14, 58), 54 } }) })
 
 ---------------------------------------------------------------- tourelles et pièges, une par une
 local LISTE_T = { "Baliste", "Tournesol", "Catapulte", "CristalSakura", "CracheGraines", "Ruche", "MortierChampignon", "TotemLucioles", "MoulinPetales", "Dionee", "PommeDePin", "LotusSoigneur" }
@@ -156,11 +157,12 @@ do
 		table.insert(a, { (n - 1) * 0.95, function(c)
 			if c.notes.piece then c.notes.piece.partir() end
 			c.notes.piece = c.acteur(id, CFrame.new(SOCLE) * CFrame.Angles(0, math.rad(180 + 28), 0), { anim = "Construction", vitesse = 3.4, suite = "Repos" })
+			c.notes.piece.vue:avancer(0.12)
 			c.Effets.eclats(SOCLE + V(0, 1, 0), Color3.fromHex("#e6c07a"), 12, 26)
 		end })
 		table.insert(a, { (n - 1) * 0.95 + 0.42, function(c) c.notes.piece.jouer("Tir", 1.5, "Repos") end })
 	end
-	scene("tourelles", 11.4, { cam = orbite(SOCLE + V(0, 5.2, 0), 21, 19, 3.5, 5, 104, 62, 42, 11.4), actions = a })
+	scene("tourelles", 11.4, { cam = orbite(SOCLE + V(0, 5, 0), 17, 15.5, 3, 4, 104, 62, 44, 11.4), actions = a })
 end
 local LISTE_P = { { "PicsBambou", "Fourmi" }, { "MachoireVerte", "Coccinelle" }, { "TroncBalancier", "PerceOreille" }, { "ChampignonRebond", "Sauterelle" }, { "Ronces", "Chenille" }, { "FlaqueMiel", "Araignee" } }
 do
@@ -196,22 +198,22 @@ end
 ---------------------------------------------------------------- insectes
 local BOSS = { { "Phalene", 14 }, { "Tisseuse", 0 }, { "Shogun", 0 }, { "Reine", 12 }, { "VerLotus", 0 }, { "Colosse", 0 }, { "Lucane", 0 }, { "Ryu", 12 } }
 for n, b in BOSS do
-	scene("boss_" .. b[1], 2.4, {
+	scene("boss_" .. b[1], 2.4, { expo = 0.9,
 		prepare = function(c)
 			c.nuit(true) c.passer(6)
 			c.notes.boss = c.acteur(b[1], CFrame.new(0, b[2], 150) * FACE, { anim = "Repos" })
 		end,
 		actions = { { 0.25, function(c) c.notes.boss.jouer(if n % 2 == 0 and b[1] ~= "Phalene" then "Attaque2" else "Attaque", 1, "Repos") end } },
-		cam = trajet({ { 0, V(if n % 2 == 0 then 30 else -30, 5, 236), V(0, 24, 150), 50 }, { 2.4, V(if n % 2 == 0 then 12 else -12, 7, 222), V(0, 26, 150), 50 } }) })
+		cam = trajet({ { 0, V(if n % 2 == 0 then 6 else 3, 6, 208), V(0, 22, 150), 50 }, { 2.4, V(if n % 2 == 0 then 2 else 0, 8, 198), V(0, 24, 150), 50 } }) })
 end
-scene("colosse_arrive", 6, {
+scene("colosse_arrive", 6, { expo = 0.9,
 	prepare = function(c)
 		c.nuit(true) c.passer(6)
 		c.notes.boss = c.acteur("Colosse", nil, { route = c.chemin(1), avance = 118, allure = 9, vitesse = 1.05 })
 		c.joueur(CFrame.new(0, c.sol(0, 84), 84) * FACE, "EpeePetale")
 	end,
 	cam = trajet({ { 0, V(5, 17.5, 70), V(0, 25, 140), 56 }, { 6, V(2.5, 15.5, 74), V(0, 32, 128), 60 } }) })
-scene("shogun_furie", 7, {
+scene("shogun_furie", 7, { expo = 0.9,
 	prepare = function(c)
 		c.nuit(true)
 		c.demander("boss", "Shogun", 1, 130)
@@ -219,7 +221,7 @@ scene("shogun_furie", 7, {
 	end, chauffe = 0.5,
 	actions = { { 0.7, function(c) c.serveur("blesserTout", 0.55) end } },
 	cam = trajet({ { 0, V(34, 9, 186), V(0, 22, 118), 52 }, { 3.2, V(12, 7, 184), V(0, 25, 116), 52 }, { 7, V(-26, 10, 178), V(0, 25, 112), 52 } }) })
-scene("pov_fourmi", 8, {
+scene("pov_fourmi", 8, { expo = 0.9,
 	prepare = function(c)
 		c.nuit(true) c.passer(6)
 		local r = c.chemin(1)
@@ -249,7 +251,7 @@ scene("defile", 11.5, {
 		end
 	end,
 	cam = trajet({ { 0, V(16, 6, 158), V(-2, 4.5, 190), 52 }, { 11.5, V(15, 5, 152), V(-3, 4.5, 184), 50 } }) })
-scene("arbre_attaque", 5, { chauffe = 3,
+scene("arbre_attaque", 5, { chauffe = 3, expo = 0.7,
 	prepare = function(c)
 		c.H.vitesseCendre = 5 c.nuit(true) c.vie(0.16) c.passer(6)
 		c.notes.boss = c.acteur("Colosse", CFrame.new(-6, 16, 46), { anim = "Attaque" })
@@ -272,7 +274,7 @@ do
 		table.insert(a, { (n - 1) * 0.62, function(c) c.moi:SetAttribute("Arme", id) end })
 		table.insert(a, { (n - 1) * 0.62 + 0.07, function(c) c.frapper(id) end })
 	end
-	scene("armes", 9.92, { prepare = function(c) c.joueur(CFrame.new(PLACE) * CFrame.Angles(0, math.rad(196), 0), "EpeePetale") end,
+	scene("armes", 9.92, { prepare = function(c) c.joueur(CFrame.new(PLACE) * CFrame.Angles(0, math.rad(228), 0), "EpeePetale") end,
 		cam = orbite(PLACE + V(0, 3.6, 0), 13, 12, 1.2, 2, 112, 70, 44, 9.92), actions = a })
 end
 local SKINS = { "Erable", "Ocean", "Miel", "Givre", "Etoile", "Lave", "Cristal", "Dragon", "Celeste", "Spectre" }
@@ -282,7 +284,7 @@ do
 		table.insert(a, { 0.9 + (n - 1) * 0.8, function(c) c.moi:SetAttribute("Skin_EpeePetale", id) end })
 		table.insert(a, { 0.9 + (n - 1) * 0.8 + 0.1, function(c) c.frapper("EpeePetale") end })
 	end
-	scene("skins", 8.9, { prepare = function(c) c.joueur(CFrame.new(PLACE) * CFrame.Angles(0, math.rad(190), 0), "EpeePetale") end,
+	scene("skins", 8.9, { prepare = function(c) c.joueur(CFrame.new(PLACE) * CFrame.Angles(0, math.rad(230), 0), "EpeePetale") end,
 		cam = orbite(PLACE + V(0, 4.4, 0), 11, 9.5, 0.8, 1.6, 116, 78, 42, 8.9), actions = a })
 end
 local ANIMAUX = { "Lapin", "Grenouille", "Herisson", "Renard", "Ecureuil", "PandaRoux", "Chouette", "Axolotl", "Carpe", "Grue", "Loup", "Dragonnet", "Kitsune", "Phenix" }
@@ -315,7 +317,7 @@ scene("course", 5, {
 		c.notes.cy = if c.notes.cy then c.notes.cy + (y - c.notes.cy) * 0.06 else y
 		return V(9 - t * 1.4, c.notes.cy + 5.4, z + 15), V(0.8, c.notes.cy + 5.2, z - 8), 54
 	end })
-scene("combat", 6.5, {
+scene("combat", 6.5, { expo = 0.9,
 	prepare = function(c)
 		c.nuit(true)
 		c.demander("joueur", V(0, 14, 92))
