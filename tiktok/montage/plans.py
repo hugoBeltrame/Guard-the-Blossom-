@@ -17,67 +17,29 @@ MUSIQUES = {
     "temple": ("5_flying_temple.wav", 128.0, 20.63), "starting": ("2_starting_over.wav", 123.85, 79.15), "vessel": ("9_vessel_of_eternity.wav", 150.0, 38.388),
     "glory": ("6_glory_days.wav", 92.0, 66.52), "lost": ("7_lost_utopia.wav", 127.0, 59.991), "cauliflower": ("cauliflower.wav", 123.0, 15.385),
     "mystery": ("mysterygobrrrrr_0.ogg", 160.0, 11.998), "city": ("city-loop_0.mp3", 110.0, 8.201), "mass": ("project_mass_boss_battle.wav", 85.0, 14.12),
+    "august": ("AugustUltraAmbience.wav", 60, 6), "august2": ("AugustUltraAmbience.wav", 60, 24), "august3": ("AugustUltraAmbience.wav", 60, 42),
     "mega": ("the_final_mega_boss.wav", 140.0, 20.137), "diamond": ("Black%20Diamond.mp3", 143.0, 107.0), "space": ("Space%20Bass%20Evil_0.ogg", 119.0, 19.972),
 }
-I = {"impact": True}
-S = {"souffle": True}
-GRAND = {"taille": 190, "doux": True}
-
-E = {"eclair": True}
-B = {"bat": True}
-
-
-def nom(texte, debut, duree=2, **o):
-    """Petit nom sous le sujet, le temps d'un plan."""
-    return (texte, debut, debut + duree, {"taille": 84, "y": 1420, **o})
+# Trois modèles, copiés des exemples de hugo :
+#   lent      : trois longs plans de la map, un petit titre aux deux tiers, rien d'autre (plans en secondes)
+#   cadre     : le jeu presque carré au milieu, la même image floue autour, titre au-dessus et nom dessous (plans en temps de musique)
+#   telephone : le vrai jeu avec son interface, d'un seul coup, comme filmé sur l'écran (plan en secondes)
+def duel(b):
+    return [(f"duel_dos_{b}", 0.0, 5, 1), (f"duel_face_{b}", 0.1, 3, 1), (f"duel_coups_{b}", 0.05, 4, 1), (f"duel_haut_{b}", 0.1, 4, 1), (f"duel_sol_{b}", 0.1, 4, 1), (f"duel_dos_{b}", 0.9, 3, 1.0)]
 
 
-def noms(liste, depart, pas):
-    return [nom(t, depart + i * pas, pas) for i, t in enumerate(liste)]
-
-
-# Dans les scènes en série, le sujet change toutes les x secondes : la vitesse est réglée pour tomber sur les temps.
+SOUS = "bientôt dans Guard the Blossom !"
 VIDEOS = {
-    1: {"nom": "bientot", "musique": "ascend", "intro": 4, "bandes": 3, "titres": [("BIENTÔT.", 0, None, GRAND)],
-        "plans": [("map_survol", 0.2, 4, 1), ("map_orbite", 0.5, 4, 1.1, I), ("map_etang", 0.3, 4, 1.1), ("map_ile", 1.6, 4, 1.1), ("nuit_tombe", 1.2, 6, 1.1), ("map_torii", 0.4, 2, 1.1), ("map_monte", 0.6, 4, 1.1)]},
-    2: {"nom": "protege-cet-arbre", "musique": "glory", "intro": 4, "titres": [("Si cet arbre meurt,\ntout meurt avec lui", 0, None, {"taille": 98})],
-        "plans": [("map_orbite", 0.5, 4, 1), ("cendre_avance", 0.8, 9, 1.2, I), ("cendre_morte", 0.3, 4, 1)]},
-    3: {"nom": "le-jour-la-nuit", "musique": "temple", "intro": 8, "titres": [("Le jour,\ntu construis", 0, 8), ("La nuit,\ntu survis", 8, None)],
-        "plans": [("recolte", 0.2, 3, 1.1), ("base_construit", 2, 5, 1.6), ("terrier", 0.5, 4, 1.1, I), ("bataille_dedans", 1, 5, 1.1), ("combat", 1, 4, 1), ("bataille_dehors", 1.5, 5, 1.1)]},
-    4: {"nom": "ma-base-en-10-secondes", "musique": "cauliflower", "titres": [("Ma base en\n10 secondes ⏱".replace(" ⏱", ""), 0, None)],
-        "plans": [("base_construit", 0.3, 20, 1.0, I), ("bataille_haut", 0.5, 6, 1, I)]},
-    5: {"nom": "quel-boss", "musique": "mass", "titres": [("Lequel te fait\nle plus peur ?", 0, None)] + noms([], 0, 2),
-        "plans": [(f"boss_{b}", 0.1, 2, 1.25, I if i % 2 == 0 else S) for i, b in enumerate(["Phalene", "Tisseuse", "Lucane", "Reine", "VerLotus", "Colosse", "Shogun", "Ryu"])]},
-    6: {"nom": "quelle-tourelle", "musique": "city", "titres": [("Tu poses laquelle\nen premier ?", 0, None)],
-        "plans": [("tourelles", 0.0, 21, 0.995)]},
-    7: {"nom": "boss-nuit-10", "musique": "mega", "intro": 8, "titres": [("Le boss de\nla nuit 10", 0, None)],
-        "plans": [("terrier", 0.3, 5, 1), ("colosse_arrive", 0.2, 3, 1), ("colosse_arrive", 1.6, 10, 1, I), ("boss_Colosse", 0.1, 5, 1, I), ("arbre_attaque", 0.3, 5, 1, I)]},
-    8: {"nom": "ton-compagnon", "musique": "space", "titres": [("Tu prends lequel\navec toi ?", 0, None)],
-        "plans": [("course", 0.4, 4, 1), ("animaux", 0.0, 21, 1.0053)]},
-    9: {"nom": "une-epee-10-skins", "musique": "starting", "intro": 2, "titres": [("1 épée, 10 skins", 0, None)],
-        "plans": [("skins", 0.0, 2, 0.93), ("skins", 0.9, 16, 1.032, I)]},
-    10: {"nom": "mon-fort-contre-la-vague", "musique": "vessel", "intro": 8, "titres": [("Mon fort vs\nune nuit entière", 0, None)],
-         "plans": [("nuit_tombe", 0.9, 5, 1.6), ("terrier", 0.5, 3, 1), ("bataille_dehors", 0.4, 9, 1, I), ("bataille_haut", 0.6, 7, 1), ("bataille_dedans", 0.8, 10, 1, I)]},
-    11: {"nom": "pieges", "musique": "mystery", "titres": [("Les pièges les plus\nsatisfaisants", 0, None, {"taille": 98})],
-         "plans": [("pieges", 0.0, 28, 1.0)]},
-    12: {"nom": "nuits-speciales", "musique": "psychic", "titres": [("Chaque nuit\npeut changer", 0, None)] + noms(["Lune de sang", "Nuit de brume", "Nuit de pluie", "Nuit des pétales"], 2, 4),
-         "plans": [("nuit_tombe", 0.9, 2, 2.2), ("nuit_lune", 0.2, 4, 1, I), ("nuit_brume", 0.2, 4, 1), ("nuit_pluie", 0.2, 4, 1), ("nuit_petales", 0.2, 4, 1)]},
-    13: {"nom": "le-lobby", "musique": "lost", "bandes": 2, "titres": [("Le lobby 😳".replace(" 😳", ""), 0, None, {"taille": 170, "doux": True})],
-         "plans": [("lobby_tour", 0.2, 9, 1), ("lobby_pont", 0.2, 8, 1.1, I), ("lobby_cercle", 0.2, 5, 1.1)]},
-    14: {"nom": "pov-fourmi", "musique": "diamond", "titres": [("POV : t'es une fourmi\net il y a un arbre à manger", 0, None, {"taille": 76})],
-         "plans": [("pov_fourmi", 0.1, 18, 1), ("bataille_dehors", 0.5, 5, 1, I)]},
-    15: {"nom": "16-armes", "musique": "lab", "titres": [("16 armes.\nTu prends laquelle ?", 0, None, {"taille": 96})],
-         "plans": [("armes", 0.0, 24, 0.992)]},
-    16: {"nom": "phase-2", "musique": "mass", "titres": [("Quand tu crois\nque c'est fini…", 0, None)],
-         "plans": [("shogun_furie", 0.0, 9, 1), ("boss_Shogun", 0.1, 3, 1, I)]},
-    17: {"nom": "nuit-1-nuit-30", "musique": "ascend", "intro": 6, "titres": [("Nuit 1", 0, 6, {"taille": 170}), ("Nuit 30", 6, None, {"taille": 170})],
-         "plans": [("nuit_brume", 0.2, 6, 1), ("bataille_dehors", 0.5, 5, 1, I), ("boss_Ryu", 0.1, 4, 1), ("shogun_furie", 3, 4, 1), ("arbre_attaque", 0.5, 7, 1)]},
-    18: {"nom": "ameliore-tes-murs", "musique": "city", "titres": [("Bois → pierre → sakura", 0, None, {"taille": 84})],
-         "plans": [("murs_monte", 0.2, 10, 1), ("bataille_dedans", 2, 6, 1, I)]},
-    19: {"nom": "ils-arrivent", "musique": "psychic", "titres": [("Ils veulent tous\nton arbre", 0, None)],
-         "plans": [("defile", 0.3, 16, 1.1)]},
-    20: {"nom": "combien-de-nuits", "musique": "temple", "intro": 4, "titres": [("Tu tiendrais\ncombien de nuits ?", 0, None)],
-         "plans": [("nuit_tombe", 0.9, 4, 2), ("combat", 0.6, 5, 1, I), ("bataille_haut", 0.6, 4, 1), ("boss_Lucane", 0.1, 4, 1), ("cendre_foret", 0.4, 5, 1), ("cendre_renait", 0.4, 6, 1.1, I)]},
+    1: {"nom": "bientot", "style": "lent", "musique": "august", "titre": "Bientôt 🌸👀", "plans": [("lent_ryu", 0.3, 4.2, 1), ("lent_foret", 0.3, 4, 1), ("lent_cascade", 0.3, 4, 1)]},
+    2: {"nom": "la-nuit-ils-sortent", "style": "lent", "musique": "august2", "titre": "La nuit, ils sortent 🌙🐜", "plans": [("lent_nuit", 0.3, 4.6, 1), ("lent_colonne", 0.3, 4, 1), ("lent_marche", 0.3, 4, 1)]},
+    3: {"nom": "si-larbre-meurt", "style": "lent", "musique": "august3", "titre": "Si l'arbre meurt… 💀", "plans": [("cendre_avance", 0.8, 5.4, 1.2), ("cendre_morte", 0.1, 3.8, 1), ("cendre_renait", 0.2, 3.8, 1)]},
+    4: {"nom": "construis-ta-base", "style": "lent", "musique": "city", "titre": "Construis ta base 🔨🌸", "plans": [("base_construit", 0.4, 5.2, 1.7), ("lent_tourelles", 0.3, 4.2, 1), ("lent_base", 0.3, 4, 1)]},
+    5: {"nom": "le-shogun", "style": "cadre", "musique": "mega", "titre": "quand le Shogun arrive…", "sous": SOUS, "plans": duel("Shogun")},
+    6: {"nom": "le-colosse", "style": "cadre", "musique": "diamond", "titre": "moi contre le Colosse…", "sous": SOUS, "plans": duel("Colosse")},
+    7: {"nom": "ryu", "style": "cadre", "musique": "lab", "titre": "t'as peur des libellules ?", "sous": SOUS, "plans": duel("Ryu")},
+    8: {"nom": "ma-base-contre-la-nuit", "style": "cadre", "musique": "vessel", "titre": "ma base contre la nuit…", "sous": SOUS, "plans": [("vague_face", 0.1, 6, 1), ("vague_mur", 0.1, 6, 1), ("vague_tourelle", 0.0, 5, 1), ("vague_ciel", 0.1, 6, 1), ("vague_mur", 1.7, 3, 1)]},
+    9: {"nom": "je-cree-mon-jeu-epee", "style": "telephone", "musique": "city", "titre": "je crée un jeu Roblox où tu\ndéfends un arbre contre des insectes", "plans": [("joue_combat", 0.1, 9.8, 1)]},
+    10: {"nom": "je-cree-mon-jeu-tourelles", "style": "telephone", "musique": "space", "titre": "les tourelles marchent enfin\ndans mon jeu Roblox", "plans": [("joue_tourelles", 0.1, 10.8, 1)]},
 }
 
 
