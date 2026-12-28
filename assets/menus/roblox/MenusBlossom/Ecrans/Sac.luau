@@ -42,10 +42,11 @@ return function(parent: Frame, menus: any)
 		combien = UI.texte(fiche, "x" .. Etat.compte(id), 53, y, C.blanc, 8, "milieu")
 		UI.paragraphe(fiche, texte, 53, y + 13, 98, C.mauve, 6, "milieu")
 		-- jeter par terre : un coéquipier peut ramasser
-		UI.bouton(fiche, "JETER 1", 4, 131, 56, 16, function()
+		local h = if menus.tactile then 21 else 16
+		UI.bouton(fiche, "JETER 1", 4, 147 - h, 56, h, function()
 			Api.actions.Lacher:emettre(id, 1)
 		end, { style = "rouge", taille = 6, z = 8 })
-		UI.bouton(fiche, "TOUT", 62, 131, 40, 16, function()
+		UI.bouton(fiche, "TOUT", 62, 147 - h, 40, h, function()
 			Api.actions.Lacher:emettre(id, Etat.compte(id))
 		end, { style = "rouge", taille = 6, z = 8 })
 	end

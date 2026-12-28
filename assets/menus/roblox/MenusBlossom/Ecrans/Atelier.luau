@@ -119,7 +119,7 @@ return function(parent: Frame, menus: any, arg: any)
 		end
 		local bouton: UI.Bouton? = nil
 		if not voir then
-			bouton = UI.bouton(fiche, "FABRIQUER", 20, 143, 110, 17, function()
+			bouton = UI.bouton(fiche, "FABRIQUER", if menus.tactile then 10 else 20, if menus.tactile then 140 else 143, if menus.tactile then 130 else 110, if menus.tactile then 21 else 17, function()
 				if possible(r) then
 					fabriquer(r, im)
 				end

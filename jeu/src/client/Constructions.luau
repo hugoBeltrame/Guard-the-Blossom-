@@ -313,6 +313,18 @@ function Constructions.cible(): (BasePart?, string?)
 	return if s then s.bloc else nil, if s then s.vue.id else nil
 end
 
+-- Le rayon tombe souvent sur une boîte rangée dans le bloc : on remonte jusqu'à la construction
+local function touchee(p: Instance): Suivi?
+	local q: Instance? = p
+	while q and q ~= workspace do
+		local s = suivis[q :: BasePart]
+		if s then
+			return s
+		end
+		q = q.Parent
+	end
+	return nil
+end
 local filtre = RaycastParams.new()
 filtre.FilterType = Enum.RaycastFilterType.Include
 
@@ -349,7 +361,7 @@ function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?,
 		else
 			filtre.FilterDescendantsInstances = { workspace:FindFirstChild("Constructions") :: Instance }
 			local r = workspace:Raycast(rayon.Origin, rayon.Direction * 200, filtre)
-			s = if r then suivis[r.Instance :: BasePart] else nil
+			s = if r then touchee(r.Instance) else nil
 		end
 		if s ~= survolee then
 			if survolee then
@@ -384,7 +396,7 @@ function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?,
 	end
 	local p = r.Position - r.Normal * 0.05
 	local i, k, tour = Grille.viser(piece, p, pivot, cam.CFrame.LookVector)
-	local socle = suivis[r.Instance :: BasePart]
+	local socle = touchee(r.Instance)
 	if socle then
 		-- une tourelle se centre toute seule sur le socle
 		local a, b = string.match(socle.places[1], "^s,(%-?%d+),(%-?%d+)$")
