@@ -71,6 +71,14 @@ VIDEOS = {
         ("loin_course", 0.1, 5, 1), ("loin_torii", 0.1, 3, 1), ("loin_sanctuaire", 0.1, 3, 1), ("loin_etang", 0.1, 3, 1), ("loin_cascade", 0.1, 3, 1), ("loin_derriere", 0.1, 3, 1), ("loin_sommet", 0.1, 4, 1), ("loin_carte", 0.1, 5, 1)]},
     22: {"nom": "its-coming-day-to-night", "style": "large", "musique": "mega", "titre": "iT'S COMiNG...", "police": "bulle", "ouvre": 1.9, "plans": [
         ("loin_carte", 0.1, 5, 1), ("loin_pont", 0.2, 3, 1), ("loin_foret", 0.2, 3, 1), ("loin_vague_cote", 0.2, 5, 1), ("loin_Reine", 0.2, 4, 1), ("loin_combat", 1.0, 5, 1), ("loin_Ryu", 0.2, 5, 1)]},
+    # montées avec les plans filmés le 28 décembre au soir
+    31: {"nom": "the-night-is-coming", "style": "lent", "musique": "august", "titre": "The night is coming 🌙👀", "plans": [("lent_nuit", 0.3, 5.2, 1), ("lent_colonne", 0.2, 4.5, 1)]},
+    32: {"nom": "new-roblox-game", "style": "lent", "musique": "august", "titre": "New Roblox game soon 🔥👀", "plans": [("lent_base", 0.3, 4.2, 1), ("lent_tourelles", 0.1, 3.7, 1), ("lent_sanctuaire", 0.2, 4.2, 1)]},
+    33: {"nom": "coming-soon-moth", "style": "lent", "musique": "august", "titre": "Coming soon 🦋👀", "plans": [("lent_phalene", 0.4, 4.5, 1), ("lent_colonne", 0.4, 3.6, 1), ("lent_base", 0.8, 4, 1)]},
+    34: {"nom": "its-coming-night-falls", "style": "large", "musique": "lab", "titre": "iT'S COMiNG...", "police": "bulle", "ouvre": 1.4, "hauteur": 0.8, "plans": [
+        ("loin_nuit_tombe", 0.4, 8, 1.2), ("loin_colonne", 0.2, 5, 1), ("loin_Tisseuse", 0.2, 5, 1), ("loin_vague_dos", 0.4, 5, 1), ("loin_Ryu", 0.2, 5, 1)]},
+    35: {"nom": "soon-they-come", "style": "large", "musique": "ascend", "titre": "SOON.", "police": "rond", "plans": [
+        ("loin_chemin", 0.4, 6, 1), ("loin_nuit_tombe", 0.9, 6, 1.2), ("loin_colonne", 0.1, 6, 1), ("loin_combat", 0.4, 5, 1), ("loin_vague_ciel", 0.2, 5, 1)]},
 }
 
 

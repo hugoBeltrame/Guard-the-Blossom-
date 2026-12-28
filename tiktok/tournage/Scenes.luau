@@ -410,7 +410,7 @@ scene("lent_base", 5.5, { prepare = function(c) fort(c, 3) end,
 	cam = trajet({ { 0, V(-70, 58, 108), V(0, 22, 10), 52 }, { 5.5, V(-46, 50, 112), V(0, 24, 10), 52 } }) })
 scene("lent_tourelles", 5, {
 	prepare = function(c)
-		c.masquer({ LanternePierre = true, Lanterne = true, Panneau = true, Torii = true }, -45, 45, 36, 110)
+		c.masquer({ LanternePierre = true, Lanterne = true, Panneau = true, Torii = true }, -45, 45, 36, 130)
 		for n, id in { "Baliste", "Tournesol", "Catapulte", "CristalSakura", "Ruche", "MortierChampignon", "CracheGraines" } do
 			c.notes[n] = c.acteur(id, CFrame.new(-36 + n * 9, 16, 38) * CFrame.Angles(0, math.pi, 0), {})
 		end
@@ -424,7 +424,7 @@ scene("lent_tourelles", 5, {
 			end
 		end
 	end,
-	cam = trajet({ { 0, V(-26, 28, 78), V(-14, 26, 38), 54 }, { 5, V(16, 27, 77), V(6, 26, 38), 54 } }) })
+	cam = trajet({ { 0, V(-18, 42, 120), V(-8, 32, 38), 54 }, { 5, V(12, 40, 114), V(5, 32, 38), 54 } }) })
 
 ---------------------------------------------------------------- un joueur contre un géant (image droite, presque carrée au montage)
 -- nom, hauteur de vol, recul du joueur et de la caméra, puis le gros plan : départ, arrivée, point visé

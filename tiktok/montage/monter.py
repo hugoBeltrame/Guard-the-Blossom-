@@ -80,14 +80,14 @@ NET = "unsharp=5:5:0.3"
 
 
 def plan_lent(pl, nb):
-    yield from lire(pl[0], pl[1], nb, pl[3], f"transpose=2,scale={L}:{H}:flags=lanczos,{NET}", L, H)
+    yield from lire(pl[0], pl[1], nb, pl[3], f"transpose=2,scale={L}:{H}:flags=lanczos,eq=gamma={1.18 if est_nuit(pl[0]) and pl[0] != 'lent_nuit' else 1},{NET}", L, H)
 
 
 LL, LH = 1920, 1080  # les vidéos larges
 
 
 def est_nuit(scene):
-    return any(x in scene for x in ("nuit", "vague", "combat", "colonne", "lune", "petales", "pluie", "geants", "Shogun", "Colosse", "Ryu", "Reine", "Lucane", "Tisseuse"))
+    return any(x in scene for x in ("nuit", "vague", "combat", "colonne", "lune", "petales", "pluie", "geants", "phalene", "Shogun", "Colosse", "Ryu", "Reine", "Lucane", "Tisseuse"))
 
 
 def plan_large(pl, nb):
