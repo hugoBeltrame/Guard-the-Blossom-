@@ -90,40 +90,55 @@ def plan_lent(pl, nb):
     yield from lire(pl[0], pl[1], nb, pl[3], f"transpose=2,scale={L}:{H}:flags=lanczos,{NET}", L, H)
 
 
-CADRE_H = 960
+LL, LH = 1920, 1080  # les vidéos larges
 
 
-def plan_cadre(pl, nb):
-    for img in lire(pl[0], pl[1], nb, pl[3], f"crop=ih*9/8:ih,scale={L}:{CADRE_H}:flags=lanczos,eq=gamma=1.18:saturation=1.05,{NET}", L, CADRE_H):
-        # la même image, agrandie et très floue, remplit le haut et le bas
-        petit = cv2.resize(img, (68, 60), interpolation=cv2.INTER_AREA)
-        fond = cv2.GaussianBlur(cv2.resize(petit, (136, 120)), (0, 0), 3.2)[:, 34:102]
-        fond = cv2.convertScaleAbs(cv2.resize(fond, (L, H), interpolation=cv2.INTER_CUBIC), alpha=0.8)
-        fond[(H - CADRE_H) // 2:(H + CADRE_H) // 2] = img
-        yield fond
+def plan_large(pl, nb):
+    yield from lire(pl[0], pl[1], nb, pl[3], f"scale={LL}:{LH}:flags=lanczos:force_original_aspect_ratio=increase,crop={LL}:{LH},eq=contrast=1.05:saturation=1.12:gamma=1.06,{NET}", LL, LH)
 
 
-def plan_telephone(pl, nb):
-    l, h = 660, 1062
-    for j, img in enumerate(lire(pl[0], pl[1], nb, pl[3], f"crop={l}:{h},eq=gamma=1.12", l, h)):
-        t = j / FPS
-        # une main qui tient le téléphone : jamais tout à fait immobile
-        s = 1.70 + 0.012 * np.sin(t * 0.9)
-        a = np.radians(-1.1 + 0.5 * np.sin(t * 0.8 + 1) + 0.18 * np.sin(t * 2.3))
-        dx, dy = 5 * np.sin(t * 1.3) + 2.5 * np.sin(t * 3.7 + 2), 6 * np.sin(t * 1.05 + 0.6) + 2 * np.sin(t * 4.1)
-        c, z = np.cos(a) * s, np.sin(a) * s
-        M = np.float32([[c, -z, L / 2 + dx - c * l / 2 + z * h / 2], [z, c, 846 + dy - z * l / 2 - c * h / 2]])
-        img = cv2.warpAffine(img, M, (L, H), flags=cv2.INTER_CUBIC, borderValue=(9, 9, 12))
-        yield img
+POLICES = {"rond": "/tmp/tk/f/Poppins-Black.ttf", "bulle": "/tmp/tk/f/TitanOne-Regular.ttf"}
 
 
-MODELES = {"lent": plan_lent, "cadre": plan_cadre, "telephone": plan_telephone}
+def masque(texte, police_, largeur):
+    """Le mot au centre : un masque de la taille de l'image. Les couleurs du décor y sont inversées."""
+    taille = 40
+    while ImageFont.truetype(POLICES[police_], taille + 2).getlength(texte) < largeur and taille < 300:
+        taille += 2
+    f = ImageFont.truetype(POLICES[police_], taille)
+    im = Image.new("L", (LL, LH), 0)
+    ImageDraw.Draw(im).text((LL / 2, LH / 2), texte, font=f, fill=255, anchor="mm")
+    m = np.array(im)
+    y, x = np.where(m > 0)
+    zone = (slice(y.min(), y.max() + 1), slice(x.min(), x.max() + 1))
+    return zone, m[zone][..., None].astype(np.uint16)
+
+
+def inverser(img, zone, k):
+    z = img[zone]
+    # l'inverse, un peu poussé pour rester lisible sur les teintes moyennes
+    inv = cv2.convertScaleAbs(255 - z, alpha=1.25, beta=-14).astype(np.uint16)
+    z[:] = ((z * (255 - k) + inv * k) // 255).astype(np.uint8)
+
+
+def rideau(img, t, duree, ouvre):
+    """Les bandes noires s'ouvrent au début et se ferment à la fin."""
+    e = min(max(0, (t - 0.12) / ouvre), max(0, (duree - 0.03 - t) / 0.4))
+    if e < 1:
+        k = e * e * (3 - 2 * e)
+        b = int(round(LH / 2 * (1 - k)))
+        img[:b], img[LH - b:] = 0, 0
+
+
+MODELES = {"lent": plan_lent, "large": plan_large}
 
 
 def monter(n):
     v = P.VIDEOS[n]
     mus, bpm, t0 = P.MUSIQUES[v["musique"]]
-    unite = 60 / bpm if v["style"] == "cadre" else 1
+    large = v["style"] == "large"
+    l, h = (LL, LH) if large else (L, H)
+    unite = 60 / bpm if large else 1
     coupes, total = [0], 0
     for pl in v["plans"]:
         total += pl[2]
@@ -133,30 +148,33 @@ def monter(n):
 
     son = lire_son(MUS / mus, t0, duree + 0.2)[:nb]
     son = np.pad(son, ((0, nb - len(son)), (0, 0)))
-    son *= {"lent": 0.6, "cadre": 0.8, "telephone": 0.4}[v["style"]] / max(1e-3, np.percentile(np.abs(son), 99.7))
+    son *= (0.8 if large else 0.6) / max(1e-3, np.percentile(np.abs(son), 99.7))
     son[:2400] *= np.linspace(0, 1, 2400)[:, None]
     son[-int(0.5 * SR):] *= np.linspace(1, 0, int(0.5 * SR))[:, None]
     nom = f"{n:02d}-{v['nom']}"
     wav = Path(f"/tmp/tk/{nom}.f32")
     wav.write_bytes(np.tanh(son).astype(np.float32).tobytes())
 
-    if v["style"] == "lent":
-        textes = [(titre(v["titre"], 62), H * 0.665)]
-    elif v["style"] == "cadre":
-        textes = [(titre(v["titre"], 74, 800), 480 - 74), (titre(v["sous"], 46, 700), 1440 + 58)]
+    if large:
+        zone, k_mot = masque(v["titre"], v["police"], 1080 if len(v["titre"]) < 7 else 1400)
     else:
-        textes = [(titre(v["titre"], 54), H * 0.235)]
+        t_mot = titre(v["titre"], 60)
     OUT.mkdir(parents=True, exist_ok=True)
     sortie = f"/tmp/tk/{nom}.mp4"
-    enc = subprocess.Popen(FF + ["-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(FPS), "-i", "-",
+    enc = subprocess.Popen(FF + ["-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{l}x{h}", "-r", str(FPS), "-i", "-",
                                  "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(wav),
                                  "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "24M", "-bufsize", "48M", "-pix_fmt", "yuv420p",
                                  "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                                  "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", sortie], stdin=subprocess.PIPE)
+    j = 0
     for k, pl in enumerate(v["plans"]):
         for img in MODELES[v["style"]](pl, coupes[k + 1] - coupes[k]):
-            for t, y in textes:
-                coller(img, t, y)
+            if large:
+                inverser(img, zone, k_mot)
+                rideau(img, j / FPS, duree, v.get("ouvre", 0.45))
+            else:
+                coller(img, t_mot, H * 0.665)
+            j += 1
             enc.stdin.write(img.tobytes())
     enc.stdin.close()
     assert enc.wait() == 0

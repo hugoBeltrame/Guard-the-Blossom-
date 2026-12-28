@@ -1,4 +1,4 @@
-"""Les 20 TikTok. Un plan : (scène, début en secondes, durée en temps de musique, vitesse, options)."""
+"""Les 10 TikTok. Un plan : (scène, début en secondes, durée en temps de musique, vitesse, options)."""
 BOSS = ["Phalene", "Tisseuse", "Shogun", "Reine", "VerLotus", "Colosse", "Lucane", "Ryu"]
 SCENES = (
     "lobby_tour lobby_pont lobby_cercle map_survol map_orbite map_etang map_ile map_monte map_sanctuaire map_torii "
@@ -8,7 +8,10 @@ SCENES = (
     + " colosse_arrive shogun_furie pov_fourmi defile arbre_attaque armes skins animaux course combat recolte "
     "lent_ryu lent_foret lent_cascade lent_sanctuaire lent_pont lent_nuit lent_colonne lent_marche lent_base lent_tourelles "
     + " ".join(f"duel_{v}_{b}" for b in ("Shogun", "Colosse", "Ryu") for v in ("dos", "face", "haut", "coups", "sol"))
-    + " vague_mur vague_face vague_ciel vague_tourelle joue_combat joue_tourelles joue_compagnon"
+    + " vague_mur vague_face vague_ciel vague_tourelle joue_combat joue_tourelles joue_compagnon "
+    "loin_carte loin_carte2 loin_arbre loin_chemin loin_torii loin_pont loin_etang loin_ile loin_cascade loin_sanctuaire loin_foret loin_derriere loin_sommet "
+    "loin_nuit_tombe loin_colonne loin_base loin_construit loin_vague_ciel loin_vague_cote loin_vague_dos loin_Shogun loin_Colosse loin_Ryu loin_Reine loin_Lucane loin_Tisseuse "
+    "loin_course loin_combat loin_cendre loin_renait lent_phalene"
 ).split()
 
 # fichier, tempo exact, instant exact d'un premier temps (toutes CC0, opengameart.org)
@@ -20,26 +23,29 @@ MUSIQUES = {
     "august": ("AugustUltraAmbience.wav", 60, 6), "august2": ("AugustUltraAmbience.wav", 60, 24), "august3": ("AugustUltraAmbience.wav", 60, 42),
     "mega": ("the_final_mega_boss.wav", 140.0, 20.137), "diamond": ("Black%20Diamond.mp3", 143.0, 107.0), "space": ("Space%20Bass%20Evil_0.ogg", 119.0, 19.972),
 }
-# Trois modèles, copiés des exemples de hugo :
-#   lent      : trois longs plans de la map, un petit titre aux deux tiers, rien d'autre (plans en secondes)
-#   cadre     : le jeu presque carré au milieu, la même image floue autour, titre au-dessus et nom dessous (plans en temps de musique)
-#   telephone : le vrai jeu avec son interface, d'un seul coup, comme filmé sur l'écran (plan en secondes)
-def duel(b):
-    return [(f"duel_dos_{b}", 0.0, 5, 1), (f"duel_face_{b}", 0.1, 3, 1), (f"duel_coups_{b}", 0.05, 4, 1), (f"duel_haut_{b}", 0.0, 2, 1), (f"duel_sol_{b}", 0.1, 4, 1), (f"duel_dos_{b}", 0.35, 5, 1)]
-
-
-SOUS = "bientôt dans Guard the Blossom !"
+# Deux modèles, copiés des exemples de hugo, tout en anglais :
+#   lent  : vidéo verticale, trois longs plans de la map, un petit titre aux deux tiers (plans en secondes)
+#   large : vidéo horizontale, plans de loin qui s'enchaînent en rythme, un mot au centre aux couleurs inversées,
+#           des bandes noires qui s'ouvrent au début et se ferment à la fin (plans en temps de musique)
 VIDEOS = {
-    1: {"nom": "bientot", "style": "lent", "musique": "august", "titre": "Bientôt 🌸👀", "plans": [("lent_ryu", 0.3, 4.2, 1), ("lent_foret", 0.3, 4, 1), ("lent_cascade", 0.3, 4, 1)]},
-    2: {"nom": "la-nuit-ils-sortent", "style": "lent", "musique": "august2", "titre": "La nuit, ils sortent 🌙🐜", "plans": [("lent_nuit", 0.3, 4.6, 1), ("lent_colonne", 0.3, 4, 1), ("lent_marche", 0.3, 4, 1)]},
-    3: {"nom": "si-larbre-meurt", "style": "lent", "musique": "august3", "titre": "Si l'arbre meurt… 💀", "plans": [("cendre_avance", 0.8, 5.4, 1.2), ("cendre_morte", 0.1, 3.8, 1), ("cendre_renait", 0.2, 3.8, 1)]},
-    4: {"nom": "construis-ta-base", "style": "lent", "musique": "city", "titre": "Construis ta base 🔨🌸", "plans": [("base_construit", 0.4, 5.2, 1.7), ("lent_tourelles", 0.3, 4.2, 1), ("lent_base", 0.3, 4, 1)]},
-    5: {"nom": "le-shogun", "style": "cadre", "musique": "mega", "titre": "quand le Shogun arrive…", "sous": SOUS, "plans": duel("Shogun")},
-    6: {"nom": "le-colosse", "style": "cadre", "musique": "diamond", "titre": "moi contre le Colosse…", "sous": SOUS, "plans": duel("Colosse")},
-    7: {"nom": "ryu", "style": "cadre", "musique": "lab", "titre": "t'as peur des libellules ?", "sous": SOUS, "plans": duel("Ryu")},
-    8: {"nom": "ma-base-contre-la-nuit", "style": "cadre", "musique": "vessel", "titre": "ma base contre la nuit…", "sous": SOUS, "plans": [("vague_face", 0.1, 6, 1), ("vague_mur", 0.1, 6, 1), ("vague_tourelle", 0.0, 5, 1), ("vague_ciel", 0.1, 6, 1), ("vague_mur", 1.7, 3, 1)]},
-    9: {"nom": "je-cree-mon-jeu-epee", "style": "telephone", "musique": "city", "titre": "je crée un jeu Roblox où tu\ndéfends un arbre contre des insectes", "plans": [("joue_combat", 0.1, 9.8, 1)]},
-    10: {"nom": "je-cree-mon-jeu-tourelles", "style": "telephone", "musique": "space", "titre": "les tourelles marchent enfin\ndans mon jeu Roblox", "plans": [("joue_tourelles", 0.1, 10.8, 1)]},
+    1: {"nom": "soon-the-map", "style": "large", "musique": "ascend", "titre": "SOON.", "police": "rond", "plans": [
+        ("loin_carte", 0.2, 4, 1), ("loin_foret", 0.2, 3, 1), ("loin_pont", 0.2, 3, 1), ("loin_torii", 0.2, 3, 1), ("loin_ile", 0.2, 3, 1),
+        ("loin_etang", 0.2, 3, 1), ("loin_sommet", 0.2, 3, 1), ("loin_sanctuaire", 0.2, 3, 1), ("loin_carte2", 0.4, 4, 1)]},
+    2: {"nom": "its-coming", "style": "large", "musique": "mega", "titre": "iT'S COMiNG...", "police": "bulle", "ouvre": 1.9, "plans": [
+        ("loin_arbre", 0.2, 2, 1), ("loin_torii", 0.4, 1, 1), ("loin_etang", 0.4, 1, 1), ("loin_cascade", 0.4, 1, 1), ("loin_foret", 0.4, 1, 1), ("loin_derriere", 0.4, 1, 1),
+        ("loin_chemin", 0.2, 8, 1), ("loin_construit", 0.3, 4, 1.8), ("loin_vague_cote", 0.2, 4, 1), ("loin_Ryu", 0.2, 4, 1)]},
+    3: {"nom": "coming-soon-ryu", "style": "lent", "musique": "august", "titre": "Coming soon 🌸👀", "plans": [("lent_ryu", 0.8, 4.1, 1), ("lent_foret", 0.3, 4, 1), ("lent_cascade", 0.3, 4, 1)]},
+    4: {"nom": "coming-soon-gameplay", "style": "large", "musique": "vessel", "titre": "COMING SOON", "police": "rond", "plans": [
+        ("loin_construit", 0.2, 5, 1.6), ("loin_base", 0.2, 4, 1), ("loin_vague_ciel", 0.2, 4, 1), ("loin_combat", 0.4, 5, 1), ("loin_vague_dos", 0.2, 4, 1), ("loin_vague_cote", 0.9, 4, 1), ("loin_combat", 2.9, 4, 1)]},
+    5: {"nom": "soon-the-bosses", "style": "large", "musique": "diamond", "titre": "SOON.", "police": "rond", "plans": [
+        ("loin_nuit_tombe", 1.2, 4, 1.4), ("loin_Shogun", 0.2, 4, 1), ("loin_Reine", 0.2, 4, 1), ("loin_Colosse", 0.2, 4, 1), ("loin_Ryu", 0.6, 4, 1), ("loin_Tisseuse", 0.2, 4, 1), ("loin_Lucane", 0.2, 4, 1)]},
+    6: {"nom": "the-night-is-coming", "style": "lent", "musique": "august2", "titre": "The night is coming 🌙👀", "plans": [("lent_nuit", 0.3, 4.6, 1), ("lent_colonne", 0.3, 4, 1), ("lent_marche", 0.3, 4, 1)]},
+    7: {"nom": "are-you-ready", "style": "large", "musique": "lab", "titre": "ARE YOU READY?", "police": "bulle", "plans": [
+        ("loin_course", 0.2, 4, 1), ("loin_arbre", 0.4, 4, 1), ("loin_nuit_tombe", 0.6, 6, 1.4), ("loin_colonne", 0.2, 4, 1), ("loin_vague_dos", 1.0, 4, 1), ("loin_Shogun", 0.6, 4, 1), ("loin_vague_ciel", 0.9, 4, 1)]},
+    8: {"nom": "new-roblox-game", "style": "lent", "musique": "city", "titre": "New Roblox game soon 🔥👀", "plans": [("lent_base", 0.3, 4.2, 1), ("lent_tourelles", 0.3, 4.2, 1), ("lent_sanctuaire", 0.3, 4, 1)]},
+    9: {"nom": "protect-the-tree", "style": "large", "musique": "mass", "titre": "PROTECT THE TREE.", "police": "rond", "plans": [
+        ("loin_arbre", 0.6, 3, 1), ("loin_cendre", 0.2, 6, 1.1), ("loin_colonne", 0.5, 2, 1), ("loin_renait", 0.2, 5, 1.05)]},
+    10: {"nom": "coming-soon-moth", "style": "lent", "musique": "august3", "titre": "Coming soon 🦋👀", "plans": [("lent_phalene", 0.3, 4.4, 1), ("lent_pont", 0.3, 4, 1), ("lent_foret", 0.9, 4, 1)]},
 }
 
 
