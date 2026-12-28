@@ -14,6 +14,7 @@ import compagnons as K  # en premier : il ajoute le chemin de assets/insectes/sr
 import astres
 import gestes as G
 import scene
+import tableaux
 from animations import Pose
 from mathutils import Quaternion
 
@@ -21,6 +22,7 @@ ICI = Path(__file__).resolve().parents[1]
 CATALOGUE = {n: (f, {a: (G.DUREES[a], fn, a in G.BOUCLES) for a, fn in G.fonctions(n).items()}) for n, f in K.COMPAGNONS.items()}
 CATALOGUE["Marchand"] = (K.marchand, G.MARCHAND)
 CATALOGUE |= {n: (f, G.ASTRES) for n, f in astres.ASTRES.items()}
+CATALOGUE |= tableaux.TABLEAUX
 
 
 def echantillonner(m, n, fn):

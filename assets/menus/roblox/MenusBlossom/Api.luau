@@ -31,7 +31,6 @@ Api.actions = {
 	AcheterRobux = Signal.nouveau(), -- (produit) : une box ou "Respawn"
 	Skin = Signal.nouveau(), -- (thème, arme) : le met ou l'enlève
 	PrendreCadeau = Signal.nouveau(),
-	Classement = Signal.nouveau(), -- demande la liste
 	QuitterGroupe = Signal.nouveau(),
 	LancerPartie = Signal.nouveau(),
 	ChoisirCase = Signal.nouveau(), -- (numéro)

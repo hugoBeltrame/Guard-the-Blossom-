@@ -92,5 +92,7 @@ return {
 	Marchand={famille="compagnons",vole=false,anims={Repos={duree=3.0},Salut={duree=2.2},Marche={duree=1.0},Vente={duree=2.0}},modeles={Marchand={rang=1,taille=Vector3.new(8.4,11.4,9.0),bas=0.0},}},
 	Soleil={famille="compagnons",vole=false,anims={Repos={duree=3.0}},modeles={Soleil={rang=1,taille=Vector3.new(9.6,9.6,4.5),bas=0.0},}},
 	Lune={famille="compagnons",vole=false,anims={Repos={duree=3.0}},modeles={Lune={rang=1,taille=Vector3.new(9.6,9.9,4.5),bas=-0.6},}},
+	TableauNuits={famille="compagnons",vole=false,anims={Repos={duree=6.0}},modeles={TableauNuits={rang=1,taille=Vector3.new(21.2,22.8,7.5),bas=-0.8},}},
+	TableauTemps={famille="compagnons",vole=false,anims={Repos={duree=8.0}},modeles={TableauTemps={rang=1,taille=Vector3.new(19.5,21.8,5.0),bas=0.0},}},
 	Box={famille="box",anims={Repos={duree=3.0},Secoue={duree=1.6},Ouvre={duree=1.5}},modeles={BoxBourgeon={rang=1,taille=Vector3.new(6.2,5.2,5.2),bas=0},BoxLotus={rang=2,taille=Vector3.new(6.2,4.4,5.2),bas=0},BoxDragon={rang=3,taille=Vector3.new(6.2,5.2,5.2),bas=0},BoxCeleste={rang=4,taille=Vector3.new(7.6,4.6,5.2),bas=0},BoxCompagnon={rang=5,taille=Vector3.new(6.2,4.8,5.6),bas=0},BoxPremium={rang=6,taille=Vector3.new(6.2,5.0,5.8),bas=0},}},
 }

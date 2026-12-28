@@ -1,10 +1,10 @@
 --!strict
--- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, skins, achats, cadeaux, record, difficultés finies, tuto, réglages.
+-- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, skins, achats, cadeaux, record, temps de jeu, difficultés finies, tuto, réglages.
 -- On n'écrit jamais un profil entier : seulement ce qui a changé, ajouté à ce qui est déjà gardé.
 -- Une lecture ratée ne peut donc rien effacer. Dans Studio, l'accès est souvent fermé : tout marche, mais rien n'est gardé.
 local DataStoreService = game:GetService("DataStoreService")
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Classement = require(script.Parent.Classement)
 
 local Memoire = {}
 
@@ -14,6 +14,7 @@ export type Profil = {
 	porte: { [string]: string }, -- famille -> style porté, "" pour rien
 	cadeau: { n: number, date: number }, -- cadeaux du jour déjà pris, et jour du dernier
 	record: number, -- plus grand nombre de nuits en mode sans fin
+	temps: number, -- secondes de jeu, lobby compris
 	fini: number, -- difficultés terminées, dans l'ordre : 0 à 3
 	credits: { [string]: number }, -- payés en Robux, pas encore utilisés
 	achats: { [string]: boolean }, -- reçus Roblox déjà honorés : jamais deux fois le même
@@ -21,15 +22,17 @@ export type Profil = {
 }
 type Fiche = {
 	vu: Profil, -- ce que le jeu utilise
-	reste: Profil, -- ce qui n'est pas encore gardé ; `pieces`, `niveaux` et `credits` sont des ajouts, le reste est une nouvelle valeur
+	reste: Profil, -- ce qui n'est pas encore gardé ; `pieces`, `niveaux`, `temps` et `credits` sont des ajouts, le reste est une nouvelle valeur
 	change: boolean,
 	lu: boolean?, -- nil : lecture en cours ; false : elle a raté
 	ecrit: boolean,
+	depuis: number, -- le temps de jeu est compté jusqu'ici
+	classe: number, -- dernière mise à jour du tableau du temps de jeu
 }
 local fiches: { [Player]: Fiche } = {}
 
 local function vide(): Profil
-	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, fini = 0, credits = {}, achats = {}, reglages = {} }
+	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, temps = 0, fini = 0, credits = {}, achats = {}, reglages = {} }
 end
 
 local function coffre(): DataStore?
@@ -64,6 +67,7 @@ local function ajouter(p: Profil, plus: Profil, reste: boolean?)
 		p.cadeau = plus.cadeau
 	end
 	p.record = math.max(p.record, plus.record)
+	p.temps += plus.temps
 	p.fini = math.max(p.fini, plus.fini)
 	for id, n in plus.credits do
 		p.credits[id] = (p.credits[id] or 0) + n
@@ -105,6 +109,7 @@ local function relire(brut: any): Profil
 			p.cadeau = { n = brut.cadeau.n, date = brut.cadeau.date }
 		end
 		p.record = if type(brut.record) == "number" then brut.record else 0
+		p.temps = if type(brut.temps) == "number" then brut.temps else 0
 		p.fini = if type(brut.fini) == "number" then brut.fini else 0
 		if type(brut.credits) == "table" then
 			for id, n in brut.credits do
@@ -129,7 +134,7 @@ function Memoire.charger(j: Player)
 	if fiches[j] then
 		return
 	end
-	local f: Fiche = { vu = vide(), reste = vide(), change = false, lu = nil, ecrit = false }
+	local f: Fiche = { vu = vide(), reste = vide(), change = false, lu = nil, ecrit = false, depuis = os.clock(), classe = os.clock() }
 	fiches[j] = f
 	local d = coffre()
 	if d then
@@ -181,7 +186,7 @@ function Memoire.changer(j: Player, plus: Ajout)
 	if f then
 		local p: Profil = {
 			pieces = plus.pieces or 0, niveaux = plus.niveaux or {}, insectes = plus.insectes or {}, tuto = plus.tuto == true,
-			styles = plus.styles or {}, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0, fini = plus.fini or 0,
+			styles = plus.styles or {}, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0, temps = 0, fini = plus.fini or 0,
 			credits = plus.credits or {}, achats = plus.achats or {}, reglages = plus.reglages or {},
 		}
 		ajouter(f.vu, p)
@@ -190,11 +195,29 @@ function Memoire.changer(j: Player, plus: Ajout)
 	end
 end
 
+-- Ajoute le temps passé depuis la dernière fois
+local function pointer(f: Fiche)
+	local n = math.floor(os.clock() - f.depuis)
+	if f.lu and n >= 1 then
+		f.depuis += n
+		f.vu.temps += n
+		f.reste.temps += n
+		f.change = true
+	end
+end
+
+-- Secondes de jeu, à l'instant
+function Memoire.temps(j: Player): number
+	local f = fiches[j]
+	return if f and f.lu then f.vu.temps + math.floor(os.clock() - f.depuis) else 0
+end
+
 -- Garde ce qui a changé ; attend que ce soit fait
-local function garder(j: Player, f: Fiche)
+local function garder(j: Player, f: Fiche, part: boolean?)
 	while f.ecrit do
 		task.wait(0.1)
 	end
+	pointer(f)
 	-- accès fermé dans Studio : inutile de réessayer sans fin
 	if not f.change or (f.lu == false and RunService:IsStudio()) then
 		return
@@ -206,10 +229,12 @@ local function garder(j: Player, f: Fiche)
 	f.ecrit = true
 	local envoi = f.reste
 	f.reste, f.change = vide(), false
+	local total = 0
 	local ok, erreur = pcall(function()
 		d:UpdateAsync("j" .. j.UserId, function(avant: any)
 			local p = relire(avant)
 			ajouter(p, envoi)
+			total = p.temps
 			return p, { j.UserId }
 		end)
 	end)
@@ -221,6 +246,9 @@ local function garder(j: Player, f: Fiche)
 		if not RunService:IsStudio() then
 			warn("Profil non gardé : " .. tostring(erreur))
 		end
+	elseif part or os.clock() - f.classe > 180 then
+		f.classe = os.clock()
+		Classement.noter("temps", j, total)
 	end
 	f.ecrit = false
 end
@@ -254,7 +282,7 @@ function Memoire.oublier(j: Player)
 		return
 	end
 	for essai = 1, if RunService:IsStudio() then 1 else 4 do
-		garder(j, f)
+		garder(j, f, true)
 		if not f.change then
 			break
 		end
@@ -266,8 +294,11 @@ end
 task.spawn(function()
 	while true do
 		task.wait(20)
-		for _, j in Players:GetPlayers() do
-			task.spawn(Memoire.sauver, j)
+		for j, f in fiches do
+			-- le temps de jeu seul ne s'écrit qu'une fois par minute
+			if f.change or os.clock() - f.depuis > 60 then
+				task.spawn(Memoire.sauver, j)
+			end
 		end
 	end
 end)

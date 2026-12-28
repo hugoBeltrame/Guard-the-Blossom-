@@ -2,8 +2,12 @@
 -- L'île du lobby, modélisée dans Blender : pose les maillages, les boîtes de collision et le point d'arrivée.
 local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
+local Tableaux = require(RS.Jeu.Tableaux)
 
 export type Plan = { cercles: { Vector3 }, tuto: Vector3 }
+
+-- ce qu'on enlève quand un tableau prend sa place
+local PETITS = { LobbyFleurs = true, LobbyHerbes = true, LobbyBuisson = true, LobbyRocherA = true, LobbyRocherB = true } :: { [string]: boolean }
 
 local function v3(t: any): Vector3
 	return Vector3.new(t[1], t[2], t[3])
@@ -37,6 +41,9 @@ return function(d: Folder): Plan
 	local maillages = RS:WaitForChild("MapMaillages")
 	local manque = 0
 	for _, p in Data.Placements do
+		if PETITS[p.m] and Tableaux.gene(v3(p.p)) then
+			continue
+		end
 		local m = Instance.new("Model")
 		m.Name = p.m
 		local pied = CFrame.new(v3(p.p)) * CFrame.Angles(0, p.r, 0)

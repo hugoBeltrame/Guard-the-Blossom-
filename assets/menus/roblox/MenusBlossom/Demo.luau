@@ -161,13 +161,6 @@ function Demo.lancer()
 			Api.cadeau(c.jour, Styles.cadeaux[c.jour].pieces)
 		end
 	end)
-	a.Classement:quand(function()
-		local liste = {}
-		for i, nom in AMIS do
-			liste[i] = { id = i, nom = nom, nuits = 24 - i * 3 }
-		end
-		Etat.changer("classement", liste)
-	end)
 	local groupe = 0
 	a.CreerGroupe:quand(function(taille: number)
 		groupe += 1

@@ -25,7 +25,7 @@ return function(parent: Frame, menus: any)
 	local cote = if menus.tactile then 25 else 18
 	local liste = {
 		{ "cadeau", "CADEAU", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", if menus.tactile then "AMÉLIO." else "AMÉLIORER", "violet", "ic_epee" },
-		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "classement", "TOP", "violet", "ic_coche" }, { "echange", "ÉCHANGER", "vert", "ic_joueur" },
+		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "echange", "ÉCHANGER", "vert", "ic_joueur" },
 	}
 	for i, b in liste do
 		-- au doigt, deux rangées : le bas à gauche est au pouce qui fait marcher

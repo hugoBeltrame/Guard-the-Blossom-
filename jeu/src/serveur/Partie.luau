@@ -156,7 +156,7 @@ local function noterRecord(j: Player, nuits: number)
 	if Partie.mode == "sansFin" and Memoire.sur(j) and nuits > Memoire.profil(j).record then
 		Memoire.changer(j, { record = nuits })
 		Progres.envoyer(j)
-		task.spawn(Classement.noter, j, nuits)
+		task.spawn(Classement.noter, "nuits", j, nuits)
 	end
 end
 

@@ -39,7 +39,6 @@ return {
 		styles = Enum.KeyCode.B, -- la boutique
 		boutique = Enum.KeyCode.U,
 		carnet = Enum.KeyCode.N, -- pas I : Roblox s'en sert pour le zoom
-		classement = Enum.KeyCode.T,
 		echange = Enum.KeyCode.G,
 	} :: { [string]: Enum.KeyCode },
 
@@ -55,7 +54,6 @@ return {
 		carnet = Enum.KeyCode.DPadRight,
 		styles = Enum.KeyCode.DPadUp,
 		cadeau = Enum.KeyCode.DPadDown,
-		classement = Enum.KeyCode.ButtonY,
 		echange = Enum.KeyCode.ButtonX,
 		fermer = Enum.KeyCode.ButtonB,
 		valider = Enum.KeyCode.ButtonA,

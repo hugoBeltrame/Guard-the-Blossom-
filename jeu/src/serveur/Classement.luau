@@ -1,43 +1,39 @@
 --!strict
--- Les meilleures nuits du mode sans fin, tous joueurs confondus.
+-- Les deux classements du lobby, tous joueurs confondus : le plus de nuits en mode sans fin, et le plus de temps de jeu.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Classement = {}
-export type Ligne = { id: number, nom: string, nuits: number }
+export type Ligne = { id: number, nom: string, n: number }
 
-local FRAIS = 60 -- secondes avant de relire
-local liste: { Ligne } = {}
-local lu = -math.huge
-local enCours = false
+local COFFRES = { nuits = "RecordNuits", temps = "TempsJeu" } :: { [string]: string } -- le temps est en secondes
 local noms: { [number]: string } = {}
 
-local function coffre(): OrderedDataStore?
+local function coffre(quoi: string): OrderedDataStore?
 	-- pendant un essai dans Studio, on ne touche jamais à la vraie sauvegarde du joueur
 	if RunService:IsStudio() and workspace:GetAttribute("SansTuto") then
 		return nil
 	end
 	local ok, res = pcall(function()
-		return DataStoreService:GetOrderedDataStore("RecordNuits")
+		return DataStoreService:GetOrderedDataStore(COFFRES[quoi])
 	end)
 	return if ok then res else nil
 end
 
-function Classement.noter(j: Player, nuits: number)
-	local d = coffre()
-	if not d or nuits < 1 then
+-- On ne garde que le plus grand
+function Classement.noter(quoi: string, j: Player, n: number)
+	local d = coffre(quoi)
+	if not d or n < 1 then
 		return
 	end
 	local ok, erreur = pcall(function()
 		d:UpdateAsync(tostring(j.UserId), function(avant: any)
-			return if type(avant) == "number" and avant >= nuits then nil :: any else nuits
+			return if type(avant) == "number" and avant >= n then nil :: any else n
 		end)
 	end)
-	if ok then
-		lu = -math.huge
-	elseif not RunService:IsStudio() then
-		warn("Record non gardé : " .. tostring(erreur))
+	if not ok and not RunService:IsStudio() then
+		warn("Classement non gardé : " .. tostring(erreur))
 	end
 end
 
@@ -56,28 +52,20 @@ local function nommer(id: number): string
 end
 
 -- Les dix meilleurs ; nil si Roblox ne répond pas
-function Classement.lire(): { Ligne }?
-	while enCours do
-		task.wait(0.1)
-	end
-	if os.clock() - lu < FRAIS then
-		return liste
-	end
-	enCours = true
-	local d = coffre()
+function Classement.lire(quoi: string): { Ligne }?
+	local d = coffre(quoi)
 	local ok, page = pcall(function()
 		return (d :: OrderedDataStore):GetSortedAsync(false, 10):GetCurrentPage()
 	end)
-	if ok then
-		local neuf: { Ligne } = {}
-		for i, x in page :: { any } do
-			local id = tonumber(x.key) or 0
-			neuf[i] = { id = id, nom = nommer(id), nuits = x.value }
-		end
-		liste, lu = neuf, os.clock()
+	if not ok then
+		return nil
 	end
-	enCours = false
-	return if ok then liste else nil
+	local liste: { Ligne } = {}
+	for i, x in page :: { any } do
+		local id = tonumber(x.key) or 0
+		liste[i] = { id = id, nom = nommer(id), n = x.value }
+	end
+	return liste
 end
 
 return Classement

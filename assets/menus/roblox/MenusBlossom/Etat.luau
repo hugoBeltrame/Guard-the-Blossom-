@@ -46,7 +46,6 @@ Etat.v = {
 	-- deja : ce que l'autre a déjà ; compte : secondes avant la fin
 	troc = nil :: any?,
 	marchand = nil :: { offres: { string }, pris: { [number]: boolean } }?, -- le marchand de passage, quand il est là
-	classement = nil :: any, -- liste { id, nom, nuits }, ou false si Roblox ne répond pas
 	special = nil :: string?, -- nuit spéciale annoncée
 	decouverts = {} :: { [string]: boolean }, -- insectes déjà tués au moins une fois
 	famille = "tourelles", -- dernier onglet ouvert dans les améliorations

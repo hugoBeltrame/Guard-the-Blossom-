@@ -10,6 +10,7 @@ local Reseau = require(RS.Jeu.Reseau)
 local Cercle = require(script.Parent.Cercle)
 local Ile = require(script.Parent.Ile)
 local Memoire = require(script.Parent.Memoire)
+local Tableaux = require(script.Parent.Tableaux)
 local Troc = require(script.Parent.Troc)
 local Voyage = require(script.Parent.Voyage)
 local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
@@ -250,6 +251,7 @@ local function construire()
 		zones[i] = { pos = pos, taille = nil, amis = false, mode = "facile", joueurs = {}, depart = false, texte = texte, places = places, colorer = colorer, tuto = tuto }
 		dire(zones[i])
 	end
+	Tableaux.poser(d)
 	d.Parent = workspace
 	dossier = d
 end
@@ -292,6 +294,7 @@ end
 function Lobby.fermer()
 	Lobby.ouvert = false
 	Troc.fermer()
+	Tableaux.oublier()
 	table.clear(dans)
 	table.clear(zones)
 	if dossier then
