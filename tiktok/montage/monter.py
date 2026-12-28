@@ -154,7 +154,7 @@ def monter(n):
     if large:
         zone, k_mot = masque(v["titre"], v["police"], 1080 if len(v["titre"]) < 7 else 1400, v.get("hauteur", 0.5))
     else:
-        t_mot = titre(v["titre"], 60)
+        t_mot = titre(v["titre"], v.get("taille", 60))
     OUT.mkdir(parents=True, exist_ok=True)
     sortie = f"/tmp/tk/{nom}.mp4"
     enc = subprocess.Popen(FF + ["-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{l}x{h}", "-r", str(FPS), "-i", "-",
@@ -168,7 +168,7 @@ def monter(n):
                 inverser(img, zone, k_mot)
                 rideau(img, j / FPS, duree, v.get("ouvre", 0.45))
             else:
-                coller(img, t_mot, H * 0.665)
+                coller(img, t_mot, H * v.get("hauteur", 0.665))
             j += 1
             enc.stdin.write(img.tobytes())
     enc.stdin.close()
