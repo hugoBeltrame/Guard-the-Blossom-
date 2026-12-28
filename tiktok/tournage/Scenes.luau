@@ -144,6 +144,14 @@ local function bataille(c)
 	c.demander("vague", VAGUE, 1, 104, 1.6)
 	task.wait(3.2)
 end
+local function bataille_loin(c)
+	c.nuit(true)
+	fort(c, 3)
+	c.demander("nuit", true)
+	c.demander("vague", VAGUE, 1, 100, 1.6)
+	c.demander("vague", VAGUE, 1, 150, 1.6)
+	task.wait(1.6)
+end
 scene("bataille_dedans", 7, { prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-12, 47, 56), V(-1, 10, 88), 62 }, { 7, V(12, 43, 58), V(1, 10, 90), 62 } }) })
 scene("bataille_dehors", 6, { prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(64, 30, 112), V(0, 18, 58), 54 }, { 6, V(34, 21, 118), V(-2, 22, 50), 56 } }) })
 scene("bataille_haut", 5, { prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-40, 92, 104), V(0, 14, 62), 54 }, { 5, V(6, 74, 112), V(0, 14, 58), 54 } }) })
@@ -397,12 +405,12 @@ end
 scene("lent_colonne", 5, { expo = 0.9, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true }, -30, 30, 120, 230) colonne(c, 170, 9) end,
 	cam = trajet({ { 0, V(-2, 23, 212), V(0, 26, 80), 50 }, { 5, V(-1, 20, 196), V(0, 30, 70), 50 } }) })
 scene("lent_marche", 5, { expo = 0.9, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true }, -30, 30, 85, 230) colonne(c, 152, 9) end,
-	cam = trajet({ { 0, V(-12, 12, 106), V(2, 9, 142), 42 }, { 5, V(-11, 12.5, 99), V(2, 10, 136), 42 } }) })
+	cam = trajet({ { 0, V(-26, 24, 90), V(1, 9, 146), 50 }, { 5, V(-22, 24, 84), V(1, 10, 140), 50 } }) })
 scene("lent_base", 5.5, { prepare = function(c) fort(c, 3) end,
 	cam = trajet({ { 0, V(-70, 58, 108), V(0, 22, 10), 52 }, { 5.5, V(-46, 50, 112), V(0, 24, 10), 52 } }) })
 scene("lent_tourelles", 5, {
 	prepare = function(c)
-		c.masquer({ LanternePierre = true, Lanterne = true, Panneau = true }, -45, 45, 36, 80)
+		c.masquer({ LanternePierre = true, Lanterne = true, Panneau = true, Torii = true }, -45, 45, 36, 110)
 		for n, id in { "Baliste", "Tournesol", "Catapulte", "CristalSakura", "Ruche", "MortierChampignon", "CracheGraines" } do
 			c.notes[n] = c.acteur(id, CFrame.new(-36 + n * 9, 16, 38) * CFrame.Angles(0, math.pi, 0), {})
 		end
@@ -416,7 +424,7 @@ scene("lent_tourelles", 5, {
 			end
 		end
 	end,
-	cam = trajet({ { 0, V(-32, 22, 59), V(-21, 22.5, 38), 46 }, { 5, V(20, 22, 59), V(12, 22.5, 38), 46 } }) })
+	cam = trajet({ { 0, V(-26, 28, 78), V(-14, 26, 38), 54 }, { 5, V(16, 27, 77), V(6, 26, 38), 54 } }) })
 
 ---------------------------------------------------------------- un joueur contre un géant (image droite, presque carrée au montage)
 -- nom, hauteur de vol, recul du joueur et de la caméra, puis le gros plan : départ, arrivée, point visé
@@ -656,21 +664,21 @@ do
 	end
 	scene("loin_construit", 4, { droit = true, actions = a, cam = trajet({ { 0, V(84, 78, 132), V(0, 18, 14), 52 }, { 4, V(58, 72, 140), V(0, 18, 14), 52 } }) })
 end
-scene("loin_vague_ciel", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(-58, 92, 158), V(0, 12, 72), 52 }, { 3, V(-34, 84, 160), V(0, 12, 72), 52 } }) })
-scene("loin_vague_cote", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(112, 46, 128), V(0, 18, 62), 52 }, { 3, V(98, 42, 136), V(0, 18, 62), 52 } }) })
-scene("loin_vague_dos", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(-10, 34, 176), V(0, 26, 50), 54 }, { 3, V(6, 32, 168), V(0, 28, 50), 54 } }) })
+scene("loin_vague_ciel", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille_loin(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(-56, 66, 150), V(0, 14, 82), 54 }, { 3, V(-36, 60, 154), V(0, 14, 82), 54 } }) })
+scene("loin_vague_cote", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille_loin(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(112, 46, 128), V(0, 18, 62), 52 }, { 3, V(98, 42, 136), V(0, 18, 62), 52 } }) })
+scene("loin_vague_dos", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille_loin(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(-10, 34, 176), V(0, 26, 50), 54 }, { 3, V(6, 32, 168), V(0, 28, 50), 54 } }) })
 -- un géant marche vers l'arbre, le joueur minuscule l'attend
 for n, b in { { "Shogun", 0 }, { "Colosse", 0 }, { "Ryu", 14 }, { "Reine", 14 }, { "Lucane", 0 }, { "Tisseuse", 0 } } do
 	local x = if n % 2 == 0 then -1 else 1
 	scene("loin_" .. b[1], 2.6, { droit = true, expo = 1.1,
 		prepare = function(c)
 			c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250)
-			c.masquer(nil, if x > 0 then 7 else -100, if x > 0 then 100 else -7, 108, 225) -- rien entre la caméra et le géant
+			c.masquer(nil, if x > 0 then 7 else -115, if x > 0 then 115 else -7, 108, 225) -- rien entre la caméra et le géant
 			c.nuit(true) c.passer(6)
 			c.notes.boss = c.acteur(b[1], nil, { route = { V(0, 0, 190), V(0, 0, 70) }, avance = 34, altitude = b[2], allure = 8, vitesse = 1.05 })
 			c.joueur(CFrame.new(0, c.sol(0, 108), 108) * FACE, "EpeePetale")
 		end,
-		cam = trajet({ { 0, V(76 * x, 30, 176), V(0, 26, 118), 54 }, { 2.6, V(64 * x, 27, 184), V(0, 27, 116), 54 } }) })
+		cam = trajet({ { 0, V(94 * x, 35, 180), V(0, 24, 128), 54 }, { 2.6, V(82 * x, 32, 188), V(0, 25, 126), 54 } }) })
 end
 -- le joueur court vers l'arbre, puis se bat, vus de loin
 scene("loin_course", 2.6, { droit = true,
@@ -720,8 +728,8 @@ scene("loin_renait", 4, { droit = true, chauffe = 3, prepare = function(c) c.H.v
 	cam = trajet({ { 0, V(60, 60, 220), V(0, 38, 0), 54 }, { 4, V(30, 54, 212), V(0, 40, 0), 54 } }),
 	pas = function(c, t) c.vie(math.clamp((t - 0.3) / 2.8, 0, 1)) end })
 -- couchée, pour la vidéo verticale : un papillon géant passe devant l'arbre
-scene("lent_phalene", 5, { expo = 0.8, prepare = function(c) c.nuit(true) c.passer(6) c.notes.a = c.acteur("Phalene", CFrame.new(60, 74, 40), { anim = "Marche", vitesse = 1.1 }) end,
-	pas = function(c, t) vol(c, c.notes.a, V(-54, 78, 60), V(46, 88, 40), t, 5) end,
+scene("lent_phalene", 5, { expo = 0.8, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true }, -30, 40, 100, 215) c.nuit(true) c.passer(6) c.notes.a = c.acteur("Phalene", CFrame.new(60, 74, 40), { anim = "Marche", vitesse = 1.1 }) end,
+	pas = function(c, t) vol(c, c.notes.a, V(-34, 62, 112), V(32, 69, 100), t, 5) end,
 	cam = trajet({ { 0, V(26, 30, 190), V(0, 56, 0), 54 }, { 5, V(18, 30, 166), V(0, 58, 0), 54 } }) })
 
 ---------------------------------------------------------------- deuxième série de plans larges
@@ -746,9 +754,10 @@ scene("large_monte", 5, { droit = true, cam = trajet({ { 0, V(0, 26, 150), V(0, 
 scene("large_descend", 5, { droit = true, cam = trajet({ { 0, V(-120, 170, 250), V(0, 10, 0), 54 }, { 2.5, V(-64, 80, 190), V(0, 34, 0), 57 }, { 5, V(-14, 30, 128), V(0, 46, 0), 60 } }) })
 scene("large_traverse", 5, { droit = true, cam = trajet({ { 0, V(196, 52, 150), V(70, 24, 50), 58 }, { 5, V(112, 34, 96), V(20, 38, 10), 58 } }) })
 -- gameplay de loin
-scene("large_base_nuit", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(96, 88, 124), V(0, 14, 46), 52 }, { 3, V(78, 82, 134), V(0, 14, 46), 52 } }) })
+scene("large_base_nuit", 3, { droit = true, prepare = bataille_loin, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(96, 88, 124), V(0, 14, 46), 52 }, { 3, V(78, 82, 134), V(0, 14, 46), 52 } }) })
 scene("large_defile", 5, { droit = true,
 	prepare = function(c)
+		c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250)
 		local r = c.chemin(1)
 		for n, id in DEFILE do
 			local f = c.Catalogue[id]
@@ -778,8 +787,10 @@ scene("large_recolte", 3.5, { droit = true,
 	cam = trajet({ { 0, V(-14, 24, 206), V(-44, 9, 160), 54 }, { 3.5, V(-20, 22, 200), V(-44, 10, 160), 54 } }) })
 -- quatre géants marchent ensemble vers l'arbre
 for n, k in { 1, -1 } do
-	scene("large_geants" .. n, 3.5, { droit = true, expo = 0.9,
+	scene("large_geants" .. n, 3.5, { droit = true, expo = 1.1,
 		prepare = function(c)
+			c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250)
+			if k == -1 then c.masquer(nil, 7, 115, 108, 235) else c.masquer(nil, -45, -7, 60, 125) end
 			c.nuit(true) c.passer(6)
 			for i, b in { { "Shogun", 0, 0, 40 }, { "Colosse", 0, -26, 16 }, { "Lucane", 0, 26, 14 }, { "Ryu", 22, 8, -14 } } do
 				c.acteur(b[1], nil, { route = { V(b[3], 0, 200), V(b[3] * 0.6, 0, 60) }, avance = b[4], altitude = b[2], allure = 8, vitesse = 1 + i * 0.03 })

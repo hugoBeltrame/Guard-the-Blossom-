@@ -17,6 +17,7 @@ SCENES = (
 ).split()
 
 # fichier, tempo exact, instant exact d'un premier temps (toutes CC0, opengameart.org)
+# seul le tempo sert encore : les vidéos sont sans musique
 MUSIQUES = {
     "ascend": ("1_ascend.wav", 130.0, 29.545), "psychic": ("10_psychic.wav", 95.0, 5.08), "lab": ("4_the_lab.wav", 144.0, 13.322),
     "temple": ("5_flying_temple.wav", 128.0, 20.63), "starting": ("2_starting_over.wav", 123.85, 79.15), "vessel": ("9_vessel_of_eternity.wav", 150.0, 38.388),
@@ -39,11 +40,11 @@ VIDEOS = {
     3: {"nom": "coming-soon-ryu", "style": "lent", "musique": "august", "titre": "Coming soon 🌸👀", "plans": [("lent_ryu", 0.8, 4.1, 1), ("lent_foret", 0.3, 4, 1), ("lent_cascade", 0.3, 4, 1)]},
     4: {"nom": "coming-soon-gameplay", "style": "large", "musique": "vessel", "titre": "COMING SOON", "police": "rond", "plans": [
         ("loin_construit", 0.2, 5, 1.6), ("loin_base", 0.2, 4, 1), ("loin_vague_ciel", 0.2, 4, 1), ("loin_combat", 0.4, 5, 1), ("loin_vague_dos", 0.2, 4, 1), ("loin_vague_cote", 0.9, 4, 1), ("loin_combat", 2.9, 4, 1)]},
-    5: {"nom": "soon-the-bosses", "style": "large", "musique": "diamond", "titre": "SOON.", "police": "rond", "plans": [
-        ("loin_nuit_tombe", 1.2, 4, 1.4), ("loin_Shogun", 0.2, 4, 1), ("loin_Reine", 0.2, 4, 1), ("loin_Colosse", 0.2, 4, 1), ("loin_Ryu", 0.6, 4, 1), ("loin_Tisseuse", 0.2, 4, 1), ("loin_Lucane", 0.2, 4, 1)]},
+    5: {"nom": "soon-the-bosses", "style": "large", "musique": "diamond", "titre": "SOON.", "police": "rond", "hauteur": 0.8, "plans": [
+        ("loin_Ryu", 0.2, 5, 1), ("loin_Shogun", 0.2, 5, 1), ("loin_Reine", 0.2, 5, 1), ("loin_Colosse", 0.2, 5, 1), ("loin_Lucane", 0.2, 5, 1)]},
     6: {"nom": "the-night-is-coming", "style": "lent", "musique": "august2", "titre": "The night is coming 🌙👀", "plans": [("lent_nuit", 0.3, 4.6, 1), ("lent_colonne", 0.3, 4, 1), ("lent_marche", 0.3, 4, 1)]},
     7: {"nom": "are-you-ready", "style": "large", "musique": "lab", "titre": "ARE YOU READY?", "police": "bulle", "plans": [
-        ("loin_course", 0.2, 4, 1), ("loin_arbre", 0.4, 4, 1), ("loin_nuit_tombe", 0.6, 6, 1.4), ("loin_colonne", 0.2, 4, 1), ("loin_vague_dos", 1.0, 4, 1), ("loin_Shogun", 0.6, 4, 1), ("loin_vague_ciel", 0.9, 4, 1)]},
+        ("loin_course", 0.2, 5, 1), ("loin_construit", 0.4, 5, 1.6), ("loin_base", 1.35, 3, 1), ("loin_vague_dos", 0.2, 5, 1), ("loin_combat", 0.3, 5, 1), ("loin_Colosse", 0.2, 4, 1), ("loin_vague_ciel", 0.3, 5, 1)]},
     8: {"nom": "new-roblox-game", "style": "lent", "musique": "city", "titre": "New Roblox game soon 🔥👀", "plans": [("lent_base", 0.3, 4.2, 1), ("lent_tourelles", 0.3, 4.2, 1), ("lent_sanctuaire", 0.3, 4, 1)]},
     9: {"nom": "protect-the-tree", "style": "large", "musique": "mass", "titre": "PROTECT THE TREE.", "police": "rond", "plans": [
         ("loin_arbre", 0.6, 3, 1), ("loin_cendre", 0.2, 6, 1.1), ("loin_colonne", 0.5, 2, 1), ("loin_renait", 0.2, 5, 1.05)]},
@@ -66,6 +67,10 @@ VIDEOS = {
         ("large_tour", 0.2, 6, 1), ("loin_sommet", 0.2, 3, 1), ("loin_etang", 0.2, 3, 1), ("loin_cascade", 0.2, 3, 1), ("loin_sanctuaire", 0.2, 3, 1), ("large_traverse", 1.0, 5, 1), ("large_monte", 1.4, 7, 1.2)]},
     20: {"nom": "special-nights", "style": "large", "musique": "ascend", "titre": "SOON.", "police": "rond", "plans": [
         ("loin_nuit_tombe", 1.0, 5, 1.3), ("large_lune", 0.2, 5, 1), ("large_petales", 0.2, 5, 1), ("large_pluie", 0.2, 5, 1), ("large_nuit_arbre", 0.2, 6, 1)]},
+    21: {"nom": "soon-run", "style": "large", "musique": "ascend", "titre": "COMING SOON", "police": "bulle", "plans": [
+        ("loin_course", 0.1, 5, 1), ("loin_torii", 0.1, 3, 1), ("loin_sanctuaire", 0.1, 3, 1), ("loin_etang", 0.1, 3, 1), ("loin_cascade", 0.1, 3, 1), ("loin_derriere", 0.1, 3, 1), ("loin_sommet", 0.1, 4, 1), ("loin_carte", 0.1, 5, 1)]},
+    22: {"nom": "its-coming-day-to-night", "style": "large", "musique": "mega", "titre": "iT'S COMiNG...", "police": "bulle", "ouvre": 1.9, "plans": [
+        ("loin_carte", 0.1, 5, 1), ("loin_pont", 0.2, 3, 1), ("loin_foret", 0.2, 3, 1), ("loin_vague_cote", 0.2, 5, 1), ("loin_Reine", 0.2, 4, 1), ("loin_combat", 1.0, 5, 1), ("loin_Ryu", 0.2, 5, 1)]},
 }
 
 

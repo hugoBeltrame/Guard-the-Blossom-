@@ -86,21 +86,26 @@ def plan_lent(pl, nb):
 LL, LH = 1920, 1080  # les vidéos larges
 
 
+def est_nuit(scene):
+    return any(x in scene for x in ("nuit", "vague", "combat", "colonne", "lune", "petales", "pluie", "geants", "Shogun", "Colosse", "Ryu", "Reine", "Lucane", "Tisseuse"))
+
+
 def plan_large(pl, nb):
-    yield from lire(pl[0], pl[1], nb, pl[3], f"crop=1816:1022:0:20,scale={LL}:{LH}:flags=lanczos,eq=contrast=1.05:saturation=1.12:gamma=1.06,{NET}", LL, LH)
+    gamma = 1.15 if est_nuit(pl[0]) and pl[0] != "loin_nuit_tombe" else 1.06
+    yield from lire(pl[0], pl[1], nb, pl[3], f"crop=1816:1022:0:20,scale={LL}:{LH}:flags=lanczos,eq=contrast=1.05:saturation=1.12:gamma={gamma},{NET}", LL, LH)
 
 
 POLICES = {"rond": "/tmp/tk/f/Poppins-Black.ttf", "bulle": "/tmp/tk/f/TitanOne-Regular.ttf"}
 
 
-def masque(texte, police_, largeur):
+def masque(texte, police_, largeur, hauteur=0.5):
     """Le mot au centre : un masque de la taille de l'image. Les couleurs du décor y sont inversées."""
     taille = 40
     while ImageFont.truetype(POLICES[police_], taille + 2).getlength(texte) < largeur and taille < 300:
         taille += 2
     f = ImageFont.truetype(POLICES[police_], taille)
     im = Image.new("L", (LL, LH), 0)
-    ImageDraw.Draw(im).text((LL / 2, LH / 2), texte, font=f, fill=255, anchor="mm")
+    ImageDraw.Draw(im).text((LL / 2, LH * hauteur), texte, font=f, fill=255, anchor="mm")
     m = np.array(im)
     y, x = np.where(m > 0)
     zone = (slice(y.min(), y.max() + 1), slice(x.min(), x.max() + 1))
@@ -147,13 +152,13 @@ def monter(n):
     nom = f"{n:02d}-{v['nom']}"
 
     if large:
-        zone, k_mot = masque(v["titre"], v["police"], 1080 if len(v["titre"]) < 7 else 1400)
+        zone, k_mot = masque(v["titre"], v["police"], 1080 if len(v["titre"]) < 7 else 1400, v.get("hauteur", 0.5))
     else:
         t_mot = titre(v["titre"], 60)
     OUT.mkdir(parents=True, exist_ok=True)
     sortie = f"/tmp/tk/{nom}.mp4"
     enc = subprocess.Popen(FF + ["-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{l}x{h}", "-r", str(FPS), "-i", "-",
-                                 "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "24M", "-bufsize", "48M", "-pix_fmt", "yuv420p",
+                                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-maxrate", "24M", "-bufsize", "48M", "-pix_fmt", "yuv420p",
                                  "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                                  "-movflags", "+faststart", sortie], stdin=subprocess.PIPE)
     j = 0
