@@ -157,7 +157,6 @@ return function(parent: Frame, menus: any, gagne: any)
 	UI.foyer = ba.cadre
 	local bb = UI.bouton(cadre, "LOBBY", vl / 2 + 10, vh + 20, 134, 24, function()
 		Api.actions.RetourLobby:emettre()
-		menus.titre()
 	end, { style = "violet", icone = "ic_porte", z = 13 })
 	Anim.vers(ba.cadre, 0.5, { Position = UDim2.fromOffset(vl / 2 - 144, y) }, Anim.elan, debut + 2)
 	Anim.vers(bb.cadre, 0.5, { Position = UDim2.fromOffset(vl / 2 + 10, y) }, Anim.elan, debut + 2.1)

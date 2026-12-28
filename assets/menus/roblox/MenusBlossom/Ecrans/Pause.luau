@@ -12,7 +12,6 @@ return function(parent: Frame, menus: any)
 		{ "RÉGLAGES", "violet", "ic_rouage", function() menus.ouvrir("reglages") end },
 		{ "QUITTER", "rouge", "ic_porte", function()
 			Api.actions.RetourLobby:emettre()
-			menus.titre()
 		end },
 	} :: { { any } }
 	for i, c in choix do

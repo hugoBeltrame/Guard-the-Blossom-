@@ -283,6 +283,9 @@ local function rentrer(j: Player, bandeau: number?)
 	end
 end
 Reseau.quand("RetourLobby", limiter(2, function(j)
+	if Partie.tuto then
+		Memoire.finirTuto(j) -- il a choisi de sortir du tuto : on ne le relance pas à l'arrivée
+	end
 	rentrer(j)
 end))
 Tuto.fin = rentrer

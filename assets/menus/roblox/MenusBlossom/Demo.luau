@@ -224,7 +224,10 @@ function Demo.lancer()
 		Api.partie()
 		Demo.partie()
 	end)
-	a.RetourLobby:quand(Demo.arreter)
+	a.RetourLobby:quand(function()
+		Demo.arreter()
+		Api.titre()
+	end)
 end
 
 return Demo

@@ -277,6 +277,9 @@ return function(parent: Frame, menus: any)
 				Api.actions.Troc:emettre("pret", not e.moi.pret)
 			end
 		end, { style = "vert", icone = "ic_coche", reflet = true })
+		if #miens == 0 then
+			UI.foyer = pret.cadre
+		end
 		local compte: number? = nil
 		majOffres = function(e: any)
 			mienne(e.moi)
