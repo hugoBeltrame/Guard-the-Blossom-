@@ -618,4 +618,101 @@ scene("joue_compagnon", 9, { hud = true,
 		return derriere(c, t, p, math.sin(t * 0.7) * 0.28, 12.5, 3)
 	end })
 
+---------------------------------------------------------------- plans de loin, image large et droite (pour « SOON. »)
+-- nom, durée, départ, arrivée, point visé, ouverture
+local LOIN = {
+	{ "carte", 3, V(-40, 235, 330), V(30, 225, 325), V(0, 0, 0), 54 },
+	{ "carte2", 3, V(-300, 170, -150), V(-280, 165, -190), V(0, 10, 0), 54 },
+	{ "arbre", 3, V(-14, 34, 205), V(8, 36, 185), V(0, 46, 0), 56 },
+	{ "chemin", 4, V(0, 11, 232), V(0, 26, 120), V(0, 42, 0), 64 },
+	{ "torii", 2, V(-34, 26, 112), V(-22, 24, 104), V(4, 32, 0), 58 },
+	{ "pont", 2, V(152, 24, 120), V(138, 23, 113), V(40, 30, 30), 58 },
+	{ "etang", 2, V(180, 38, 140), V(164, 36, 130), V(60, 22, 40), 58 },
+	{ "ile", 2, V(-104, 34, 142), V(-114, 38, 128), V(-226, 66, 60), 58 },
+	{ "cascade", 2, V(-138, 15, 104), V(-146, 18, 94), V(-228, 56, 62), 60 },
+	{ "sanctuaire", 2, V(92, 34, 34), V(80, 32, 42), V(18, 32, -30), 56 },
+	{ "foret", 2, V(96, 66, 236), V(80, 60, 222), V(-10, 34, 0), 54 },
+	{ "derriere", 2, V(70, 64, -215), V(48, 60, -205), V(0, 40, 0), 56 },
+	{ "sommet", 2.4, V(-10, 118, 26), V(8, 112, 34), V(0, 6, 230), 64 },
+}
+for _, p in LOIN do
+	scene("loin_" .. p[1], p[2], { droit = true, cam = trajet({ { 0, p[3], p[5], p[6] }, { p[2], p[4], p[5], p[6] } }) })
+end
+scene("loin_nuit_tombe", 4.5, { droit = true, cam = trajet({ { 0, V(-40, 70, 240), V(0, 34, 0), 54 }, { 4.5, V(10, 62, 232), V(0, 36, 0), 54 } }),
+	actions = { { 0.4, function(c) c.nuit(true) end } },
+	pas = function(_, t) game:GetService("Lighting").ExposureCompensation = 0.8 * math.clamp((t - 1) / 2.4, 0, 1) end })
+scene("loin_colonne", 3, { droit = true, expo = 0.9, prepare = function(c) colonne(c, 185, 11) end,
+	cam = trajet({ { 0, V(62, 44, 226), V(0, 8, 140), 54 }, { 3, V(50, 40, 214), V(0, 10, 130), 54 } }) })
+scene("loin_base", 3, { droit = true, prepare = function(c) fort(c, 3) end,
+	cam = trajet({ { 0, V(-104, 74, 142), V(0, 20, 14), 52 }, { 3, V(-80, 68, 150), V(0, 20, 14), 52 } }) })
+do
+	local a = {}
+	for n, p in TOUT do
+		table.insert(a, { 0.2 + (n - 1) * 3 / #TOUT, function(c) c.serveur("poser", p[1], p[2], p[3], p[4]) end })
+	end
+	scene("loin_construit", 4, { droit = true, actions = a, cam = trajet({ { 0, V(84, 78, 132), V(0, 18, 14), 52 }, { 4, V(58, 72, 140), V(0, 18, 14), 52 } }) })
+end
+scene("loin_vague_ciel", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-58, 92, 158), V(0, 12, 72), 52 }, { 3, V(-34, 84, 160), V(0, 12, 72), 52 } }) })
+scene("loin_vague_cote", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(112, 46, 128), V(0, 18, 62), 52 }, { 3, V(98, 42, 136), V(0, 18, 62), 52 } }) })
+scene("loin_vague_dos", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-10, 34, 176), V(0, 26, 50), 54 }, { 3, V(6, 32, 168), V(0, 28, 50), 54 } }) })
+-- un géant marche vers l'arbre, le joueur minuscule l'attend
+for n, b in { { "Shogun", 0 }, { "Colosse", 0 }, { "Ryu", 14 }, { "Reine", 14 }, { "Lucane", 0 }, { "Tisseuse", 0 } } do
+	local x = if n % 2 == 0 then -1 else 1
+	scene("loin_" .. b[1], 2.6, { droit = true, expo = 0.9,
+		prepare = function(c)
+			c.nuit(true) c.passer(6)
+			c.notes.boss = c.acteur(b[1], nil, { route = { V(0, 0, 190), V(0, 0, 70) }, avance = 34, altitude = b[2], allure = 8, vitesse = 1.05 })
+			c.joueur(CFrame.new(0, c.sol(0, 108), 108) * FACE, "EpeePetale")
+		end,
+		cam = trajet({ { 0, V(76 * x, 30, 176), V(0, 26, 118), 54 }, { 2.6, V(64 * x, 27, 184), V(0, 27, 116), 54 } }) })
+end
+-- le joueur court vers l'arbre, puis se bat, vus de loin
+scene("loin_course", 2.6, { droit = true,
+	prepare = function(c)
+		c.moi:SetAttribute("Style_compagnon", "comp_Kitsune")
+		c.joueur(function(t)
+			local y = c.sol(0, 180 - t * 20)
+			c.notes.y = if c.notes.y then c.notes.y + (y - c.notes.y) * 0.18 else y
+			return CFrame.new(0, c.notes.y, 180 - t * 20)
+		end, "EpeePetale", { course = true, cadence = 1.25 })
+	end,
+	cam = trajet({ { 0, V(20, 24, 226), V(0, 26, 90), 56 }, { 2.6, V(16, 25, 190), V(0, 34, 50), 56 } }) })
+scene("loin_combat", 5, { droit = true, expo = 0.9,
+	prepare = function(c)
+		c.nuit(true)
+		c.demander("joueur", V(0, 14, 92))
+		c.demander("vague", { { "Fourmi", 14 }, { "Araignee", 4 }, { "Coccinelle", 6 }, { "Mante", 3 } }, 1, 106, 0.8)
+		c.joueur(function(t)
+			local z = 92 + t * 3.2
+			local y = c.sol(0, z)
+			c.notes.y = if c.notes.y then c.notes.y + (y - c.notes.y) * 0.15 else y
+			return CFrame.new(math.sin(t * 1.1) * 3, c.notes.y, z) * CFrame.Angles(0, math.pi + math.sin(t * 1.9) * 0.4, 0)
+		end, "FauxMante", { course = true, cadence = 0.8 })
+		task.wait(1.6)
+	end, chauffe = 0.6,
+	pas = function(c, t)
+		local n = math.floor((t - 0.2) / 0.6)
+		if n >= 0 and n > (c.notes.coup or -1) then
+			c.notes.coup = n
+			c.frapper("FauxMante")
+		end
+		local m = math.floor((t - 0.46) / 0.6)
+		if m >= 0 and m > (c.notes.touche or -1) and c.perso.vrai then
+			c.notes.touche = m
+			c.serveur("joueur", c.perso.vrai.Position + V(0, 3, 0))
+			c.serveur("zone", (c.perso.vrai * CFrame.new(0, 2, -6)).Position, 11, 62)
+		end
+	end,
+	cam = trajet({ { 0, V(-46, 34, 66), V(0, 12, 112), 54 }, { 5, V(-34, 30, 64), V(0, 13, 116), 54 } }) })
+scene("loin_cendre", 5, { droit = true, chauffe = 3, prepare = function(c) c.H.vitesseCendre = 5 end,
+	cam = trajet({ { 0, V(-90, 100, 236), V(0, 30, 0), 54 }, { 5, V(-50, 90, 230), V(0, 32, 0), 54 } }),
+	pas = function(c, t) c.vie(1 - math.clamp((t - 0.4) / 3.8, 0, 1)) end })
+scene("loin_renait", 4, { droit = true, chauffe = 3, prepare = function(c) c.H.vitesseCendre = 5 c.vie(0) c.passer(6) end,
+	cam = trajet({ { 0, V(60, 60, 220), V(0, 38, 0), 54 }, { 4, V(30, 54, 212), V(0, 40, 0), 54 } }),
+	pas = function(c, t) c.vie(math.clamp((t - 0.3) / 2.8, 0, 1)) end })
+-- couchée, pour la vidéo verticale : un papillon géant passe devant l'arbre
+scene("lent_phalene", 5, { expo = 0.8, prepare = function(c) c.nuit(true) c.passer(6) c.notes.a = c.acteur("Phalene", CFrame.new(60, 74, 40), { anim = "Marche", vitesse = 1.1 }) end,
+	pas = function(c, t) vol(c, c.notes.a, V(-54, 78, 60), V(46, 88, 40), t, 5) end,
+	cam = trajet({ { 0, V(26, 30, 190), V(0, 56, 0), 54 }, { 5, V(18, 30, 166), V(0, 58, 0), 54 } }) })
+
 return S
