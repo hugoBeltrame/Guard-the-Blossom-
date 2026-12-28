@@ -94,7 +94,7 @@ LL, LH = 1920, 1080  # les vidéos larges
 
 
 def plan_large(pl, nb):
-    yield from lire(pl[0], pl[1], nb, pl[3], f"scale={LL}:{LH}:flags=lanczos:force_original_aspect_ratio=increase,crop={LL}:{LH},eq=contrast=1.05:saturation=1.12:gamma=1.06,{NET}", LL, LH)
+    yield from lire(pl[0], pl[1], nb, pl[3], f"crop=1828:1028:30:17,scale={LL}:{LH}:flags=lanczos,eq=contrast=1.05:saturation=1.12:gamma=1.06,{NET}", LL, LH)
 
 
 POLICES = {"rond": "/tmp/tk/f/Poppins-Black.ttf", "bulle": "/tmp/tk/f/TitanOne-Regular.ttf"}
