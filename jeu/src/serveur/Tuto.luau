@@ -9,6 +9,7 @@ local Inventaire = require(script.Parent.Inventaire)
 local Memoire = require(script.Parent.Memoire)
 local Monde = require(script.Parent.Monde)
 local Partie = require(script.Parent.Partie)
+local Progres = require(script.Parent.Progres)
 
 local Tuto = { fin = nil :: ((Player) -> ())? }
 local nuitDemandee = false
@@ -229,7 +230,17 @@ function Tuto.derouler(moi: number)
 		workspace:SetAttribute("Nuit", false)
 		Partie.dire("nuit", false)
 		Reseau.tous("Annonce", "tuto")
-		task.wait(4.5)
+		task.wait(4)
+		-- le joueur vient de comprendre le jeu : c'est le moment de lui montrer ses cadeaux des sept jours
+		local j = Players:GetPlayers()[1]
+		if j and Memoire.sur(j) and Progres.cadeau(j).pret then
+			Reseau.a(j, "Ouvrir", "cadeau")
+			local debut = os.clock()
+			while j.Parent and Progres.cadeau(j).pret and os.clock() - debut < 20 do
+				task.wait(0.2)
+			end
+			task.wait(2.5)
+		end
 	end
 	for _, j in Players:GetPlayers() do
 		Memoire.finirTuto(j)

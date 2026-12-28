@@ -56,15 +56,15 @@ end
 
 ------------------------------------------------------------ cadeaux du jour
 export type Cadeau = { pieces: number, box: string? }
--- Le jour 2 et le jour 7 sont les gros. Après le septième, on recommence.
+-- Le jour 2 et le jour 7 sont les gros : une box à ouvrir plutôt que des pièces, pour donner envie de revenir. Après le septième, on recommence.
 S.cadeaux = {
 	{ pieces = 50 },
-	{ pieces = 300, box = "BoxLotus" },
+	{ pieces = 0, box = "BoxCompagnon" },
 	{ pieces = 80 },
 	{ pieces = 100 },
 	{ pieces = 120 },
 	{ pieces = 150 },
-	{ pieces = 1000, box = "BoxDragon" },
+	{ pieces = 0, box = "BoxDragon" },
 } :: { Cadeau }
 
 -- Les traces de particules et les titres ont été retirés : leur prix est rendu une fois à ceux qui les avaient

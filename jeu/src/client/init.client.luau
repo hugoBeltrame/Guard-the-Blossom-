@@ -143,7 +143,7 @@ Reseau.quand("Cadeau", function(jour: number, pieces: number)
 	Sons.jouer("fabriquer")
 end)
 Reseau.quand("Box", function(box: string, theme: string, arme: string?, double: number?)
-	if Api.base() == nil then
+	if Api.base() == nil or Api.calque() == "cadeau" then
 		Api.box(box, theme, arme, double)
 	else
 		-- en pleine partie, pas de grande ouverture devant les insectes
@@ -154,7 +154,7 @@ Reseau.quand("Bravo", function()
 	Sons.jouer("fabriquer")
 end)
 Reseau.quand("Ouvrir", function(nom: string)
-	if Api.base() == nil then
+	if Api.base() == nil or nom == "cadeau" and Api.base() == "jeu" then
 		Api.ouvrir(nom)
 	end
 end)
