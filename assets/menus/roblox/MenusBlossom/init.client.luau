@@ -282,6 +282,9 @@ Api.fin = function(gagne: boolean)
 	passer("fin", gagne, not gagne)
 end
 local bandeaux: { () -> number } = {}
+function menus.bandeau(): boolean
+	return bandeaux[1] ~= nil
+end
 Api.annoncer = function(genre: string, n: any, special: string?, vedette: string?)
 	-- deux bandeaux ne se montrent jamais en même temps : le suivant attend son tour
 	table.insert(bandeaux, function(): number
@@ -430,7 +433,8 @@ end)
 
 local dernier: { x: number, y: number }? = nil -- où était le choix : s'il disparaît, on reprend le bouton le plus proche
 local dernierLieu: Instance? = nil
-local depuis = 0
+local depuis, perdu = 0, 0
+local foyerVu: GuiObject? = nil -- le bouton de départ de la page déjà montrée
 local function chercher(ou: Frame)
 	local mieux, choisi = math.huge, nil
 	local d = dernier or { x = menus.vl / 2 * loupe.Scale, y = menus.vh / 2 * loupe.Scale }
@@ -460,7 +464,7 @@ Anim.boucle(racine, function(_, dt)
 		ou = tombe.cadre -- le bouton de respawn
 	end
 	if ou ~= dernierLieu then
-		dernierLieu, dernier, depuis = ou, nil, 0
+		dernierLieu, dernier, depuis, perdu = ou, nil, 0, 0
 		GuiService.SelectedObject = nil
 	end
 	if not ou then
@@ -471,9 +475,13 @@ Anim.boucle(racine, function(_, dt)
 	if s and s:IsDescendantOf(ou) then
 		local p = s.AbsolutePosition + s.AbsoluteSize / 2
 		dernier = { x = p.X, y = p.Y }
+		perdu, foyerVu = 0, UI.foyer
 	elseif depuis > 0.5 then
 		local f = UI.foyer
-		if not dernier and f and f:IsDescendantOf(ou) then
+		perdu += dt
+		if dernier and perdu < 0.35 then
+			return false -- la nouvelle page finit d'apparaître
+		elseif f and f:IsDescendantOf(ou) and (not dernier or f ~= foyerVu) then
 			GuiService.SelectedObject = f
 		else
 			chercher(ou)

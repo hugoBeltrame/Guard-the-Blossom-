@@ -40,6 +40,7 @@ local construit = false
 local fini: string? = nil
 local voyage: any = TeleportService:GetLocalPlayerTeleportData()
 local apresTuto = type(voyage) == "table" and voyage.apresTuto == true
+local retour = type(voyage) == "table" and voyage.retour == true -- il sort d'une partie : pas de menu titre
 
 ------------------------------------------------------------ serveur -> menus
 Reseau.quand("Etat", function(cle: string, valeur: any)
@@ -139,7 +140,14 @@ Reseau.quand("Annonce", function(genre: string, n: any, special: string?, vedett
 	Api.annoncer(genre, n, special, vedette)
 	Sons.attenuer(if genre == "boss" then 2.5 else 1.5)
 end)
-Reseau.quand("Message", Message)
+Reseau.quand("Message", function(texte: string, duree: number?)
+	-- une explication longue attend qu'on ait fermé son menu
+	local debut = os.clock()
+	while duree and Api.calque() and os.clock() - debut < 12 do
+		task.wait(0.1)
+	end
+	Message(texte, duree)
+end)
 Reseau.quand("Decouverte", function(id: string, pieces: number)
 	Api.decouverte(id, pieces)
 end)
@@ -170,7 +178,7 @@ Reseau.quand("Fermer", function()
 	end
 end)
 Reseau.quand("Partie", function()
-	enJeu, fini = true, nil
+	enJeu, fini, retour = true, nil, true
 	chauffer({ "Soleil" })
 	Api.changer("choix", 1) -- le serveur repart aussi de la première case
 	Api.partie()
@@ -187,13 +195,15 @@ Reseau.quand("Lobby", function(prive: boolean, rate: boolean?)
 	-- au retour d'une partie, on range ses menus
 	local cadeaux = apresTuto
 	apresTuto = false
-	if Api.base() == "jeu" or rate or cadeaux then
+	local direct = Api.base() == "jeu" or rate or cadeaux or retour
+	retour = false
+	if direct then
 		-- le tuto est fini : droit dans le lobby, où les cadeaux du jour s'ouvrent
 		Api.lobby(cadeaux)
 	end
 	if prive then
 		Api.attente("On attend le reste du groupe")
-	elseif Api.base() == "attente" and not cadeaux and not rate then
+	elseif Api.base() == "attente" and not direct then
 		Api.titre()
 	end
 end)
@@ -563,7 +573,7 @@ end
 while not Api.pret do
 	task.wait()
 end
-if apresTuto then
+if apresTuto or retour then
 	Api.attente("Retour au lobby") -- pas de menu titre : il vient de jouer
 end
 Insectes.commencer()

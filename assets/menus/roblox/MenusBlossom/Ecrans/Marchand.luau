@@ -43,8 +43,8 @@ return function(parent: Frame, menus: any)
 			im.Position = UDim2.fromOffset(L / 2, 26 + math.sin(t * 2.2 + i) * 2)
 			return false
 		end)
-		UI.texte(carte, o.nom, L / 2, 56, hex(GENRES[o.genre]), 6, "milieu", 6)
-		UI.paragraphe(carte, o.texte, L / 2, 68, L - 10, C.blanc, 6, "milieu", true)
+		UI.texte(carte, o.nom, L / 2, 56, hex(GENRES[o.genre]), UI.SERRE, "milieu", 6)
+		UI.paragraphe(carte, o.texte, L / 2, 68, L - 10, C.blanc, UI.SERRE, "milieu", true)
 		-- ce qu'il demande
 		local prix: { { id: string, n: number, texte: UI.Texte } } = {}
 		local n = 0

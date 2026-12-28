@@ -31,7 +31,11 @@ return function(texte: string, duree: number?)
 	-- sur un petit écran, le texte rétrécit pour tenir, et laisse la place aux pouces
 	local l = gui.AbsoluteSize.X
 	local y = if l < 1000 then 0.6 else 0.74
-	cadre.TextSize = math.clamp(math.floor((l - 60) / math.max(1, utf8.len(texte) or 1)), 9, 18)
+	local long = 1
+	for ligne in string.gmatch(texte, "[^\n]+") do
+		long = math.max(long, utf8.len(ligne) or 1)
+	end
+	cadre.TextSize = math.clamp(math.floor((l - 60) / long), 9, 18)
 	cadre.Text, cadre.Visible = texte, true
 	cadre.Position = UDim2.fromScale(0.5, y + 0.03)
 	TweenService:Create(cadre, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, y) }):Play()

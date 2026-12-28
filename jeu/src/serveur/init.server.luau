@@ -258,15 +258,13 @@ local function rentrer(j: Player, bandeau: number?)
 			Reseau.a(j, "Attente", "Retour au lobby")
 		end
 		Memoire.sauver(j)
-		local options: TeleportOptions? = nil
+		local options = Instance.new("TeleportOptions")
+		options:SetTeleportData({ retour = true, apresTuto = bandeau ~= nil })
 		local reste = 0
 		if bandeau then
 			-- Roblox met une seconde ou deux à changer de serveur : on part pendant la fin du bandeau
 			reste = math.min(bandeau, 1.2)
 			task.wait(bandeau - reste)
-			local o = Instance.new("TeleportOptions")
-			o:SetTeleportData({ apresTuto = true })
-			options = o
 		end
 		Voyage.partir({ j }, "Retour au lobby", options, 10, function()
 			j:Kick("Le retour au lobby a raté. Tes pièces sont gardées : relance le jeu !")

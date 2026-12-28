@@ -47,7 +47,10 @@ local function montrer(parent: Instance, menus: any, id: string, pieces: number)
 	Anim.vers(f, 0.45, { Position = UDim2.fromOffset(x, y) }, Anim.elan, 0, function()
 		Particules.eclat(f, 25, 24, 16, "petale", 40)
 	end)
-	task.wait(3.2)
+	local debut = os.clock()
+	while os.clock() - debut < 3.2 and not menus.bandeau() do
+		task.wait() -- elle laisse aussi la place à un bandeau qui arrive
+	end
 	Anim.vers(f, 0.3, { Position = UDim2.fromOffset(menus.vl + 10, y) }, Anim.entree, 0, function()
 		f:Destroy()
 	end)
@@ -61,6 +64,9 @@ return function(parent: Instance, menus: any, id: string, pieces: number)
 	end
 	occupe = true
 	while #file > 0 do
+		while menus.bandeau() do
+			task.wait(0.1) -- un grand bandeau passe d'abord
+		end
 		local q = table.remove(file, 1) :: any
 		montrer(parent, menus, q.id, q.pieces)
 	end
