@@ -801,4 +801,127 @@ for n, k in { 1, -1 } do
 			else trajet({ { 0, V(96, 52, 214), V(0, 22, 126), 56 }, { 3.5, V(82, 46, 218), V(0, 24, 116), 56 } }) })
 end
 
+---------------------------------------------------------------- « What 1 developer can create » (vidéo verticale)
+-- le code-barres s'arrête à 127 scènes : celles-ci prennent la place de duels abandonnés
+local function remplace(nom, nouveau, duree, t)
+	for n, s in S do
+		if s.nom == nom then
+			t.nom, t.duree = nouveau, duree
+			S[n] = t
+			return
+		end
+	end
+	error("pas de scène " .. nom)
+end
+local function doux(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+-- regarde droit vers -Z, plus ou moins vers le ciel
+local function regard(pos, hauteur, cote)
+	local a, b = math.rad(hauteur), math.rad(cote or 0)
+	return pos + V(math.sin(b) * math.cos(a), math.sin(a), -math.cos(b) * math.cos(a)) * 50
+end
+local PLACE = V(0, 400, -4000) -- loin derrière la map, qui reste dans le dos de la caméra
+local function bloc(parent, cf, taille, couleur, matiere)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.Size, p.CFrame, p.Color, p.Material = true, false, taille, cf, Color3.fromHex(couleur), matiere or Enum.Material.WoodPlanks
+	p.TopSurface, p.BottomSurface, p.Parent = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth, parent
+	return p
+end
+local function caisse(parent, cf, l)
+	bloc(parent, cf, V(l - 0.5, l - 0.5, l - 0.5), "#7a4526")
+	local d, e = l / 2 - 0.3, 0.6
+	for _, a in { -d, d } do
+		for _, b in { -d, d } do
+			bloc(parent, cf * CFrame.new(0, a, b), V(l, e, e), "#4c2815", Enum.Material.Wood)
+			bloc(parent, cf * CFrame.new(a, b, 0), V(e, e, l - 0.02), "#4c2815", Enum.Material.Wood)
+			bloc(parent, cf * CFrame.new(a, 0, b), V(e - 0.02, l - 0.02, e - 0.02), "#4c2815", Enum.Material.Wood)
+		end
+	end
+	for q = 0, 3 do -- la planche en travers de chaque côté
+		bloc(parent, cf * CFrame.Angles(0, q * math.pi / 2, 0) * CFrame.new(0, 0, d + 0.02) * CFrame.Angles(0, 0, math.rad(45)), V((l - 1) * 1.38, e, 0.4), "#5a301a", Enum.Material.Wood)
+	end
+end
+remplace("duel_dos_Colosse", "dev_intro", 6.2, { chauffe = 6,
+	prepare = function(c)
+		local vieux = workspace:FindFirstChild("PlateauDev")
+		if vieux then
+			vieux:Destroy()
+		end
+		local m = Instance.new("Model")
+		m.Name = "PlateauDev"
+		local s = bloc(m, CFrame.new(PLACE - V(0, 8, 0)), V(2048, 16, 2048), "#5b5b5b", Enum.Material.Plastic)
+		local t = Instance.new("Texture")
+		t.Texture, t.Face, t.StudsPerTileU, t.StudsPerTileV, t.Transparency, t.Color3 = "rbxassetid://6372755229", Enum.NormalId.Top, 8, 8, 0.8, Color3.new()
+		t.Parent = s
+		caisse(m, CFrame.new(PLACE + V(-2.9, 2.75, 0)) * CFrame.Angles(0, math.rad(4), 0), 5.5)
+		caisse(m, CFrame.new(PLACE + V(2.9, 2.75, -0.3)) * CFrame.Angles(0, math.rad(-5), 0), 5.5)
+		caisse(m, CFrame.new(PLACE + V(-0.6, 7.75, 0)) * CFrame.Angles(0, math.rad(9), 0), 4.5)
+		m.Parent = workspace
+		c.joueur(CFrame.new(PLACE + V(-0.4, 10, 1.7)) * CFrame.Angles(0, math.pi + math.rad(9), 0), nil, { assis = 0.45,
+			gestes = function(t)
+				-- il balance les jambes et regarde autour de lui, puis lève la tête vers le ciel
+				local haut = doux((t - 3.3) / 0.7)
+				return {
+					Neck = CFrame.Angles(math.sin(t * 2.1) * 0.05 + haut * 0.42, math.sin(t * 1.25) * 0.4 * (1 - haut), 0),
+					LeftKnee = CFrame.Angles(math.sin(t * 3.6) * 0.3, 0, 0),
+					RightKnee = CFrame.Angles(math.sin(t * 3.6 + 2.6) * 0.3, 0, 0),
+				}
+			end })
+	end,
+	cam = function(t)
+		local k = math.min(1, t / 4.2)
+		local pos = PLACE + V(4.5 - 2.5 * k, 8, 27 - 6 * k)
+		local but = PLACE + V(0.4, 9.6 - 0.5 * k, 0)
+		local dir = (but - pos).Unit
+		local monte = doux((t - 4) / 1.5)
+		local h, a = math.deg(math.asin(dir.Y)), math.deg(math.atan2(dir.X, -dir.Z))
+		return pos, regard(pos, h + (70 - h) * monte, a * (1 - monte)), 44
+	end })
+-- le même ciel, puis la caméra redescend sur la map
+remplace("duel_face_Colosse", "dev_ciel", 3.6, { chauffe = 5,
+	prepare = function(c) c.masquer({ Panneau = true }, -30, 30, 120, 260) end,
+	cam = function(t)
+		local d, k = doux((t - 0.25) / 1.5), doux(t / 4.4)
+		local pos = V(0, 58, 262):Lerp(V(0, 34, 178), k)
+		return pos, regard(pos, 70 - 76 * d), 44 + 10 * d
+	end })
+-- un grand vol : l'étang, le pont, l'arbre, puis l'île qui flotte
+remplace("duel_haut_Colosse", "dev_voyage", 9, { chauffe = 5, cam = trajet({
+	{ 0, V(196, 40, 150), V(70, 26, 50), 58 }, { 1.85, V(140, 24, 112), V(40, 32, 30), 58 }, { 3.5, V(84, 32, 82), V(0, 44, 0), 60 },
+	{ 5.2, V(18, 42, 104), V(-20, 46, 0), 62 }, { 7.4, V(-66, 42, 118), V(-150, 52, 45), 60 }, { 9, V(-128, 38, 106), V(-230, 62, 60), 58 } }) })
+-- trois géants par scène, un gros plan chacun : nom, altitude, hauteur visée, recul, hauteur de la caméra, angle
+local GROS = {
+	{ "duel_coups_Colosse", "dev_boss1", { { "Colosse", 0, 13, 50, 9, -16 }, { "Reine", 10, 17, 48, 13, 18 }, { "Lucane", 0, 9, 42, 8, -20 } } },
+	{ "duel_sol_Colosse", "dev_boss2", { { "Phalene", 10, 17, 46, 11, 14 }, { "Ryu", 10, 18, 54, 12, -18 }, { "Shogun", 0, 16, 48, 8, 10 } } },
+}
+for _, g in GROS do
+	local qui = g[3]
+	remplace(g[1], g[2], 3.6, { chauffe = 4,
+		prepare = function(c)
+			c.masquer(nil, -48, 48, 108, 222)
+			for n, b in qui do
+				c.notes[n] = c.acteur(b[1], CFrame.new(0, if n == 1 then c.sol(0, 140) + b[2] else -70, 140) * FACE, { anim = "Repos" })
+			end
+		end,
+		pas = function(c, t)
+			local actif = math.min(3, math.floor(t / 1.2 + 1e-4) + 1)
+			for n, b in qui do
+				c.notes[n].cf = CFrame.new(0, if n == actif then c.sol(0, 140) + b[2] else -70, 140) * FACE
+			end
+			if c.notes.actif ~= actif then
+				c.notes.actif = actif
+				c.notes[actif].jouer(if qui[actif][1] == "Phalene" then "Attaque" else "Attaque2", 1, "Repos")
+			end
+		end,
+		cam = function(t, c)
+			local n = math.min(3, math.floor(t / 1.2 + 1e-4) + 1)
+			local b, k = qui[n], t / 1.2 - (n - 1)
+			local y = c.sol(0, 140)
+			local a, r = math.rad(b[6] * (1 - 0.7 * k)), b[4] - 5 * k
+			return V(math.sin(a) * r, y + b[5], 140 + math.cos(a) * r), V(0, y + b[3], 140), 52
+		end })
+end
+
 return S

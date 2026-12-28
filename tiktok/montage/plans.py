@@ -15,6 +15,9 @@ SCENES = (
     "large_nuit_carte large_nuit_arbre large_nuit_pont large_nuit_foret large_nuit_ile large_lune large_petales large_pluie "
     "large_tour large_monte large_descend large_traverse large_base_nuit large_defile large_recolte large_geants1 large_geants2"
 ).split()
+# le code-barres s'arrête à 127 scènes : ces plans ont pris la place de duels abandonnés
+for ancien, nouveau in {"duel_dos_Colosse": "dev_intro", "duel_face_Colosse": "dev_ciel", "duel_haut_Colosse": "dev_voyage", "duel_coups_Colosse": "dev_boss1", "duel_sol_Colosse": "dev_boss2"}.items():
+    SCENES[SCENES.index(ancien)] = nouveau
 
 # fichier, tempo exact, instant exact d'un premier temps (toutes CC0, opengameart.org)
 # seul le tempo sert encore : les vidéos sont sans musique

@@ -221,11 +221,25 @@ local function piste(nom)
 		local anim = d and d:FindFirstChildOfClass("Animation")
 		if not anim then
 			anim = Instance.new("Animation")
-			anim.AnimationId = if nom == "run" then "rbxassetid://913376220" else "rbxassetid://507766388"
+			anim.AnimationId = if nom == "run" then "rbxassetid://913376220" elseif nom == "sit" then "rbxassetid://2506281703" else "rbxassetid://507766388"
 		end
 		pistes[cle] = an:LoadAnimation(anim)
 	end
 	return pistes[cle]
+end
+-- petits gestes ajoutés à la pose : { Neck = CFrame, LeftKnee = CFrame, ... } ; tout revient en place quand il n'y en a plus
+local poses = {}
+local function gestes(corps, voulus)
+	for m, base in poses do
+		m.C0 = base
+	end
+	table.clear(poses)
+	for _, m in if voulus then corps:GetDescendants() else {} do
+		if m:IsA("Motor6D") and voulus[m.Name] then
+			poses[m] = m.C0
+			m.C0 *= voulus[m.Name]
+		end
+	end
 end
 local function placerJoueur(c, dt)
 	local corps = moi.Character
@@ -237,6 +251,7 @@ local function placerJoueur(c, dt)
 	local h = corps:FindFirstChildOfClass("Humanoid")
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local p = c.perso
+	gestes(corps, p and p.o.gestes and p.o.gestes(p.t))
 	if not p then
 		r.CFrame = CFrame.new(0, 900, 0)
 		return
@@ -247,12 +262,12 @@ local function placerJoueur(c, dt)
 	else
 		p.vrai = p.cf
 	end
-	r.CFrame = p.vrai * CFrame.new(0, h.HipHeight + r.Size.Y / 2, 0)
+	r.CFrame = p.vrai * CFrame.new(0, (if p.o.assis then p.o.assis else h.HipHeight) + r.Size.Y / 2, 0)
 	local anime = corps:FindFirstChild("Animate")
 	if anime then
 		anime.Enabled = false
 	end
-	local voulu = piste(if p.o.course then "run" else "idle")
+	local voulu = piste(if p.o.assis then "sit" elseif p.o.course then "run" else "idle")
 	for _, t in h:FindFirstChildOfClass("Animator"):GetPlayingAnimationTracks() do
 		if t ~= voulu then
 			t:Stop(0)
