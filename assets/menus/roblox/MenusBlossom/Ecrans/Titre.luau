@@ -29,7 +29,7 @@ return function(parent: Frame, menus: any, arg: any)
 	local souris = UserInputService.InputChanged:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseMovement then
 			local x, y = menus.position(input.Position)
-			scene.regard((x / vl - 0.5) * 22, (y / vh - 0.5) * 12)
+			scene.regard((x / vl - 0.5) * 22, (y / vh - 1) * 12)
 		end
 	end)
 	cadre.Destroying:Once(function()

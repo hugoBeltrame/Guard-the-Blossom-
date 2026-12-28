@@ -10,8 +10,10 @@ local Skins = require(M.Skins)
 local Styles = require(M.Styles)
 local UI = require(M.UI)
 local Vestiaire = require(M.Vestiaire)
-local Vignettes = require(M.Vignettes)
 local C = UI.C
+
+-- Ce qu'on voit quand on tombe puis qu'on revient : le bouton pousse, éclot, et la grande fleur s'ouvre
+local RETOUR = { { "Bouton", "Pousse", 1.2 }, { "Bouton", "Repos", 1.2 }, { "Bouton", "Eclot", 0.7 }, { "Fleur", "Eclosion", 2.8 } }
 
 local ONGLETS = {
 	{ id = "box", nom = "BOX", l = 46 }, { id = "skins", nom = "MES SKINS", l = 82 },
@@ -41,7 +43,7 @@ return function(parent: Frame, menus: any)
 		end
 		-- quinze animaux par page, ou quatre fleurs
 		local animaux = famille == "compagnon"
-		local colonnes, l, haut = if animaux then 5 else 4, if animaux then 78 else 97, if animaux then 51 else 78
+		local colonnes, l, haut = if animaux then 5 else 4, if animaux then 78 else 97, if animaux then 51 else 160
 		page:ClearAllChildren()
 		local i = 0
 		for _, s in Styles.liste do
@@ -57,12 +59,22 @@ return function(parent: Frame, menus: any)
 				local animal: { jouer: (string, string?) -> (), tourner: (number?) -> () }? = nil
 				if s.modele then
 					-- le compagnon en vrai ; tant qu'on ne l'a pas, seulement son ombre
-					animal = Api.modele3d(UI.cadre(carte, 4, 2, l - 8, if menus.tactile then 23 else 25, nil, 5), s.modele, { anim = "Repos", face = -26, zoom = 1.3, ombre = not Etat.v.styles[s.id] })
+					animal = Api.modele3d(UI.cadre(carte, 4, 2, l - 8, if menus.tactile then 23 else 25, nil, 5), s.modele, { anim = "Repos", face = -26, zoom = 1.3, ombre = not Etat.v.styles[s.id], plan = page })
 				else
-					Vignettes(carte, s, 48, if menus.tactile then 21 else 24, 5)
+					-- les mêmes fleurs que dans la partie, avec leurs couleurs et leur vraie animation
+					UI.cadre(carte, 2, 2, l - 4, 114, Color3.fromHex("#2a1c55"), 4)
+					UI.cadre(carte, 2, 102, l - 4, 14, Color3.fromHex("#3f9a2a"), 4)
+					UI.cadre(carte, 2, 102, l - 4, 2, Color3.fromHex("#8be04a"), 5)
+					local place = UI.cadre(carte, 3, 4, l - 6, 108, nil, 5)
+					Anim.apres(place, 0.12 * i, function()
+						Api.modele3d(place, "Bouton", {
+							suite = RETOUR, face = -24, haut = 0.22, zoom = 1.15, plan = page,
+							teinte = { id = s.id, tons = s.tons, selon = { ["#d768c4"] = 1, ["#ff9fe0"] = 2, ["#ffd0f3"] = 3 } },
+						})
+					end)
 				end
 				local h = if animaux then (if menus.tactile then 16 else 14) elseif menus.tactile then 17 else 15
-				UI.texte(carte, s.nom, l / 2, haut - h - (if animaux then 11 else 16), if s.rang then Color3.fromHex(Skins.rangs[s.rang].couleur) else C.blanc, 6, "milieu", 6)
+				UI.texte(carte, s.nom, l / 2, if animaux then haut - h - 11 else 122, if s.rang then Color3.fromHex(Skins.rangs[s.rang].couleur) else C.blanc, 6, "milieu", 6)
 				local b = UI.bouton(carte, "0", 6, haut - h - (if animaux then 3 else 8), l - 12, h, function()
 					if s.modele and not Etat.v.styles[s.id] then
 						montrer("animaux")

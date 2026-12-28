@@ -31,7 +31,11 @@ local function armes(page: Frame, menus: any, theme: string, chance: number, ret
 	UI.texte(page, string.upper("Skin " .. t.nom), 200, 2, hex(Skins.rangs[t.rang].couleur), 8, "milieu", 6)
 	for i, a in Skins.armes do
 		local carte = case(page, (i - 1) % 8 * 50.3, 14 + (i - 1) // 8 * 62, 48, 60, t.rang)
-		Api.modele3d(UI.cadre(carte, 2, 5, 44, 42, nil, 5), a.id, { theme = theme, zoom = 1.1 })
+		local vue = UI.cadre(carte, 2, 5, 44, 42, nil, 5)
+		-- une arme par image : les seize d'un coup feraient saccader l'ouverture
+		Anim.apres(vue, 0.03 * i, function()
+			Api.modele3d(vue, a.id, { theme = theme, zoom = 1.1 })
+		end)
 		UI.texte(carte, a.nom, 24, 50, C.blanc, 6, "milieu", 6)
 		Anim.surgir(carte, 0.015 * i)
 	end
@@ -73,17 +77,19 @@ local function details(page: Frame, menus: any, box: Skins.Box, retour: () -> ()
 			UI.texte(carte, `+{rang.double}`, l - 25, y + 12, C.or_, 6, "gauche", 6)
 		end
 		if box.compagnons then
-			Api.modele3d(vue, t.modele, { anim = "Repos", face = -26, zoom = 1.3 })
+			Api.modele3d(vue, t.modele, { anim = "Repos", face = -26, zoom = 1.3, plan = page })
 		else
 			-- les armes défilent ; le bouton les montre toutes
 			local k = i * 3
 			local function suivante()
 				vue:ClearAllChildren()
-				Api.modele3d(vue, Skins.armes[k % #Skins.armes + 1].id, { theme = c[1] })
+				local place = UI.cadre(vue, 0, 0, vue.Size.X.Offset, vue.Size.Y.Offset)
+				Api.modele3d(place, Skins.armes[k % #Skins.armes + 1].id, { theme = c[1], tourne = 0.12, plan = page })
 				k += 1
-				Anim.apres(vue, 1.8, suivante)
+				Anim.apres(place, #box.chances * 0.5, suivante)
 			end
-			suivante()
+			-- chacune son tour : jamais deux armes neuves dans la même image
+			Anim.apres(vue, 0.05 + (i - 1) * 0.5, suivante)
 			UI.bouton(carte, "VOIR TOUT", x, y + 28, l - x - 6, if menus.tactile then 17 else 15, function()
 				armes(page, menus, c[1], c[2], function()
 					details(page, menus, box, retour)
@@ -121,7 +127,7 @@ local function boites(page: Frame, menus: any, compagnons: boolean): () -> ()
 		UI.encart(carte, 0, 0, L, 160, 1)
 		UI.cadre(carte, 2, 2, L - 4, 76, hex(if b.prix then "#2d1e55" else "#4a2470"), 5)
 		local vue = UI.cadre(carte, 2, 2, L - 4, 76, nil, 6)
-		Api.modele3d(vue, b.id, { anim = "Repos" })
+		Api.modele3d(vue, b.id, { anim = "Repos", plan = page })
 		UI.texte(carte, string.sub(b.nom, 5), m, 83, C.blanc, 8, "milieu", 6)
 		UI.texte(carte, b.texte, m, 94, hex(Skins.rangs[rang].couleur), 6, "milieu", 6)
 		local h = if menus.tactile then 18 else 15

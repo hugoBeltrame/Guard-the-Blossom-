@@ -127,13 +127,21 @@ return function(parent: Instance, vl: number, vh: number, decalage: number?): Sc
 		table.insert(plans, { c = c, a = a, g = g, d = d })
 	end
 
-	-- cascades : bandes bleues qui défilent
+	-- cascades : bandes bleues qui défilent. Chacune part du bord herbu d'une falaise et finit derrière le sol
+	local CASCADES = { { 104, 129, 12, 68 }, { 34, 148, 8, 50 }, { 515, 113, 12, 82 }, { 592, 131, 8, 66 } }
+	if dec > 0 then
+		for i = 1, 4 do
+			local c = CASCADES[i]
+			table.insert(CASCADES, { c[1] - L, c[2], c[3], c[4] })
+		end
+	end
 	local chutes: { any } = {}
-	for _, c in { { 100, 88, 12, 98 }, { 30, 128, 8, 58 }, { 530, 76, 12, 110 }, { 590, 100, 8, 84 } } do
+	for _, c in CASCADES do
 		local f = UI.cadre(vivant, 0, 0, c[3], c[4], hex("#2f7ff0"), 4)
 		f.ClipsDescendants = true
 		UI.cadre(f, 0, 0, 1, c[4], hex("#a9dcff"), 2)
 		UI.cadre(f, c[3] - 1, 0, 1, c[4], hex("#1b55c0"), 2)
+		UI.cadre(f, 0, 0, c[3], 2, hex("#e4f6ff"), 3)
 		local gouttes: { any } = {}
 		for k = 1, 14 do
 			gouttes[k] = UI.cadre(f, 1 + (k * 5) % (c[3] - 2), 0, if k % 3 == 0 then 2 else 1, 5 + k % 4 * 3, if k % 2 == 0 then hex("#8fd0ff") else hex("#5aa8ff"), 1)
@@ -295,7 +303,7 @@ return function(parent: Instance, vl: number, vh: number, decalage: number?): Sc
 		end,
 		-- déplace la caméra ; les plans lointains bougent moins
 		regard = function(x, y, tout_de_suite)
-			rx, ry = x, y
+			rx, ry = x, math.min(y, 0) -- plus bas, on verrait sous le sol
 			if tout_de_suite then
 				cx, cy = x, y
 			end

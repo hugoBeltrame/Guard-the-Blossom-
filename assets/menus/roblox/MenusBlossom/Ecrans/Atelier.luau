@@ -10,6 +10,15 @@ local Particules = require(M.Particules)
 local UI = require(M.UI)
 local C = UI.C
 
+-- Les armes, murs, tourelles et pièges ont leur vrai modèle ; les matériaux gardent leur dessin
+local function image(parent: Frame, r: Donnees.Recette, cote: number, anime: boolean?)
+	if r.objet then
+		UI.objet(parent, r.image, cote / 2, cote / 2, cote)
+	else
+		Api.modele3d(parent, r.id, { tourne = if anime then 0.12 else nil, zoom = 1.08 })
+	end
+end
+
 return function(parent: Frame, menus: any, arg: any)
 	local voir = arg == "voir"
 	local p = UI.panneau(parent, menus.vl, menus.vh, 400, 214, if voir then "L'ARSENAL" else "TABLE D'ASSEMBLAGE")
@@ -30,7 +39,6 @@ return function(parent: Frame, menus: any, arg: any)
 	local fiche = UI.encart(c, 238, 34, 150, 168, 3)
 	local cases: { [string]: UI.Case } = {}
 	local courant: Donnees.Recette? = nil
-	local occupe = false
 	local actualiserFiche = function() end
 
 	local function possible(r: Donnees.Recette): boolean
@@ -42,40 +50,15 @@ return function(parent: Frame, menus: any, arg: any)
 		return true
 	end
 
-	-- le marteau frappe trois fois, puis l'objet apparaît
-	local function fabriquer(r: Donnees.Recette, im: ImageLabel)
-		occupe = true
-		local marteau = UI.imageC(fiche, "ic_marteau", 108, 16, 12, 2)
-		Anim.boucle(marteau, function(t)
-			local coup = (t / 0.28) % 1
-			marteau.Rotation = -50 + 95 * (if coup < 0.6 then coup / 0.6 else 1 - (coup - 0.6) / 0.4) ^ 2
-			return t > 0.86
-		end)
-		for i = 1, 3 do
-			Anim.apres(fiche, i * 0.28 - 0.1, function()
-				UI.son("fabriquer")
-				Particules.eclat(fiche, 75, 40, 9, "braise", 24)
-				Anim.secouer(im, 3, 0.15)
-				if Etat.v.reglages.secousses then
-					Anim.secouer(p.racine, 1.5, 0.12)
-				end
-			end)
-		end
-		Anim.apres(fiche, 0.9, function()
-			marteau:Destroy()
-			occupe = false
-			Api.actions.Fabriquer:emettre(r.id)
-			local eclair = UI.cadre(fiche, 3, 3, 144, 162, C.blanc, 14)
-			Anim.vers(eclair, 0.35, { BackgroundTransparency = 1 }, Anim.sortie, 0, function()
-				eclair:Destroy()
-			end)
-			Particules.eclat(fiche, 75, 40, 26, "petale", 40)
-			Anim.pulser(im, 0.7)
-			actualiserFiche()
-			local plus = UI.texte(fiche, "+" .. r.donne, 118, 26, C.or_, 16, "milieu", 13)
-			Anim.vers(plus.cadre, 0.9, { Position = UDim2.fromOffset(118, 6) }, Anim.sortie, 0, function()
-				plus.cadre:Destroy()
-			end)
+	-- tout de suite : l'objet est demandé au premier clic, on peut en fabriquer plusieurs à la suite
+	local function fabriquer(r: Donnees.Recette, im: GuiObject)
+		Api.actions.Fabriquer:emettre(r.id)
+		UI.son("fabriquer")
+		Particules.eclat(fiche, 75, 40, 14, "petale", 40)
+		Anim.pulser(im, 0.35)
+		local plus = UI.texte(fiche, "+" .. r.donne, 118, 26, C.or_, 16, "milieu", 13)
+		Anim.vers(plus.cadre, 0.6, { Position = UDim2.fromOffset(118, 6) }, Anim.sortie, 0, function()
+			plus.cadre:Destroy()
 		end)
 	end
 
@@ -96,12 +79,12 @@ return function(parent: Frame, menus: any, arg: any)
 		end)
 		UI.bloc(fiche, 45, 68, 60, 7, UI.C.encre, 2)
 		UI.bloc(fiche, 46, 68, 58, 5, C.rouge, 3)
-		local im = UI.objet(fiche, r.image, 75, 38, 64, 5)
+		local im = UI.cadre(fiche, 75, 37, 72, 64, nil, 5)
+		im.AnchorPoint = Vector2.new(0.5, 0.5)
+		image(im, r, 64, true)
 		Anim.surgir(im)
 		Anim.boucle(im, function(t)
-			if not occupe then
-				im.Position = UDim2.fromOffset(75, 37 + math.sin(t * 2.4) * 2)
-			end
+			im.Position = UDim2.fromOffset(75, 37 + math.sin(t * 2.4) * 2)
 			return false
 		end)
 		local y = 78
@@ -132,9 +115,6 @@ return function(parent: Frame, menus: any, arg: any)
 		local bouton: UI.Bouton? = nil
 		if not voir then
 			bouton = UI.bouton(fiche, "FABRIQUER", 20, 143, 110, 17, function()
-				if occupe then
-					return
-				end
 				if possible(r) then
 					fabriquer(r, im)
 				end
@@ -168,11 +148,12 @@ return function(parent: Frame, menus: any, arg: any)
 		for i, r in f.liste do
 			local x, y = (i - 1) % COLS, (i - 1) // COLS
 			local k = UI.case(grille, 1 + x * (COTE + 2), 2 + y * (COTE + 2), COTE, function()
-				if not occupe then
-					montrer(r)
-				end
+				montrer(r)
 			end)
-			UI.objet(k.contenu, r.image, COTE / 2, COTE / 2, 32)
+			local place = UI.cadre(k.contenu, 2, 2, COTE - 4, COTE - 4, nil, 2)
+			Anim.apres(place, 0.02 * i, function()
+				image(place, r, COTE - 4)
+			end)
 			cases[r.id] = k
 			UI.repere("recette_" .. r.id, k.bouton)
 			if y < 5 then
@@ -184,9 +165,7 @@ return function(parent: Frame, menus: any, arg: any)
 	end
 	for i, f in familles do
 		onglets[i] = UI.bouton(c, "", 9, 32 + (i - 1) * 32, 26, 24, function()
-			if not occupe then
-				ouvrirFamille(i)
-			end
+			ouvrirFamille(i)
 		end, { style = "violet", icone = f.icone, z = 5, petales = false })
 		UI.repere("famille_" .. f.id, onglets[i].cadre)
 	end

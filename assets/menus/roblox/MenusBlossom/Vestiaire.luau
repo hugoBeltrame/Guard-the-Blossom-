@@ -35,11 +35,19 @@ return function(page: Frame, menus: any): () -> ()
 			local b = UI.bouton(carte, "À TROUVER", 5, 66 - h - 2, 68, h, function()
 				Api.actions.Skin:emettre(t.id, arme)
 			end, { style = "vert", z = 6, petales = false, taille = if Etat.v.styles[id] then 8 else 6 })
-			local vue = Api.modele3d(UI.cadre(carte, 4, 4, 70, 34, nil, 5), arme, { theme = t.id, ombre = not Etat.v.styles[id] })
+			local place = UI.cadre(carte, 4, 4, 70, 34, nil, 5)
+			local vue: { tourner: (number?) -> () }? = nil
+			Anim.apres(place, 0.03 * i, function()
+				local v = Api.modele3d(place, arme, { theme = t.id, ombre = not Etat.v.styles[id] })
+				v.tourner(if Etat.v.porte["skin_" .. arme] == t.id then 0.2 else nil)
+				vue = v
+			end)
 			table.insert(cartes, function()
 				local a, porte = Etat.v.styles[id] == true, Etat.v.porte["skin_" .. arme] == t.id
 				tour.Visible = porte
-				vue.tourner(if porte then 0.2 else nil)
+				if vue then
+					vue.tourner(if porte then 0.2 else nil)
+				end
 				b.actif(a)
 				if a then
 					b.texte(if porte then "ENLEVER" else "PORTER")

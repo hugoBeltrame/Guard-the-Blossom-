@@ -4,7 +4,6 @@ local M = script.Parent.Parent
 local A = require(M.Ameliorations)
 local Anim = require(M.Anim)
 local Api = require(M.Api)
-local Dessins = require(M.Dessins)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
@@ -63,25 +62,12 @@ return function(parent: Frame, menus: any)
 		local y0 = if d.vole then 40 else 50
 		local ombre = UI.cadre(fen, 100, 84, 56, 4, hex("#143a22"), 4)
 		ombre.AnchorPoint = Vector2.new(0.5, 0)
-		local dessin = Dessins.existe("ins_" .. d.id .. "_0")
-		local im: GuiObject
-		if dessin then
-			im = UI.imageC(fen, "ins_" .. d.id .. "_0", -80, y0, 5, cote / 48)
-		else
-			-- les derniers insectes n'ont pas de dessin : on montre leur modèle
-			im = UI.cadre(fen, -80, y0, cote, cote, nil, 5)
-			im.AnchorPoint = Vector2.new(0.5, 0.5)
-			Api.modele3d(im, d.id, { anim = "Marche", face = 60, zoom = 1.1 })
-		end
-		local f0 = 0
+		local im = UI.cadre(fen, -80, y0, cote, cote, nil, 5)
+		im.AnchorPoint = Vector2.new(0.5, 0.5)
+		Api.modele3d(im, d.id, { anim = "Marche", face = 60, zoom = 1.1 })
 		local x = -80
 		Anim.boucle(im, function(t, dt)
 			x += (100 - x) * math.min(1, dt * 5)
-			local f = math.floor(t * (if d.vole then 16 else 11)) % 6
-			if dessin and f ~= f0 then
-				f0 = f
-				Dessins.poser(im :: ImageLabel, "ins_" .. d.id .. "_" .. f)
-			end
 			im.Position = UDim2.fromOffset(x, y0 + (if d.vole then math.sin(t * 2.6) * 6 else 0))
 			ombre.Position = UDim2.fromOffset(x, 84)
 			for i, g in touffes do
@@ -113,31 +99,20 @@ return function(parent: Frame, menus: any)
 		local k: any = UI.case(liste, 1 + x * (COTE + 2), 2 + y * (COTE + 14), COTE, function()
 			montrer(i)
 		end)
-		local dessin = Dessins.existe("ins_" .. d.id .. "_0")
-		local im: GuiObject = if dessin then UI.objet(k.contenu, "ins_" .. d.id .. "_0", COTE / 2, COTE / 2, 36) else UI.cadre(k.contenu, 1, 1, COTE - 2, COTE - 2)
+		local im = UI.cadre(k.contenu, 1, 1, COTE - 2, COTE - 2)
+		local pose = false
 		local inconnu = UI.texte(k.contenu, "?", COTE / 2, COTE / 2 - 8, C.gris, 16, "milieu", 4)
 		k.montrer = function()
 			local connu = Etat.v.decouverts[d.id] == true
 			im.Visible, inconnu.cadre.Visible = connu, not connu
-			if connu and not dessin and #im:GetChildren() == 0 then
-				Api.modele3d(im, d.id, { face = -26 })
+			if connu and not pose then
+				pose = true
+				-- un par image : les cinquante d'un coup bloqueraient l'ouverture
+				Anim.apres(im, 0.02 * i, function()
+					Api.modele3d(im, d.id, { face = -26, haut = 0.3 })
+				end)
 			end
 		end
-		-- la vignette s'anime au survol
-		local survol = false
-		k.bouton.MouseEnter:Connect(function()
-			if not dessin then
-				return
-			end
-			survol = true
-			Anim.boucle(im, function(t)
-				Dessins.poser(im :: ImageLabel, "ins_" .. d.id .. "_" .. math.floor(t * 12) % 6)
-				return not survol
-			end)
-		end)
-		k.bouton.MouseLeave:Connect(function()
-			survol = false
-		end)
 		if d.boss then
 			UI.texte(liste, "BOSS", 1 + x * (COTE + 2) + COTE / 2, 4 + y * (COTE + 14) + COTE, hex("#ff8a8a"), 6, "milieu")
 		end

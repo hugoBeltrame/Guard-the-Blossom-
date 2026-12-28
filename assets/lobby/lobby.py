@@ -275,7 +275,7 @@ def build():
     m.proto("LobbyErable", F.round_tree(4))
     m.proto("LobbyBonsai", F.bonsai(8))
     arbres = [("LobbyCerisierA", -52, 3), ("LobbyCerisierB", 52, 3), ("LobbyCerisierB", -18, -46), ("LobbyCerisierA", 19, -46),
-              ("LobbyErable", -44, 33), ("LobbyErable", 44, 33), ("LobbyBonsai", -19, 47), ("LobbyBonsai", 20, 46),
+              ("LobbyErable", -39.6, 29.7), ("LobbyErable", 39.6, 29.7), ("LobbyBonsai", -19, 47), ("LobbyBonsai", 20, 46),
               ("LobbyBonsai", -36, -37), ("LobbyCerisierA", 37, -37)]
     for k, (nom, x, y) in enumerate(arbres):
         m.put(nom, x, y, None, k * 1.3, .95 + .1 * (k % 3), vent(k), (2.4, 2.4, 9))
@@ -315,10 +315,10 @@ def build():
 
     # la barriere fait le tour, et un mur invisible derriere empeche de tomber
     m.proto("LobbyBarriere", P.fence())
-    n = 44
+    # un vrai cercle, juste avant le bord le plus creux : les 42 morceaux se touchent
+    n, r = 42, 56
     for k in range(n):
-        a = (k + .5) / n * math.tau
-        r = float(rayon_bord(a)) - 2.4
+        a = k / n * math.tau
         x, y = r * math.cos(a), r * math.sin(a)
         m.put("LobbyBarriere", x, y, None, a + math.pi / 2, 1.03)
         z = m.places[-1]["p"][2]
