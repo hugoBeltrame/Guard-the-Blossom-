@@ -893,14 +893,14 @@ remplace("duel_haut_Colosse", "dev_voyage", 9, { chauffe = 5, cam = trajet({
 	{ 5.2, V(18, 42, 104), V(-20, 46, 0), 62 }, { 7.4, V(-66, 42, 118), V(-150, 52, 45), 60 }, { 9, V(-128, 38, 106), V(-230, 62, 60), 58 } }) })
 -- trois géants par scène, un gros plan chacun : nom, altitude, hauteur visée, recul, hauteur de la caméra, angle
 local GROS = {
-	{ "duel_coups_Colosse", "dev_boss1", { { "Colosse", 0, 13, 50, 9, -16 }, { "Reine", 10, 17, 48, 13, 18 }, { "Lucane", 0, 9, 42, 8, -20 } } },
-	{ "duel_sol_Colosse", "dev_boss2", { { "Phalene", 10, 17, 46, 11, 14 }, { "Ryu", 10, 18, 54, 12, -18 }, { "Shogun", 0, 16, 48, 8, 10 } } },
+	{ "duel_coups_Colosse", "dev_boss1", { { "Colosse", 0, 16, 67, 11, -16 }, { "Reine", 10, 18, 64, 13, 18 }, { "Lucane", 0, 11, 58, 10, -18 } } },
+	{ "duel_sol_Colosse", "dev_boss2", { { "Phalene", 10, 16, 40, 11, 14 }, { "Ryu", 10, 19, 66, 12, -18 }, { "Shogun", 0, 20, 64, 9, 10 } } },
 }
 for _, g in GROS do
 	local qui = g[3]
 	remplace(g[1], g[2], 3.6, { chauffe = 4,
 		prepare = function(c)
-			c.masquer(nil, -48, 48, 108, 222)
+			c.masquer(nil, -48, 48, 108, 250)
 			for n, b in qui do
 				c.notes[n] = c.acteur(b[1], CFrame.new(0, if n == 1 then c.sol(0, 140) + b[2] else -70, 140) * FACE, { anim = "Repos" })
 			end

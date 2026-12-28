@@ -231,13 +231,17 @@ end
 local poses = {}
 local function gestes(corps, voulus)
 	for m, base in poses do
-		m.C0 = base
+		if m:IsA("Attachment") then m.CFrame = base else m.C0 = base end
 	end
 	table.clear(poses)
 	for _, m in if voulus then corps:GetDescendants() else {} do
 		if m:IsA("Motor6D") and voulus[m.Name] then
 			poses[m] = m.C0
 			m.C0 *= voulus[m.Name]
+		elseif m:IsA("AnimationConstraint") and voulus[m.Name] and m.Attachment0 then -- avatars récents
+			local a = m.Attachment0
+			poses[a] = a.CFrame
+			a.CFrame *= voulus[m.Name]
 		end
 	end
 end

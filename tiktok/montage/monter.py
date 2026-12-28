@@ -83,6 +83,15 @@ def plan_lent(pl, nb):
     yield from lire(pl[0], pl[1], nb, pl[3], f"transpose=2,scale={L}:{H}:flags=lanczos,eq=gamma={1.18 if est_nuit(pl[0]) and pl[0] != 'lent_nuit' else 1},{NET}", L, H)
 
 
+def rapprocher(images, zoom, cx, cy, debut, fin):
+    """Un plan un peu recadré sur un point (en part de l'image), qui retrouve tout doucement son cadre entre debut et fin."""
+    for j, img in enumerate(images):
+        k = min(1, max(0, (j / FPS - debut) / (fin - debut)))
+        z = zoom + (1 - zoom) * k * k * (3 - 2 * k)
+        m = np.float32([[z, 0, L * cx * (1 - z)], [0, z, H * cy * (1 - z)]])
+        yield img if z < 1.0005 else cv2.warpAffine(img, m, (L, H), flags=cv2.INTER_CUBIC)
+
+
 LL, LH = 1920, 1080  # les vidéos larges
 
 
@@ -163,7 +172,10 @@ def monter(n):
                                  "-movflags", "+faststart", sortie], stdin=subprocess.PIPE)
     j = 0
     for k, pl in enumerate(v["plans"]):
-        for img in MODELES[v["style"]](pl, coupes[k + 1] - coupes[k]):
+        images = MODELES[v["style"]](pl, coupes[k + 1] - coupes[k])
+        if len(pl) > 4:
+            images = rapprocher(images, *pl[4])
+        for img in images:
             if large:
                 inverser(img, zone, k_mot)
                 rideau(img, j / FPS, duree, v.get("ouvre", 0.45))

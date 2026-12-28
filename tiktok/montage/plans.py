@@ -84,9 +84,11 @@ VIDEOS = {
         ("loin_chemin", 0.4, 6, 1), ("loin_nuit_tombe", 0.9, 6, 1.2), ("loin_colonne", 0.1, 6, 1), ("loin_combat", 0.4, 5, 1), ("loin_vague_ciel", 0.2, 5, 1)]},
     # comme l'exemple de hugo du 28/12 à 20h04 (@elfpy_) : les devs sur des caisses, le ciel, la map, les gros plans
     40: {"nom": "what-1-developer-can-create", "style": "lent", "musique": "august", "titre": "What 1 developer can create\nin 1 month", "taille": 68, "hauteur": 0.25, "plans": [
-        ("dev_intro", 0, 6.1, 1), ("dev_ciel", 0.1, 3.5, 1), ("lent_base", 0.5, 1.4, 1), ("lent_tourelles", 0.9, 1.4, 1), ("lent_sanctuaire", 0.5, 1.4, 1),
-        ("dev_voyage", 0, 9, 1), ("dev_boss1", 0, 3.6, 1), ("dev_boss2", 0, 3.6, 1)]},
+        ("dev_intro", 0, 6.0, 1, (1.24, 0.45, 0.37, 3.9, 5.5)), ("dev_ciel", 0.1, 3.5, 1), ("lent_base", 0.5, 1.4, 1), ("lent_tourelles", 0.9, 1.4, 1), ("lent_sanctuaire", 0.5, 1.4, 1),
+        ("dev_voyage", 0, 9, 1), ("dev_boss1", 0, 3.6, 1, (1.12, 0.5, 0, 90, 91)), ("dev_boss2", 0, 3.2, 1, (1.12, 0.5, 0, 90, 91))]},
 }
+# la même sans la durée, au cas où le jeu a pris plus d'un mois
+VIDEOS[41] = VIDEOS[40] | {"nom": "what-1-developer-can-create-sans-duree", "titre": "What 1 developer\ncan create"}
 
 
 def controle():
