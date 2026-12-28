@@ -136,7 +136,7 @@ function Sig:tirer(...)
 end
 
 ---------------------------------------------------------------- instances
-local ecran = { l = 960, h = 540, barre = 0 }
+local ecran = { l = 960, h = 540, barre = 0, encoche = 0 }
 local BLANC, NOIR = col(1, 1, 1), col(0, 0, 0)
 local GUI = {
 	Position = udim2(0, 0, 0, 0), Size = udim2(0, 0, 0, 0), AnchorPoint = vec2(0, 0), Rotation = 0, ZIndex = 1, Visible = true,
@@ -167,8 +167,9 @@ local function abs(i)
 	-- renvoie centre x, centre y, largeur, hauteur, échelle reçue par les enfants
 	local p = i._p
 	if i.ClassName == "ScreenGui" then
-		local h0 = if p.ScreenInsets and p.ScreenInsets.Name == "DeviceSafeInsets" then 0 else 0
-		return 0, h0, ecran.l, ecran.h - h0, 1
+		-- l'encoche d'un téléphone couché : les deux côtés, et la barre du bas
+		local e = if p.ScreenInsets and p.ScreenInsets.Name == "DeviceSafeInsets" then ecran.encoche else 0
+		return e, 0, ecran.l - 2 * e, ecran.h - (if e > 0 then 21 else 0), 1
 	end
 	local px, py, pl, ph, e = abs(i._parent)
 	local u = i._ech
@@ -577,7 +578,8 @@ end, function(code)
 	local Api = G.require(instances["MenusBlossom/Api"])
 	local Demo = G.require(instances["MenusBlossom/Demo"])
 	local c = string.split(code, " ")
-	if c[1] == "ouvrir" then Api.ouvrir(c[2], c[3])
+	if c[1] == "encoche" then ecran.encoche = tonumber(c[2])
+	elseif c[1] == "ouvrir" then Api.ouvrir(c[2], c[3])
 	elseif c[1] == "fermer" then Api.fermer()
 	elseif c[1] == "titre" then Demo.arreter() Api.titre()
 	elseif c[1] == "groupe" then Demo.arreter() Api.lobby()

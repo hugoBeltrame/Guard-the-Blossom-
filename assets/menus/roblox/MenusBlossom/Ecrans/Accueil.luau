@@ -30,7 +30,7 @@ return function(parent: Frame, menus: any)
 	for i, b in liste do
 		-- au doigt, deux rangées : le bas à gauche est au pouce qui fait marcher
 		local col, rang = if menus.tactile then (i - 1) % 3 else 0, if menus.tactile then (i - 1) // 3 else i - 1
-		local bx, by = x + col * 50 + (if menus.tactile then 14 else 0), y + 23 + rang * (cote + (if menus.tactile then 14 else 7))
+		local bx, by = x + col * 58 + (if menus.tactile then 14 else 0), y + 23 + rang * (cote + (if menus.tactile then 14 else 7))
 		local function ouvrir()
 			menus.ouvrir(b[1])
 		end

@@ -124,6 +124,15 @@ return function(parent: Frame, menus: any)
 			montrer(f.id)
 		end, { style = "violet", petales = false })
 	end
+	menus.onglet = function(d: number): GuiObject
+		local n = 1
+		for i, f in ONGLETS do
+			n = if f.id == Etat.v.familleStyle then i else n
+		end
+		local id = ONGLETS[(n - 1 + d) % #ONGLETS + 1].id
+		montrer(id)
+		return onglets[id].cadre
+	end
 	local function actualiser()
 		solde.poser(tostring(Etat.v.pieces))
 		for _, f in cartes do

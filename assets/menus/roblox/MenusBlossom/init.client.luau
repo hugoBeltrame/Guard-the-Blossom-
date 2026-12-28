@@ -189,6 +189,7 @@ function menus.ouvrir(nom: string, arg: any)
 	cadre.Name = nom
 	enclos(cadre)
 	UI.foyer = nil
+	menus.onglet = nil
 	calque = { nom = nom, arg = arg, cadre = cadre, fermer = nil }
 	local fermer = ECRANS[nom](cadre, menus, arg)
 	if calque and calque.cadre == cadre then
@@ -199,7 +200,7 @@ function menus.ouvrir(nom: string, arg: any)
 		bas.Visible = false
 	else
 		if Appareil.mode == "manette" then
-			UI.texte(cadre, `{menus.touche("valider")} : CHOISIR    {menus.touche("fermer")} : FERMER`, menus.vl / 2, menus.vh - 12, UI.C.rosePale, 8, "milieu", 20)
+			UI.texte(cadre, `{if menus.onglet then `{menus.touche("precedent")} {menus.touche("suivant")} : ONGLETS    ` else ""}{menus.touche("valider")} : CHOISIR    {menus.touche("fermer")} : FERMER`, menus.vl / 2, menus.vh - 12, UI.C.rosePale, 8, "milieu", 20)
 		end
 		voile.Visible = true
 		Anim.vers(voile, 0.3, { BackgroundTransparency = 0.45 })
@@ -416,6 +417,17 @@ Anim.boucle(racine, function(t)
 	return false
 end)
 
+-- Le stick et le saut de Roblox disparaissent derrière un menu : un doigt posé dessus ne fait plus marcher
+local libre = true
+Anim.boucle(racine, function()
+	local oui = not passage and (if calque then calque.nom == "construction" else base.nom == nil or base.nom == "jeu")
+	if oui ~= libre then
+		libre = oui
+		GuiService.TouchControlsEnabled = oui
+	end
+	return false
+end)
+
 local dernier: { x: number, y: number }? = nil -- où était le choix : s'il disparaît, on reprend le bouton le plus proche
 local dernierLieu: Instance? = nil
 local depuis = 0
@@ -485,9 +497,13 @@ UserInputService.InputBegan:Connect(function(input)
 		return
 	end
 	local K, k = Config.manette, input.KeyCode
+	local onglet: ((number) -> GuiObject)? = menus.onglet :: any -- renvoie le bouton de la page montrée
 	if calque and calque.nom ~= "construction" then
 		if k == K.fermer then
 			menus.fermer()
+		elseif onglet and (k == K.suivant or k == K.precedent) then
+			UI.son("clic")
+			GuiService.SelectedObject = onglet(if k == K.suivant then 1 else -1)
 		end
 		return
 	end

@@ -175,6 +175,15 @@ return function(parent: Frame, menus: any, arg: any)
 		UI.repere("famille_" .. f.id, onglets[i].cadre)
 	end
 	ouvrirFamille(1, true)
+	menus.onglet = function(d: number): GuiObject
+		local n = 1
+		for i, f in familles do
+			n = if f.id == Etat.v.atelier.famille then i else n
+		end
+		n = (n - 1 + d) % #familles + 1
+		ouvrirFamille(n)
+		return onglets[n].cadre
+	end
 	UI.foyer = cases[familles[1].liste[1].id].bouton
 	-- ce qui est dans le trou sert aussi à fabriquer
 	for _, cle in { "sac", "trou" } do

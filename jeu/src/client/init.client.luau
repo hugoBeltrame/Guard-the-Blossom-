@@ -1,6 +1,7 @@
 --!strict
 -- Relie les menus, les commandes et le serveur, et fait avancer tous les dessins à chaque image.
 local ContentProvider = game:GetService("ContentProvider")
+local HapticService = game:GetService("HapticService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -504,6 +505,19 @@ Etat.quand(script, "reglages", function(r: any)
 	Sons.volumes(r.musique, r.effets)
 end)
 
+-- La manette tremble, sauf si les secousses sont coupées dans les réglages
+local function vibrer(force: number, duree: number)
+	if Appareil.mode ~= "manette" or Etat.v.reglages.secousses == false then
+		return
+	end
+	pcall(function()
+		HapticService:SetMotor(Enum.UserInputType.Gamepad1, Enum.VibrationMotor.Large, force)
+		task.delay(duree, function()
+			HapticService:SetMotor(Enum.UserInputType.Gamepad1, Enum.VibrationMotor.Large, 0)
+		end)
+	end)
+end
+
 -- Aïe
 local function corps(c: Model)
 	local h = c:WaitForChild("Humanoid", 10) :: Humanoid?
@@ -512,6 +526,7 @@ local function corps(c: Model)
 		h.HealthChanged:Connect(function(n)
 			if n < pv - 1 then
 				Sons.jouer("joueur_touche")
+				vibrer(0.6, 0.18)
 			end
 			pv = n
 		end)

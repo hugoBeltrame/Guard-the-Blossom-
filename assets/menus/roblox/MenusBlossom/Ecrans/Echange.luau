@@ -131,7 +131,7 @@ return function(parent: Frame, menus: any)
 				end else nil),
 				place = nil,
 			}
-			cases[i].case.bouton.Selectable = mienne
+			cases[i].case.bouton.Selectable = false
 			cases[i].case.bouton.ZIndex = 5
 		end
 		UI.piece(f, 14, 60, 6)
@@ -152,6 +152,7 @@ return function(parent: Frame, menus: any)
 			pieces.poser(tostring(o.pieces))
 			for i = 1, MAX do
 				local id = o.objets[i]
+				cases[i].case.bouton.Selectable = mienne and id ~= nil -- la manette saute les cases vides
 				if poses[i] ~= id then
 					local k = cases[i]
 					if k.place then
@@ -250,16 +251,17 @@ return function(parent: Frame, menus: any)
 		end
 		numero = math.min(numero, total)
 		if total > 1 then
+			local g = if menus.tactile then 4 else 0 -- plus gros au doigt
 			local n = UI.texte(page, `{numero}/{total}`, 392, 104, C.blanc, 6, "milieu")
 			local function tourner(d: number)
 				numero = (numero - 1 + d) % total + 1
 				n.poser(`{numero}/{total}`)
 				montrer()
 			end
-			UI.bouton(page, "", 356, 100, 18, 10, function()
+			UI.bouton(page, "", 354 - g, 100 - g / 2, 20 + g, 10 + g / 2, function()
 				tourner(-1)
 			end, { style = "rose", icone = "ic_flecheg", petales = false })
-			UI.bouton(page, "", 409, 100, 18, 10, function()
+			UI.bouton(page, "", 406, 100 - g / 2, 20, 10 + g / 2, function()
 				tourner(1)
 			end, { style = "rose", icone = "ic_fleche", petales = false })
 		end
