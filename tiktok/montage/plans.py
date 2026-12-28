@@ -25,7 +25,7 @@ MUSIQUES = {
 #   cadre     : le jeu presque carré au milieu, la même image floue autour, titre au-dessus et nom dessous (plans en temps de musique)
 #   telephone : le vrai jeu avec son interface, d'un seul coup, comme filmé sur l'écran (plan en secondes)
 def duel(b):
-    return [(f"duel_dos_{b}", 0.0, 5, 1), (f"duel_face_{b}", 0.1, 3, 1), (f"duel_coups_{b}", 0.05, 4, 1), (f"duel_haut_{b}", 0.1, 4, 1), (f"duel_sol_{b}", 0.1, 4, 1), (f"duel_dos_{b}", 0.9, 3, 1.0)]
+    return [(f"duel_dos_{b}", 0.0, 5, 1), (f"duel_face_{b}", 0.1, 3, 1), (f"duel_coups_{b}", 0.05, 4, 1), (f"duel_haut_{b}", 0.0, 2, 1), (f"duel_sol_{b}", 0.1, 4, 1), (f"duel_dos_{b}", 0.35, 5, 1)]
 
 
 SOUS = "bientôt dans Guard the Blossom !"

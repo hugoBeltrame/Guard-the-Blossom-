@@ -98,6 +98,30 @@ end
 
 local Outils = { sol = sol, chemin = chemin, trajet = trajet, orbite = orbite, H = H, Modeles = Modeles, Catalogue = Catalogue, Armes = Armes, Effets = Effets, moi = moi }
 
+-- objets du décor retirés du champ (seulement à l'écran) ; ils reviennent à la scène suivante
+local masques = {}
+local function demasquer()
+	for _, p in masques do
+		p.LocalTransparencyModifier = 0
+	end
+	table.clear(masques)
+end
+-- noms : { Lanterne = true } ou nil pour tout sauf le sol ; puis la zone
+local function masquer(noms, x0, x1, z0, z1)
+	for _, m in workspace.Map:GetChildren() do
+		if (noms and noms[m.Name]) or (not noms and not string.find(m.Name, "^Sol_") and m.Name ~= "Collisions" and not string.find(m.Name, "^Eau")) then
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") and p.Position.X > x0 and p.Position.X < x1 and p.Position.Z > z0 and p.Position.Z < z1 then
+					p.LocalTransparencyModifier = 1
+					table.insert(masques, p)
+				end
+			end
+		end
+	end
+end
+
+Outils.masquer = masquer
+
 local function nouveau()
 	local c = { acteurs = {}, notes = {} }
 	setmetatable(c, { __index = Outils })
@@ -311,6 +335,7 @@ local function filmer(Scenes, nom, rythme, essai)
 		return
 	end
 	dire("prépare " .. nom)
+	demasquer()
 	local c = nouveau()
 	workspace:SetAttribute("Special", nil)
 	workspace:SetAttribute("Nuit", false)

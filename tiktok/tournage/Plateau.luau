@@ -26,6 +26,14 @@ local function riche()
 	Inventaire.trou = {}
 	Inventaire.offrir(plein)
 end
+-- le personnage ne prend pas de coups pendant une scène
+local function proteger(j)
+	local c = j.Character
+	if c and not c:FindFirstChild("ProtectionTournage") then
+		local f = Instance.new("ForceField")
+		f.Name, f.Visible, f.Parent = "ProtectionTournage", false, c
+	end
+end
 local O = {}
 function O.partie(j)
 	if not Partie.active then
@@ -36,6 +44,7 @@ function O.partie(j)
 	return true
 end
 function O.vider(j)
+	proteger(j)
 	if Partie.active then
 		Insectes.vider()
 		Construction.vider()
@@ -114,6 +123,7 @@ function O.zone(j, pos, rayon, degats)
 	return true
 end
 function O.joueur(j, pos)
+	proteger(j)
 	local r = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
 	if r then
 		r.Anchored = true

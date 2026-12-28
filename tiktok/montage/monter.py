@@ -94,7 +94,7 @@ CADRE_H = 960
 
 
 def plan_cadre(pl, nb):
-    for img in lire(pl[0], pl[1], nb, pl[3], f"crop=ih*9/8:ih,scale={L}:{CADRE_H}:flags=lanczos,{NET}", L, CADRE_H):
+    for img in lire(pl[0], pl[1], nb, pl[3], f"crop=ih*9/8:ih,scale={L}:{CADRE_H}:flags=lanczos,eq=gamma=1.18:saturation=1.05,{NET}", L, CADRE_H):
         # la même image, agrandie et très floue, remplit le haut et le bas
         petit = cv2.resize(img, (68, 60), interpolation=cv2.INTER_AREA)
         fond = cv2.GaussianBlur(cv2.resize(petit, (136, 120)), (0, 0), 3.2)[:, 34:102]
@@ -105,7 +105,7 @@ def plan_cadre(pl, nb):
 
 def plan_telephone(pl, nb):
     l, h = 660, 1062
-    for j, img in enumerate(lire(pl[0], pl[1], nb, pl[3], f"crop={l}:{h}", l, h)):
+    for j, img in enumerate(lire(pl[0], pl[1], nb, pl[3], f"crop={l}:{h},eq=gamma=1.12", l, h)):
         t = j / FPS
         # une main qui tient le téléphone : jamais tout à fait immobile
         s = 1.70 + 0.012 * np.sin(t * 0.9)
