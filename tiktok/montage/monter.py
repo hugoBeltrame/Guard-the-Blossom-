@@ -1,4 +1,4 @@
-"""Monte un TikTok : plans calés sur le rythme, titre, bruitages, musique. python3 monter.py <numéro> [...]"""
+"""Monte un TikTok : plans calés sur le rythme, titre. Sans son : hugo le choisit dans TikTok. python3 monter.py <numéro> [...]"""
 import subprocess
 import sys
 from pathlib import Path
@@ -9,16 +9,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 import plans as P
 
-L, H, FPS, SR = 1080, 1920, 60, 48000
-SRC, MUS, OUT, POLICE = Path("/tmp/tk/src"), Path("/tmp/mus/src"), Path(__import__("os").environ.get("SORTIE", "/mnt/project-files/tiktok/videos")), "/tmp/tk/f/tt.ttf"
+L, H, FPS = 1080, 1920, 60
+SRC, OUT, POLICE = Path("/tmp/tk/src"), Path(__import__("os").environ.get("SORTIE", "/mnt/project-files/tiktok/videos")), "/tmp/tk/f/tt.ttf"
 FF = ["ffmpeg", "-v", "error", "-nostdin"]
-
-
-# ---------------------------------------------------------------- son
-def lire_son(f, debut=0.0, duree=None):
-    c = FF + (["-ss", str(debut)] if debut else []) + ["-i", str(f)] + (["-t", str(duree)] if duree else [])
-    b = subprocess.run(c + ["-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True).stdout
-    return np.frombuffer(b, np.float32).reshape(-1, 2).copy()
 
 
 # ---------------------------------------------------------------- texte
@@ -141,7 +134,7 @@ MODELES = {"lent": plan_lent, "large": plan_large}
 
 def monter(n):
     v = P.VIDEOS[n]
-    mus, bpm, t0 = P.MUSIQUES[v["musique"]]
+    _, bpm, _ = P.MUSIQUES[v["musique"]]
     large = v["style"] == "large"
     l, h = (LL, LH) if large else (L, H)
     unite = 60 / bpm if large else 1
@@ -150,16 +143,8 @@ def monter(n):
         total += pl[2]
         coupes.append(round(total * unite * FPS))
     duree = coupes[-1] / FPS
-    nb = int(duree * SR)
 
-    son = lire_son(MUS / mus, t0, duree + 0.2)[:nb]
-    son = np.pad(son, ((0, nb - len(son)), (0, 0)))
-    son *= (0.8 if large else 0.6) / max(1e-3, np.percentile(np.abs(son), 99.7))
-    son[:2400] *= np.linspace(0, 1, 2400)[:, None]
-    son[-int(0.5 * SR):] *= np.linspace(1, 0, int(0.5 * SR))[:, None]
     nom = f"{n:02d}-{v['nom']}"
-    wav = Path(f"/tmp/tk/{nom}.f32")
-    wav.write_bytes(np.tanh(son).astype(np.float32).tobytes())
 
     if large:
         zone, k_mot = masque(v["titre"], v["police"], 1080 if len(v["titre"]) < 7 else 1400)
@@ -168,10 +153,9 @@ def monter(n):
     OUT.mkdir(parents=True, exist_ok=True)
     sortie = f"/tmp/tk/{nom}.mp4"
     enc = subprocess.Popen(FF + ["-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{l}x{h}", "-r", str(FPS), "-i", "-",
-                                 "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(wav),
                                  "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "24M", "-bufsize", "48M", "-pix_fmt", "yuv420p",
                                  "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                                 "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", sortie], stdin=subprocess.PIPE)
+                                 "-movflags", "+faststart", sortie], stdin=subprocess.PIPE)
     j = 0
     for k, pl in enumerate(v["plans"]):
         for img in MODELES[v["style"]](pl, coupes[k + 1] - coupes[k]):
