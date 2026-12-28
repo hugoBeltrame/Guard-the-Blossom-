@@ -20,6 +20,7 @@ local Memoire = require(script.Memoire)
 local Monde = require(script.Monde)
 local Partie = require(script.Partie)
 local Progres = require(script.Progres)
+local Troc = require(script.Troc)
 local Tuto = require(script.Tuto)
 local Voyage = require(script.Voyage)
 
@@ -77,6 +78,7 @@ end
 
 Players.PlayerRemoving:Connect(function(j)
 	prets[j] = nil
+	Troc.quitter(j)
 	Lobby.oublier(j)
 	Partie.quitter(j)
 	Inventaire.oublier(j)
@@ -120,6 +122,7 @@ local function faireTuto(j: Player)
 		return
 	end
 	Lobby.oublier(j)
+	Troc.quitter(j)
 	if RunService:IsStudio() then
 		Lobby.fermer()
 		Partie.lancer(Tuto.derouler)
@@ -177,6 +180,7 @@ Reseau.quand("PrendreCadeau", limiter(2, Progres.prendre))
 Reseau.quand("Classement", limiter(1, function(j)
 	Reseau.a(j, "Etat", "classement", Classement.lire() or false)
 end))
+Reseau.quand("Troc", limiter(12, Troc.demander))
 Reseau.quand("QuitterGroupe", limiter(4, Lobby.quitter))
 Reseau.quand("Frapper", limiter(12, enJeu(Combat.frapper)))
 Reseau.quand("ChoisirCase", limiter(20, enJeu(function(j, n)

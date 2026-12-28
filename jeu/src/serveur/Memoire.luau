@@ -10,7 +10,7 @@ local Memoire = {}
 
 export type Profil = {
 	pieces: number, niveaux: { [string]: number }, insectes: { [string]: boolean }, tuto: boolean,
-	styles: { [string]: boolean }, -- achetés ou gagnés
+	styles: { [string]: boolean }, -- achetés ou gagnés ; dans `reste`, false : donné à un autre joueur
 	porte: { [string]: string }, -- famille -> style porté, "" pour rien
 	cadeau: { n: number, date: number }, -- cadeaux du jour déjà pris, et jour du dernier
 	record: number, -- plus grand nombre de nuits en mode sans fin
@@ -43,8 +43,9 @@ local function coffre(): DataStore?
 	return if ok then res else nil
 end
 
--- Ajoute `plus` à `p`, sur place : les constructions gardent un lien vers la table des niveaux
-local function ajouter(p: Profil, plus: Profil)
+-- Ajoute `plus` à `p`, sur place : les constructions gardent un lien vers la table des niveaux.
+-- `reste` : `p` est lui aussi une liste de changements, il doit se souvenir de ce qui a été donné (styles à `false`).
+local function ajouter(p: Profil, plus: Profil, reste: boolean?)
 	p.pieces += plus.pieces
 	for id, n in plus.niveaux do
 		p.niveaux[id] = (p.niveaux[id] or 0) + n
@@ -53,8 +54,8 @@ local function ajouter(p: Profil, plus: Profil)
 		p.insectes[id] = true
 	end
 	p.tuto = p.tuto or plus.tuto
-	for id in plus.styles do
-		p.styles[id] = true
+	for id, a in plus.styles do
+		p.styles[id] = if a then true elseif reste then false else nil :: any
 	end
 	for famille, id in plus.porte do
 		p.porte[famille] = id
@@ -184,7 +185,7 @@ function Memoire.changer(j: Player, plus: Ajout)
 			credits = plus.credits or {}, achats = plus.achats or {}, reglages = plus.reglages or {},
 		}
 		ajouter(f.vu, p)
-		ajouter(f.reste, p)
+		ajouter(f.reste, p, true)
 		f.change = true
 	end
 end
@@ -214,7 +215,8 @@ local function garder(j: Player, f: Fiche)
 	end)
 	if not ok then
 		-- rien n'est perdu : on réessaiera avec la suite
-		ajouter(f.reste, envoi)
+		ajouter(envoi, f.reste, true) -- ce qui a changé entre-temps passe par-dessus
+		f.reste = envoi
 		f.change = true
 		if not RunService:IsStudio() then
 			warn("Profil non gardé : " .. tostring(erreur))

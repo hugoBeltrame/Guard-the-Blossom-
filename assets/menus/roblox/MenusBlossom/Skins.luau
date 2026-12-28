@@ -77,6 +77,37 @@ function K.lot(id: string): { nom: string, rang: number }
 	return K.theme[id] or Styles.par[id] :: any
 end
 
+-- Tout ce qui s'échange entre joueurs : un skin d'arme, un compagnon ou une fleur
+export type Objet = { id: string, nom: string, rang: number, genre: string, theme: string?, arme: string?, style: any }
+function K.objet(id: string): Objet?
+	local theme, arme = string.match(id, "^skin_(%a+)_(%a+)$")
+	if theme and arme then
+		local t = K.theme[theme]
+		return if t and K.arme[arme] then { id = id, nom = `{K.arme[arme]} {t.nom}`, rang = t.rang, genre = "skin", theme = theme, arme = arme } else nil
+	end
+	local s = Styles.par[id]
+	return if s then { id = id, nom = s.nom, rang = s.rang or (if (s.prix or 0) >= 600 then 3 else 2), genre = s.famille, style = s } else nil
+end
+-- Tous, dans l'ordre où on les range : les plus rares d'abord
+K.objets = {} :: { Objet }
+for _, t in K.themes do
+	for _, a in K.armes do
+		table.insert(K.objets, K.objet(K.id(t.id, a.id)) :: Objet)
+	end
+end
+for _, s in Styles.liste do
+	table.insert(K.objets, K.objet(s.id) :: Objet)
+end
+do
+	local place: { [string]: number } = {}
+	for i, o in K.objets do
+		place[o.id] = i
+	end
+	table.sort(K.objets, function(a: Objet, b: Objet)
+		return if a.rang ~= b.rang then a.rang > b.rang else place[a.id] < place[b.id]
+	end)
+end
+
 -- Un tirage. Le thème (ou le compagnon) suit les chances affichées, puis chaque arme a la même chance.
 function K.tirer(box: Box, alea: Random): (string, string?)
 	local x = alea:NextNumber() * 100

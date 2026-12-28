@@ -50,6 +50,15 @@ Reseau.quand("Etat", function(cle: string, valeur: any)
 	if cle == "tuto" then
 		Guide.montrer(if valeur then valeur.but else nil)
 	end
+	if cle == "troc" and valeur and Api.base() == nil and Api.calque() ~= "echange" then
+		-- une demande arrive, ou la nôtre est acceptée : l'écran s'ouvre, sauf si on fait autre chose
+		if valeur.etat == "invite" and Api.calque() ~= nil then
+			Message(`{valeur.nom} veut échanger : ouvre ÉCHANGER`, 5)
+		else
+			Api.ouvrir("echange")
+		end
+		Sons.jouer("ouvrir")
+	end
 	if cle == "terriers" then
 		Menace.montrer(valeur)
 	end
@@ -191,7 +200,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "Lacher", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby", "Reglage" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "Lacher", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby", "Reglage", "Troc" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)

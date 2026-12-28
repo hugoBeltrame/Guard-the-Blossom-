@@ -37,6 +37,7 @@ local ECRANS = {
 	marchand = require(script.Ecrans.Marchand),
 	construction = require(script.Ecrans.Construction),
 	carnet = require(script.Ecrans.Carnet),
+	echange = require(script.Ecrans.Echange),
 	reglages = require(script.Ecrans.Reglages),
 	pause = require(script.Ecrans.Pause),
 	tuto = require(script.Ecrans.Tuto),
@@ -491,7 +492,7 @@ UserInputService.InputBegan:Connect(function(input)
 		if k == K.boutique then
 			menus.ouvrir("boutique")
 		else
-			for _, nom in { "carnet", "styles", "cadeau", "classement" } do
+			for _, nom in { "carnet", "styles", "cadeau", "classement", "echange" } do
 				if k == K[nom] then
 					menus.ouvrir(nom)
 				end

@@ -42,6 +42,9 @@ Etat.v = {
 	cadeau = nil :: { jour: number, pret: boolean, attente: number }?, -- cadeau du jour ; attente : secondes avant demain
 	record = 0, -- nuits tenues en mode sans fin
 	fini = 0, -- difficultés terminées
+	-- l'échange en cours : etat = "invite", "attend", "ouvert" ou "fini" ; nom et id de l'autre joueur ; les offres moi et lui = { objets, pieces, pret } ;
+	-- deja : ce que l'autre a déjà ; compte : secondes avant la fin
+	troc = nil :: any?,
 	marchand = nil :: { offres: { string }, pris: { [number]: boolean } }?, -- le marchand de passage, quand il est là
 	classement = nil :: any, -- liste { id, nom, nuits }, ou false si Roblox ne répond pas
 	special = nil :: string?, -- nuit spéciale annoncée

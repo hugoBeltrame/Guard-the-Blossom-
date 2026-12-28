@@ -10,6 +10,7 @@ local Reseau = require(RS.Jeu.Reseau)
 local Cercle = require(script.Parent.Cercle)
 local Ile = require(script.Parent.Ile)
 local Memoire = require(script.Parent.Memoire)
+local Troc = require(script.Parent.Troc)
 local Voyage = require(script.Parent.Voyage)
 local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
 
@@ -72,6 +73,9 @@ local function partir(z: Zone)
 	z.depart = true
 	dire(z)
 	local groupe = table.clone(z.joueurs)
+	for _, j in groupe do
+		Troc.quitter(j)
+	end
 	if RunService:IsStudio() then
 		-- Studio ne sait pas changer de serveur : la partie se joue sur place
 		if Lobby.surPlace then
@@ -251,7 +255,7 @@ local function construire()
 end
 
 function Lobby.ouvrir()
-	Lobby.ouvert = true
+	Lobby.ouvert, Troc.ouvert = true, true
 	construire()
 	task.spawn(function()
 		while Lobby.ouvert do
@@ -287,6 +291,7 @@ end
 
 function Lobby.fermer()
 	Lobby.ouvert = false
+	Troc.fermer()
 	table.clear(dans)
 	table.clear(zones)
 	if dossier then

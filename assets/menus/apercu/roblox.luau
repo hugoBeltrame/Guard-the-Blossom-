@@ -308,7 +308,9 @@ joueurGuiRacine = joueurGui
 local services = {
 	RunService = { RenderStepped = rendu, IsStudio = function() return false end },
 	UserInputService = UIS,
-	Players = { LocalPlayer = { WaitForChild = function() return joueurGui end } },
+	Players = { LocalPlayer = { UserId = 1, DisplayName = "Toi", WaitForChild = function() return joueurGui end }, GetPlayers = function(self)
+		return { self.LocalPlayer, { UserId = 2, DisplayName = "Mika" }, { UserId = 3, DisplayName = "Lou_du_Sakura" }, { UserId = 4, DisplayName = "Noa" } }
+	end },
 	GuiService = { MenuIsOpen = false, GetGuiInset = function() return vec2(0, ecran.barre), vec2(0, 0) end },
 	StarterGui = { SetCoreGuiEnabled = function() end },
 	SoundService = creer("Folder", "SoundService"),
@@ -581,6 +583,23 @@ end, function(code)
 	elseif c[1] == "groupe" then Demo.arreter() Api.lobby()
 	elseif c[1] == "partie" then Api.partie() Demo.partie()
 	elseif c[1] == "fin" then Demo.arreter() Api.fin(c[2] == "1")
+	elseif c[1] == "troc" then
+		local Etat = G.require(instances["MenusBlossom/Etat"])
+		local styles = table.clone(Etat.v.styles)
+		for i, o in G.require(instances["MenusBlossom/Skins"]).objets do
+			if i % 5 == 0 then styles[o.id] = true end
+		end
+		Etat.changer("styles", styles)
+		local e = { etat = c[2], nom = "Mika", id = 2 }
+		if c[2] == "ouvert" then
+			e.moi = { objets = { "skin_Lave_EpeePetale", "comp_Renard" }, pieces = 50, pret = c[3] == "pret" }
+			e.lui = { objets = { "comp_Kitsune", "fleur_or", "skin_Miel_ArcBranche" }, pieces = 200, pret = true }
+			e.deja, e.compte = { comp_Kitsune = true, fleur_or = true }, if c[3] == "pret" then 3 else nil
+		elseif c[2] == "fini" then
+			e.objets, e.pieces = { "comp_Kitsune", "fleur_or", "skin_Miel_ArcBranche" }, 200
+		end
+		Etat.changer("troc", if c[2] == "liste" then nil else e)
+		if Api.calque() ~= "echange" then Api.ouvrir("echange") end
 	elseif c[1] == "annonce" then Api.annoncer(c[2], tonumber(c[3]) or c[3], if c[4] == "_" then nil else c[4], c[5])
 	elseif c[1] == "cadeau" then Api.changer("cadeau", { jour = tonumber(c[2]), pret = c[3] == "1", attente = 30000 })
 	elseif c[1] == "prendre" then Api.actions.PrendreCadeau:emettre()

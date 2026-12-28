@@ -40,6 +40,7 @@ return {
 		boutique = Enum.KeyCode.U,
 		carnet = Enum.KeyCode.N, -- pas I : Roblox s'en sert pour le zoom
 		classement = Enum.KeyCode.T,
+		echange = Enum.KeyCode.G,
 	} :: { [string]: Enum.KeyCode },
 
 	-- À la manette. Le coup part avec la gâchette droite (RT), RB et LB changent d'outil ou de pièce.
@@ -55,6 +56,7 @@ return {
 		styles = Enum.KeyCode.DPadUp,
 		cadeau = Enum.KeyCode.DPadDown,
 		classement = Enum.KeyCode.ButtonY,
+		echange = Enum.KeyCode.ButtonX,
 		fermer = Enum.KeyCode.ButtonB,
 		valider = Enum.KeyCode.ButtonA,
 		frapper = Enum.KeyCode.ButtonR2,

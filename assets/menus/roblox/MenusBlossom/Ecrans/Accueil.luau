@@ -25,7 +25,7 @@ return function(parent: Frame, menus: any)
 	local cote = if menus.tactile then 20 else 18
 	local liste = {
 		{ "cadeau", "CADEAU", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", if menus.tactile then "AMÉLIO." else "AMÉLIORER", "violet", "ic_epee" },
-		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "classement", "TOP", "violet", "ic_coche" },
+		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "classement", "TOP", "violet", "ic_coche" }, { "echange", "ÉCHANGER", "vert", "ic_joueur" },
 	}
 	for i, b in liste do
 		-- au doigt, deux rangées : le bas à gauche est au pouce qui fait marcher
@@ -42,15 +42,19 @@ return function(parent: Frame, menus: any)
 		else
 			UI.texte(cadre, nom, bx + cote + 5, by + cote / 2 - 2, C.blanc, 6, "gauche", 3)
 		end
-		if b[1] == "cadeau" then
-			-- une pastille rouge saute tant qu'il attend
+		if b[1] == "cadeau" or b[1] == "echange" then
+			-- une pastille rouge saute tant qu'un cadeau ou une demande attend
 			local point = UI.cadre(bt.cadre, cote - 5, -4, 9, 9, nil, 12)
 			UI.bloc(point, 0, 0, 9, 9, C.encre, 1)
 			UI.bloc(point, 1, 1, 7, 7, C.rouge, 2)
 			UI.texte(point, "!", 5, 2, C.blanc, 6, "milieu", 3)
 			Anim.boucle(point, function(tt)
-				local info = Etat.v.cadeau
-				point.Visible = info ~= nil and info.pret
+				if b[1] == "cadeau" then
+					local info = Etat.v.cadeau
+					point.Visible = info ~= nil and info.pret
+				else
+					point.Visible = Etat.v.troc ~= nil and Etat.v.troc.etat == "invite"
+				end
 				point.Position = UDim2.fromOffset(cote - 5, -4 - math.abs(math.sin(tt * 4)) * 3)
 				return false
 			end)
