@@ -138,7 +138,7 @@ return function(parent: Frame, menus: any)
 		local pieces = UI.texte(f, "0", 22, 56, C.or_, 8, "gauche", 6)
 		if mienne then
 			for i, n in { -100, -10, 10, 100 } do
-				UI.bouton(f, if n > 0 then "+" .. n else tostring(n), 70 + (i - 1) * 33, 52, 31, 12, function()
+				UI.bouton(f, if n > 0 then "+" .. n else tostring(n), 70 + (i - 1) * 33, if menus.tactile then 49 else 52, 31, if menus.tactile then 17 else 12, function()
 					local t = Etat.v.troc
 					if t and t.moi then
 						Api.actions.Troc:emettre("pieces", t.moi.pieces + n)

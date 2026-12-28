@@ -22,7 +22,7 @@ return function(parent: Frame, menus: any)
 	end)
 
 	-- de petites images et leur nom : on voit le lobby, pas les boutons
-	local cote = if menus.tactile then 20 else 18
+	local cote = if menus.tactile then 25 else 18
 	local liste = {
 		{ "cadeau", "CADEAU", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", if menus.tactile then "AMÉLIO." else "AMÉLIORER", "violet", "ic_epee" },
 		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "classement", "TOP", "violet", "ic_coche" }, { "echange", "ÉCHANGER", "vert", "ic_joueur" },

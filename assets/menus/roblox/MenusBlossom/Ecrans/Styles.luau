@@ -74,7 +74,7 @@ return function(parent: Frame, menus: any)
 					end)
 				end
 				local h = if animaux then (if menus.tactile then 16 else 14) elseif menus.tactile then 17 else 15
-				UI.texte(carte, s.nom, l / 2, if animaux then haut - h - 11 else 122, if s.rang then Color3.fromHex(Skins.rangs[s.rang].couleur) else C.blanc, 6, "milieu", 6)
+				UI.texte(carte, s.nom, l / 2, if animaux then haut - h - 11 else 122, if s.rang then Color3.fromHex(Skins.rangs[s.rang].couleur) else C.blanc, if animaux then UI.SERRE else 6, "milieu", 6)
 				local b = UI.bouton(carte, "0", 6, haut - h - (if animaux then 3 else 8), l - 12, h, function()
 					if s.modele and not Etat.v.styles[s.id] then
 						montrer("animaux")
@@ -96,7 +96,7 @@ return function(parent: Frame, menus: any)
 						b.texte(tostring(s.prix))
 						b.actif(Etat.v.pieces >= s.prix)
 					else
-						b.texte("DANS LA BOX")
+						b.texte(if menus.tactile then "EN BOX" else "DANS LA BOX")
 						b.style("or_")
 					end
 					if animal then

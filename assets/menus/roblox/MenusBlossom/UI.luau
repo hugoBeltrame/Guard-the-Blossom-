@@ -93,8 +93,15 @@ local function etiquette(parent: Instance, s: string, taille: number, couleur: C
 end
 
 -- (x, y) est le bord gauche, le milieu ou le bord droit du texte selon `aligne`
-function UI.texte(parent: Instance, s: string, x: number, y: number, couleur: Color3?, taille: number?, aligne: string?, z: number?): Texte
+-- Sur un téléphone, les plus petites lettres grossissent un peu ; UI.SERRE reste petit, pour les noms longs
+UI.SERRE = 5.99
+local function lisible(taille: number?): number
 	local t = taille or 8
+	return if t == 6 and Appareil.mode == "tactile" then 7 else t
+end
+
+function UI.texte(parent: Instance, s: string, x: number, y: number, couleur: Color3?, taille: number?, aligne: string?, z: number?): Texte
+	local t = lisible(taille)
 	local f = Instance.new("Frame")
 	f.BackgroundTransparency = 1
 	f.Size = xy(4, t)
@@ -132,7 +139,7 @@ end
 
 -- La police fait 1 carré par lettre : on coupe les lignes nous-mêmes, au même endroit partout
 function UI.couper(s: string, largeur: number, taille: number?): { string }
-	local max = math.floor(largeur / (taille or 8))
+	local max = math.floor(largeur / lisible(taille))
 	local lignes: { string } = {}
 	local ligne = ""
 	for mot in string.gmatch(s, "%S+") do
@@ -152,7 +159,7 @@ end
 
 -- Un paragraphe qui s'écrit lettre par lettre. Renvoie la hauteur occupée.
 function UI.paragraphe(parent: Instance, s: string, x: number, y: number, largeur: number, couleur: Color3?, taille: number?, aligne: string?, vite: boolean?): number
-	local t = taille or 8
+	local t = lisible(taille)
 	local pas = t + 4
 	local delai = 0
 	local lignes = UI.couper(s, largeur, t)

@@ -171,7 +171,7 @@ return function(parent: Instance, menus: any)
 	end
 
 	-- la consigne : un petit panneau à droite, sous les ressources, pour ne pas cacher le jeu
-	local L, H = 176, 30
+	local L, H = if menus.tactile then 200 else 176, 30
 	local panneau = UI.cadre(cadre, vl - menus.marges.d - L - 5, 0, L, H, nil, 7)
 	local fond = UI.cadre(panneau, 0, 0, L, H, nil, 1)
 	local compte: UI.Texte?, jauge: Frame?, aide: UI.Texte?

@@ -18,8 +18,8 @@ local function case(parent: Frame, x: number, y: number, l: number, h: number, r
 end
 
 local function pied(page: Frame, menus: any, texte: string, retour: () -> ())
-	for i, l in UI.couper(texte, 280, 6) do
-		UI.texte(page, l, 6, 137 + i * 8, C.rosePale, 6, "gauche", 6)
+	for i, l in UI.couper(texte, 280, UI.SERRE) do
+		UI.texte(page, l, 6, 137 + i * 8, C.rosePale, UI.SERRE, "gauche", 6)
 	end
 	UI.foyer = UI.bouton(page, "RETOUR", 292, 142, 100, if menus.tactile then 19 else 17, retour, { style = "violet", z = 6, petales = false }).cadre
 end
@@ -58,23 +58,23 @@ local function details(page: Frame, menus: any, box: Skins.Box, retour: () -> ()
 		local carte = case(page, (i - 1) % colonnes * (l + 4), 14 + (i - 1) // colonnes * (h + 3), l, h, t.rang)
 		local x, y = if cote then l * 0.44 else 6, if cote then h / 2 - 23 else h - 22
 		local vue = UI.cadre(carte, 2, 5, if cote then x - 5 else l - 4, if cote then h - 8 else h - 28, nil, 5)
-		UI.texte(carte, t.nom, x, y, hex(rang.couleur), if #t.nom > 9 then 6 else 8, "gauche", 6)
+		UI.texte(carte, t.nom, x, y, hex(rang.couleur), if #t.nom > 9 then UI.SERRE else 8, "gauche", 6)
 		local griffe = if box.compagnons then `Griffe {t.griffe}` else nil
 		if cote then
 			UI.texte(carte, c[2] .. " %", x, y + 12, C.blanc, 8, "gauche", 6)
 			if griffe then
 				UI.texte(carte, griffe, x, y + 25, C.rosePale, 6, "gauche", 6)
 				UI.piece(carte, x + 4, y + 40, 6)
-				UI.texte(carte, `+{rang.double}`, x + 11, y + 37, C.or_, 6, "gauche", 6)
+				UI.texte(carte, `+{rang.double}`, x + 11, y + 37, C.or_, UI.SERRE, "gauche", 6)
 			else
 				UI.piece(carte, l - 34, y + 16, 6)
-				UI.texte(carte, `+{rang.double}`, l - 27, y + 13, C.or_, 6, "gauche", 6)
+				UI.texte(carte, `+{rang.double}`, l - 27, y + 13, C.or_, UI.SERRE, "gauche", 6)
 			end
 		else
 			UI.texte(carte, c[2] .. " %", l - 6, 7, C.blanc, 8, "droite", 7)
-			UI.texte(carte, griffe or "", x, y + 12, C.rosePale, 6, "gauche", 6)
+			UI.texte(carte, griffe or "", x, y + 12, C.rosePale, UI.SERRE, "gauche", 6)
 			UI.piece(carte, l - 32, y + 15, 6)
-			UI.texte(carte, `+{rang.double}`, l - 25, y + 12, C.or_, 6, "gauche", 6)
+			UI.texte(carte, `+{rang.double}`, l - 25, y + 12, C.or_, UI.SERRE, "gauche", 6)
 		end
 		if box.compagnons then
 			Api.modele3d(vue, t.modele, { anim = "Repos", face = -26, zoom = 1.3, plan = page })

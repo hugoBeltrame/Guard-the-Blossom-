@@ -30,7 +30,7 @@ return function(page: Frame, menus: any): () -> ()
 			for _, r in { { 1, 0, 76, 2 }, { 1, 68, 76, 2 }, { 0, 1, 2, 68 }, { 76, 1, 2, 68 } } do
 				UI.cadre(tour, r[1], r[2], r[3], r[4], C.or_)
 			end
-			UI.texte(carte, t.nom, 39, 40, hex(rang.couleur), 6, "milieu", 6)
+			UI.texte(carte, t.nom, 39, 40, hex(rang.couleur), if #t.nom > 10 then UI.SERRE else 6, "milieu", 6)
 			local h = if menus.tactile then 16 else 14
 			local b = UI.bouton(carte, "À TROUVER", 5, 66 - h - 2, 68, h, function()
 				Api.actions.Skin:emettre(t.id, arme)
