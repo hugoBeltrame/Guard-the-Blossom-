@@ -249,16 +249,32 @@ end)))
 Reseau.quand("Rejouer", limiter(2, function(j)
 	Partie.rejouer(j)
 end))
-local function rentrer(j: Player)
+-- `bandeau` : les secondes que « TUTO TERMINÉ » reste encore à l'écran
+local function rentrer(j: Player, bandeau: number?)
 	if prive then
 		-- le lobby doit retrouver les pièces : on garde tout avant de partir
 		Partie.quitter(j)
-		Reseau.a(j, "Attente", "Retour au lobby")
+		if not bandeau then
+			Reseau.a(j, "Attente", "Retour au lobby")
+		end
 		Memoire.sauver(j)
-		Voyage.partir({ j }, "Retour au lobby", nil, 10, function()
+		local options: TeleportOptions? = nil
+		local reste = 0
+		if bandeau then
+			-- Roblox met une seconde ou deux à changer de serveur : on part pendant la fin du bandeau
+			reste = math.min(bandeau, 1.2)
+			task.wait(bandeau - reste)
+			local o = Instance.new("TeleportOptions")
+			o:SetTeleportData({ apresTuto = true })
+			options = o
+		end
+		Voyage.partir({ j }, "Retour au lobby", options, 10, function()
 			j:Kick("Le retour au lobby a raté. Tes pièces sont gardées : relance le jeu !")
-		end)
+		end, reste)
 	elseif Partie.active then
+		if bandeau then
+			task.wait(bandeau)
+		end
 		-- dans Studio, tout se passe sur le même serveur
 		Partie.arreter()
 		Lobby.ouvrir()
@@ -268,7 +284,9 @@ local function rentrer(j: Player)
 		end
 	end
 end
-Reseau.quand("RetourLobby", limiter(2, rentrer))
+Reseau.quand("RetourLobby", limiter(2, function(j)
+	rentrer(j)
+end))
 Tuto.fin = rentrer
 
 Reseau.quand("FaireTuto", limiter(1, faireTuto))

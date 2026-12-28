@@ -4,6 +4,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 local UserInputService = game:GetService("UserInputService")
 
 local moi = Players.LocalPlayer
@@ -36,6 +37,8 @@ require(script.Effets)
 local enJeu = false
 local construit = false
 local fini: string? = nil
+local voyage: any = TeleportService:GetLocalPlayerTeleportData()
+local apresTuto = type(voyage) == "table" and voyage.apresTuto == true
 
 ------------------------------------------------------------ serveur -> menus
 Reseau.quand("Etat", function(cle: string, valeur: any)
@@ -131,6 +134,7 @@ task.delay(2, function()
 	end
 end)
 Reseau.quand("Annonce", function(genre: string, n: any, special: string?, vedette: string?)
+	apresTuto = apresTuto or genre == "tuto"
 	Api.annoncer(genre, n, special, vedette)
 	Sons.attenuer(if genre == "boss" then 2.5 else 1.5)
 end)
@@ -143,7 +147,7 @@ Reseau.quand("Cadeau", function(jour: number, pieces: number)
 	Sons.jouer("fabriquer")
 end)
 Reseau.quand("Box", function(box: string, theme: string, arme: string?, double: number?)
-	if Api.base() == nil or Api.calque() == "cadeau" then
+	if Api.base() == nil then
 		Api.box(box, theme, arme, double)
 	else
 		-- en pleine partie, pas de grande ouverture devant les insectes
@@ -154,7 +158,7 @@ Reseau.quand("Bravo", function()
 	Sons.jouer("fabriquer")
 end)
 Reseau.quand("Ouvrir", function(nom: string)
-	if Api.base() == nil or nom == "cadeau" and Api.base() == "jeu" then
+	if Api.base() == nil then
 		Api.ouvrir(nom)
 	end
 end)
@@ -180,12 +184,15 @@ Reseau.quand("Lobby", function(prive: boolean, rate: boolean?)
 	enJeu, fini = false, nil
 	Constructions.mode(false)
 	-- au retour d'une partie, on range ses menus
-	if Api.base() == "jeu" or rate then
-		Api.lobby()
+	local cadeaux = apresTuto
+	apresTuto = false
+	if Api.base() == "jeu" or rate or cadeaux then
+		-- le tuto est fini : droit dans le lobby, où les cadeaux du jour s'ouvrent
+		Api.lobby(cadeaux)
 	end
 	if prive then
 		Api.attente("On attend le reste du groupe")
-	elseif Api.base() == "attente" then
+	elseif Api.base() == "attente" and not cadeaux and not rate then
 		Api.titre()
 	end
 end)
@@ -540,6 +547,9 @@ end
 
 while not Api.pret do
 	task.wait()
+end
+if apresTuto then
+	Api.attente("Retour au lobby") -- pas de menu titre : il vient de jouer
 end
 Insectes.commencer()
 Constructions.commencer()

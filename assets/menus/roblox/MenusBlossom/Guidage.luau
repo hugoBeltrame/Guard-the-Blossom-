@@ -223,7 +223,7 @@ return function(parent: Instance, menus: any)
 		-- un grand panneau est ouvert : la lumière suffit
 		panneau.Visible = ouvert == nil or ouvert == "construction"
 		-- pendant qu'on construit, les ressources sont cachées : il remonte
-		panneau.Position = UDim2.fromOffset(vl - menus.marges.d - L - 5, if ouvert == "construction" then 74 else menus.marges.h + 84)
+		panneau.Position = UDim2.fromOffset(vl - menus.marges.d - L - 5, if ouvert == "construction" then 74 else menus.marges.h + 40 + #Donnees.base * 19)
 		local ou: string?, dit: string? = nil, nil
 		if e.guide and not (ouvert and LIBRES[ouvert]) then
 			ou, dit = GUIDES[e.guide[1]](e.guide[2], e.guide[3])

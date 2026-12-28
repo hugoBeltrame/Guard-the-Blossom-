@@ -77,12 +77,25 @@ function Partie.deposer(j: Player, id: any, n: any)
 		return
 	end
 	local devant = r.CFrame.LookVector * Vector3.new(1, 0, 1)
-	local ou = r.Position + (if devant.Magnitude > 0.1 then devant.Unit else Vector3.zAxis) * 5
+	local vers = (if devant.Magnitude > 0.1 then devant.Unit else Vector3.zAxis) * 5
+	local ou = r.Position + vers
 	for _, p in butins:GetChildren() do
 		-- on complète le petit tas déjà là
 		if p:IsA("BasePart") and p.Name == id and p:GetAttribute("De") == j.UserId and ((p.Position - ou) * Vector3.new(1, 0, 1)).Magnitude < 6 then
 			p:SetAttribute("Nombre", (p:GetAttribute("Nombre") :: number) + n)
 			return
+		end
+	end
+	-- à côté de ce qui est déjà par terre, pas dedans
+	for _, angle in { 0, 0.5, -0.5, 1, -1, 1.5, -1.5 } do
+		local essai = r.Position + CFrame.Angles(0, angle, 0) * vers
+		local pris = false
+		for _, q in butins:GetChildren() do
+			pris = pris or q:IsA("BasePart") and ((q.Position - essai) * Vector3.new(1, 0, 1)).Magnitude < 2.2
+		end
+		if not pris then
+			ou = essai
+			break
 		end
 	end
 	local p = Instance.new("Part")

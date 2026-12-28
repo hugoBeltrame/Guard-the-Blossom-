@@ -48,7 +48,7 @@ return function(parent: Instance, vl: number, vh: number, decalage: number?): Sc
 	local s = Instance.new("UIScale")
 	s.Scale = zoom
 	s.Parent = toile
-	local ox, oy = (l - L) / 2 + dec, h - H
+	local ox, oy = (l - L) / 2 + dec, h - H + 1 -- 1 de plus : le dessin du sol s'arrête un pixel trop haut
 
 	-- ciel
 	local bandes: { any } = {}

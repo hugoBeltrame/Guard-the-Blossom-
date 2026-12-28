@@ -252,10 +252,13 @@ end
 Etat.quand(gui, "cadeau", offrir)
 
 -- le jeu réel attend que le joueur entre dans la zone ; la démo ouvre le groupe tout de suite
-function menus.lobby()
+function menus.lobby(cadeaux: boolean?)
 	passer(nil, nil, false, function()
 		if Config.demo then
 			menus.ouvrir("groupe")
+		elseif cadeaux and Etat.v.cadeau then
+			offert = true
+			menus.ouvrir("cadeau")
 		else
 			offrir()
 		end

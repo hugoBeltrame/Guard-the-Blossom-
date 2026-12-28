@@ -51,7 +51,12 @@ return function(parent: Frame, menus: any, arg: any)
 	end
 
 	-- tout de suite : l'objet est demandé au premier clic, on peut en fabriquer plusieurs à la suite
+	local dernier = 0
 	local function fabriquer(r: Donnees.Recette, im: GuiObject)
+		if os.clock() - dernier < 0.1 then
+			return -- un clic qui rebondit
+		end
+		dernier = os.clock()
 		Api.actions.Fabriquer:emettre(r.id)
 		UI.son("fabriquer")
 		Particules.eclat(fiche, 75, 40, 14, "petale", 40)

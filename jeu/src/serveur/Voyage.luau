@@ -51,11 +51,15 @@ Players.PlayerRemoving:Connect(function(j)
 	departs[j] = nil
 end)
 
--- `phrase` s'affiche tout de suite sur un écran d'attente ; `rate` est appelé si vraiment rien ne marche
-function Voyage.partir(groupe: { Player }, phrase: string, options: TeleportOptions?, essais: number, rate: (Player) -> ())
+-- `phrase` s'affiche sur un écran d'attente, tout de suite ou après `attente` secondes ; `rate` est appelé si vraiment rien ne marche
+function Voyage.partir(groupe: { Player }, phrase: string, options: TeleportOptions?, essais: number, rate: (Player) -> (), attente: number?)
 	for _, j in groupe do
 		departs[j] = { reste = essais, options = options, rate = rate }
-		Reseau.a(j, "Attente", phrase)
+		if attente and attente > 0 then
+			task.delay(attente, Reseau.a, j, "Attente", phrase)
+		else
+			Reseau.a(j, "Attente", phrase)
+		end
 	end
 	if groupe[1] then
 		essayer(groupe)

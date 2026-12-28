@@ -112,10 +112,10 @@ return function(parent: Frame, menus: any)
 	---------------------------------------------------------- 3. les deux offres
 	-- Six cases, des pièces et PRÊT
 	local function offre(x: number, titre: string, mienne: boolean): (any) -> ()
-		local f = UI.cadre(page, x, 26, 206, 72, nil, 2)
-		UI.encart(f, 0, 0, 206, 72, 1)
-		local vert = UI.cadre(f, 0, 0, 206, 72, nil, 9)
-		for _, r in { { 1, 0, 204, 2 }, { 1, 70, 204, 2 }, { 0, 1, 2, 70 }, { 204, 1, 2, 70 } } do
+		local f = UI.cadre(page, x, 28, 206, 70, nil, 2)
+		UI.encart(f, 0, 0, 206, 70, 1)
+		local vert = UI.cadre(f, 0, 0, 206, 70, nil, 9)
+		for _, r in { { 1, 0, 204, 2 }, { 1, 68, 204, 2 }, { 0, 1, 2, 68 }, { 204, 1, 2, 68 } } do
 			UI.cadre(vert, r[1], r[2], r[3], r[4], C.vert)
 		end
 		UI.texte(f, titre, 8, 6, C.or_, 6, "gauche", 6)
