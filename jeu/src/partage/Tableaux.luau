@@ -5,13 +5,13 @@ export type Tableau = { quoi: string, modele: string, attribut: string, cadre: C
 
 local function pied(x: number): CFrame
 	-- tournés vers l'arrivée, au bord du chemin
-	return CFrame.lookAt(Vector3.new(x, 120, 1519), Vector3.new(0, 120, 1535))
+	return CFrame.lookAt(Vector3.new(x, 120, 1516), Vector3.new(0, 120, 1538))
 end
 
 local Tableaux = {
 	liste = {
-		{ quoi = "temps", modele = "TableauTemps", attribut = "Temps", cadre = pied(-21) }, -- `attribut` : ce que le joueur a lui-même
-		{ quoi = "nuits", modele = "TableauNuits", attribut = "Nuits", cadre = pied(21) },
+		{ quoi = "temps", modele = "TableauTemps", attribut = "Temps", cadre = pied(-17) }, -- `attribut` : ce que le joueur a lui-même
+		{ quoi = "nuits", modele = "TableauNuits", attribut = "Nuits", cadre = pied(17) },
 	} :: { Tableau },
 	ecran = { taille = Vector3.new(11, 9.5, 0.05), centre = CFrame.new(0, 6.75, -1.04) },
 }

@@ -55,7 +55,7 @@ local function ecrire(parent: Instance, texte: string, x: number, y: number, lar
 		long = math.max(long, utf8.len(l) or #l)
 	end
 	t.TextSize = math.min(taille, math.floor(large / long))
-	t.TextXAlignment = aligne
+	t.TextXAlignment, t.TextTruncate = aligne, Enum.TextTruncate.AtEnd
 	t.ZIndex = 3
 	t.Parent = parent
 	return t
@@ -85,22 +85,23 @@ local function remplir(page: Frame, s: Style, texte: string?)
 	local y = 0
 	for i, l in liste do
 		local m = MEDAILLES[i]
-		local h = if m then 42 else 25
+		local h = if m then 38 else 27
 		local ligne = bloc(page, 12, y, L - 24, h - 3, if m or i % 2 == 0 then s.ligne else nil)
 		if m then
 			-- une médaille carrée, en gros pixels
-			bloc(ligne, 5, 5, 34, 29, m[2])
-			local or_ = bloc(ligne, 7, 7, 30, 25, m[1])
+			bloc(ligne, 5, 3, 34, 29, m[2])
+			local or_ = bloc(ligne, 7, 5, 30, 25, m[1])
 			or_.ZIndex = 2
-			ecrire(ligne, tostring(i), 7, 7, 32, 25, 20, m[2], M)
-			visage(ligne, l.id, 48, 3, 33, m[1])
+			ecrire(ligne, tostring(i), 7, 5, 32, 25, 20, m[2], M)
+			visage(ligne, l.id, 48, 2, 31, m[1])
 		else
-			ecrire(ligne, tostring(i), 5, 0, 34, h - 3, 14, s.sousCouleur, M)
-			visage(ligne, l.id, 54, 1, 20, s.ligne)
+			ecrire(ligne, tostring(i), 5, 0, 34, h - 3, 17, s.sousCouleur, M)
+			visage(ligne, l.id, 53, 1, 22, s.ligne)
 		end
 		local valeur = s.dire(l.n)
-		ecrire(ligne, l.nom, 90, 0, 226, h - 3, if m then 19 else 14, if l.id == moi.UserId then s.titreCouleur else s.encre, G)
-		ecrire(ligne, valeur, L - 24 - 8 - 132, 0, 132, h - 3, if m then 17 else 13, s.valeur, D)
+		local nom = ecrire(ligne, l.nom, 88, 0, 232, h - 3, if m then 19 else 17, if l.id == moi.UserId then s.titreCouleur else s.encre, G)
+		nom.TextSize = math.max(13, nom.TextSize) -- un nom très long finit par « … » plutôt que d'être illisible
+		ecrire(ligne, valeur, L - 24 - 6 - 130, 0, 130, h - 3, if m then 17 else 15, s.valeur, D)
 		y += h
 	end
 end
@@ -116,7 +117,7 @@ local function ecran(d: Instance, listes: Instance, t: Fiche.Tableau): RBXScript
 	gui.LightInfluence, gui.MaxDistance, gui.ClipsDescendants = 0, 160, true
 	gui.Parent = plaque
 	ecrire(gui, s.titre, 12, 9, L - 24, 28, 28, s.titreCouleur, M)
-	ecrire(gui, s.sous, 12, 38, L - 24, 14, 12, s.sousCouleur, M)
+	ecrire(gui, s.sous, 12, 38, L - 24, 16, 15, s.sousCouleur, M)
 	local page = bloc(gui, 0, 60, L, 304)
 	local bas = bloc(gui, 12, H - 45, L - 24, 36, s.moi)
 	ecrire(bas, "TOI", 10, 0, 70, 36, 18, s.moiTexte, G)

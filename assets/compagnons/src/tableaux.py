@@ -99,10 +99,10 @@ def nuits():
         for (a, b, c), r, coul in (((0, 0, 0), 5, "rose"), ((-5, 1, -2), 3.6, "rose3"), ((5, 2, -1.5), 3.8, "rose2"), ((-1, 1, 4), 3.8, "rose2"), ((1, 4, -2), 3.4, "rose"), ((4, -2, 3), 3, "rose3")):
             m.bulle("Corps", (x + a * g, y + b * g, z + c * g), (r * g * 1.15, r * g, r * g * .85), coul, exposant=3.6)
     # les insectes montent à l'assaut de l'autre poteau
-    _reprendre(m, fourmi(False), "Insecte1", lambda i, j, k: (25 + i, 4 + k, 30 + j), "f_", True)
-    _reprendre(m, araignee(False), "Insecte2", lambda i, j, k: (27 + i, 9 + j, 5 + k), "a_", True)
-    m.ajouter_os("Insecte1", "Racine", (25, 6, 30))
-    m.ajouter_os("Insecte2", "Racine", (27, 9, 5))
+    _reprendre(m, fourmi(False), "Insecte1", lambda i, j, k: (30 + i, 4 + k, 30 + j), "f_", True)
+    _reprendre(m, araignee(False), "Insecte2", lambda i, j, k: (34 + i, 8 + j, 5 + k), "a_", True)
+    m.ajouter_os("Insecte1", "Racine", (30, 6, 30))
+    m.ajouter_os("Insecte2", "Racine", (34, 8, 5))
     # de la mousse et des pétales sur la pierre
     m.surface("Corps", lambda x, y, z: z < 6 and y > 3 and bruit(x // 4, y // 3, 1, 5) > .7 and abs(x) > 6, "mousse")
     for i in range(12):
@@ -120,7 +120,7 @@ def nuits_repos(p, t):
     p.bouger("Insecte1", z=monte)
     p.tourner("Insecte1", y=5 * sin(t * 6) * cles(t, (0, 1), (.7, 1), (.78, 0), (.94, 0), (1, 1)))
     p.bouger("Insecte2", z=.3 * abs(sin(t * 2)))
-    p.tourner("Insecte2", z=9 * sin(t * 2) + 14)
+    p.tourner("Insecte2", z=6 * sin(t * 2) - 14)
 
 
 # -- le plus de temps de jeu -------------------------------------------------
@@ -231,8 +231,8 @@ def temps_repos(p, t):
     p.tourner("Marteau", y=26 * sin(t * 24) * sonne)
     p.tourner("Cloche_D", y=7 * sin(t * 24) * sonne)
     p.tourner("Cloche_G", y=7 * sin(t * 24) * sonne)
-    for os, d in (("Sablier_D", 0), ("Sablier_G", .06)):      # deux demi-tours : le sable repasse en haut
-        p.tourner(os, y=cles(t, (.4 + d, 0), (.48 + d, 180), (.84 + d, 180), (.92 + d, 360)))
+    for os, d in (("Sablier_D", 0), ("Sablier_G", .06)):      # deux demi-tours vers l'avant, loin du panneau : le sable repasse en haut
+        p.tourner(os, x=cles(t, (.4 + d, 0), (.48 + d, 180), (.84 + d, 180), (.92 + d, 360)))
 
 
 TABLEAUX = {"TableauNuits": (nuits, {"Repos": (180, nuits_repos, True)}), "TableauTemps": (temps, {"Repos": (240, temps_repos, True)})}
