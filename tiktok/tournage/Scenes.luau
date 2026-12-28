@@ -724,4 +724,70 @@ scene("lent_phalene", 5, { expo = 0.8, prepare = function(c) c.nuit(true) c.pass
 	pas = function(c, t) vol(c, c.notes.a, V(-54, 78, 60), V(46, 88, 40), t, 5) end,
 	cam = trajet({ { 0, V(26, 30, 190), V(0, 56, 0), 54 }, { 5, V(18, 30, 166), V(0, 58, 0), 54 } }) })
 
+---------------------------------------------------------------- deuxième série de plans larges
+-- la map de nuit ; "lune", "petales" et "pluie" sont les nuits spéciales du jeu
+for _, p in {
+	{ "nuit_carte", V(30, 225, 325), V(-30, 215, 322), V(0, 0, 0), 54 },
+	{ "nuit_arbre", V(10, 36, 200), V(-10, 35, 182), V(0, 46, 0), 56 },
+	{ "nuit_pont", V(150, 25, 119), V(136, 24, 112), V(40, 30, 30), 58 },
+	{ "nuit_foret", V(-90, 62, 232), V(-74, 58, 220), V(6, 34, 0), 54 },
+	{ "nuit_ile", V(-106, 36, 140), V(-116, 40, 126), V(-226, 66, 60), 58 },
+	{ "lune", V(-34, 44, 214), V(-20, 42, 200), V(0, 46, 0), 56, "lune" },
+	{ "petales", V(54, 52, 216), V(40, 48, 204), V(0, 42, 0), 56, "petales" },
+	{ "pluie", V(-60, 58, 220), V(-46, 54, 208), V(0, 38, 0), 56, "pluie" },
+} do
+	scene("large_" .. p[1], 3, { droit = true, expo = 0.9, chauffe = 3,
+		prepare = function(c) c.nuit(true) if p[6] then c.special(p[6]) end c.passer(7) end,
+		cam = trajet({ { 0, p[2], p[4], p[5] }, { 3, p[3], p[4], p[5] } }) })
+end
+-- grands mouvements de jour
+scene("large_tour", 6, { droit = true, cam = orbite(V(0, 44, 0), 205, 195, 34, 28, 50, 128, 56, 6) })
+scene("large_monte", 5, { droit = true, cam = trajet({ { 0, V(0, 26, 150), V(0, 44, 0), 60 }, { 2.5, V(18, 90, 215), V(0, 34, 0), 57 }, { 5, V(30, 190, 300), V(0, 8, 0), 54 } }) })
+scene("large_descend", 5, { droit = true, cam = trajet({ { 0, V(-120, 170, 250), V(0, 10, 0), 54 }, { 2.5, V(-64, 80, 190), V(0, 34, 0), 57 }, { 5, V(-14, 30, 128), V(0, 46, 0), 60 } }) })
+scene("large_traverse", 5, { droit = true, cam = trajet({ { 0, V(196, 52, 150), V(70, 24, 50), 58 }, { 5, V(112, 34, 96), V(20, 38, 10), 58 } }) })
+-- gameplay de loin
+scene("large_base_nuit", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(96, 88, 124), V(0, 14, 46), 52 }, { 3, V(78, 82, 134), V(0, 14, 46), 52 } }) })
+scene("large_defile", 5, { droit = true,
+	prepare = function(c)
+		local r = c.chemin(1)
+		for n, id in DEFILE do
+			local f = c.Catalogue[id]
+			local pas = f.anims.Marche.vitesse
+			c.acteur(id, nil, { route = r, avance = 186 - (n - 1) * 8, allure = 14, altitude = if f.vole then 3.2 else 0, cote = (n % 3 - 1) * 4, vitesse = if pas then math.min(3, 14 / pas) else 1 })
+		end
+	end,
+	cam = trajet({ { 0, V(58, 40, 214), V(0, 10, 138), 54 }, { 5, V(44, 36, 200), V(0, 12, 122), 54 } }) })
+scene("large_recolte", 3.5, { droit = true,
+	prepare = function(c)
+		local y = c.sol(-40, 164)
+		c.joueur(CFrame.lookAt(V(-40, y, 164), V(-46, y, 162)), "HachePierre")
+		c.demander("joueur", V(-40, 3, 164))
+	end,
+	pas = function(c, t)
+		local n = math.floor((t - 0.2) / 0.82)
+		if n >= 0 and n > (c.notes.coup or -1) then
+			c.notes.coup = n
+			c.frapper("HachePierre")
+		end
+		local m = math.floor((t - 0.6) / 0.82)
+		if m >= 0 and m > (c.notes.touche or -1) then
+			c.notes.touche = m
+			c.serveur("recolter", V(-46, 0, 162), 2)
+		end
+	end,
+	cam = trajet({ { 0, V(-14, 24, 206), V(-44, 9, 160), 54 }, { 3.5, V(-20, 22, 200), V(-44, 10, 160), 54 } }) })
+-- quatre géants marchent ensemble vers l'arbre
+for n, k in { 1, -1 } do
+	scene("large_geants" .. n, 3.5, { droit = true, expo = 0.9,
+		prepare = function(c)
+			c.nuit(true) c.passer(6)
+			for i, b in { { "Shogun", 0, 0, 40 }, { "Colosse", 0, -26, 16 }, { "Lucane", 0, 26, 14 }, { "Ryu", 22, 8, -14 } } do
+				c.acteur(b[1], nil, { route = { V(b[3], 0, 200), V(b[3] * 0.6, 0, 60) }, avance = b[4], altitude = b[2], allure = 8, vitesse = 1 + i * 0.03 })
+			end
+			c.joueur(CFrame.new(0, c.sol(0, 100), 100) * FACE, "EpeePetale")
+		end,
+		cam = if k == 1 then trajet({ { 0, V(-34, 26, 58), V(0, 24, 150), 60 }, { 3.5, V(-24, 24, 64), V(0, 25, 146), 60 } })
+			else trajet({ { 0, V(96, 52, 214), V(0, 22, 126), 56 }, { 3.5, V(82, 46, 218), V(0, 24, 116), 56 } }) })
+end
+
 return S
