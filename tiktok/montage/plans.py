@@ -30,10 +30,10 @@ MUSIQUES = {
 VIDEOS = {
     1: {"nom": "soon-the-map", "style": "large", "musique": "ascend", "titre": "SOON.", "police": "rond", "plans": [
         ("loin_carte", 0.2, 4, 1), ("loin_foret", 0.2, 3, 1), ("loin_pont", 0.2, 3, 1), ("loin_torii", 0.2, 3, 1), ("loin_ile", 0.2, 3, 1),
-        ("loin_etang", 0.2, 3, 1), ("loin_sommet", 0.2, 3, 1), ("loin_sanctuaire", 0.2, 3, 1), ("loin_carte2", 0.4, 4, 1)]},
+        ("loin_etang", 0.2, 3, 1), ("loin_sommet", 0.2, 3, 1), ("loin_sanctuaire", 0.2, 3, 1), ("loin_carte2", 0.85, 4, 1)]},
     2: {"nom": "its-coming", "style": "large", "musique": "mega", "titre": "iT'S COMiNG...", "police": "bulle", "ouvre": 1.9, "plans": [
-        ("loin_arbre", 0.2, 2, 1), ("loin_torii", 0.4, 1, 1), ("loin_etang", 0.4, 1, 1), ("loin_cascade", 0.4, 1, 1), ("loin_foret", 0.4, 1, 1), ("loin_derriere", 0.4, 1, 1),
-        ("loin_chemin", 0.2, 8, 1), ("loin_construit", 0.3, 4, 1.8), ("loin_vague_cote", 0.2, 4, 1), ("loin_Ryu", 0.2, 4, 1)]},
+        ("loin_derriere", 0.1, 2, 1), ("loin_torii", 0.4, 1, 1), ("loin_etang", 0.4, 1, 1), ("loin_cascade", 0.4, 1, 1), ("loin_foret", 0.4, 1, 1), ("loin_sanctuaire", 0.4, 1, 1),
+        ("loin_chemin", 0.1, 9, 1), ("loin_carte2", 0.85, 4, 1), ("loin_arbre", 0.6, 5, 1), ("loin_carte", 0.4, 4, 1)]},
     3: {"nom": "coming-soon-ryu", "style": "lent", "musique": "august", "titre": "Coming soon 🌸👀", "plans": [("lent_ryu", 0.8, 4.1, 1), ("lent_foret", 0.3, 4, 1), ("lent_cascade", 0.3, 4, 1)]},
     4: {"nom": "coming-soon-gameplay", "style": "large", "musique": "vessel", "titre": "COMING SOON", "police": "rond", "plans": [
         ("loin_construit", 0.2, 5, 1.6), ("loin_base", 0.2, 4, 1), ("loin_vague_ciel", 0.2, 4, 1), ("loin_combat", 0.4, 5, 1), ("loin_vague_dos", 0.2, 4, 1), ("loin_vague_cote", 0.9, 4, 1), ("loin_combat", 2.9, 4, 1)]},

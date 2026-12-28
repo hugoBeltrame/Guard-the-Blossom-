@@ -576,17 +576,19 @@ scene("joue_combat", 10, { hud = true, expo = 0.8,
 		return derriere(c, t, p, (c.notes.angle or math.pi) * 0.5 + math.pi * 0.5, 12, 3)
 	end })
 do
-	local POSES = { { 0.9, "Baliste", -1, 8 }, { 1.7, "Tournesol", 0, 10 }, { 2.5, "CristalSakura", -1, 10 }, { 3.3, "Catapulte", 0, 8 } }
-	local a = { { 2.2, function(c) c.nuit(true) end }, { 3.2, function(c) c.serveur("nuit", true) end },
-		{ 3.4, function(c) c.serveur("vague", { { "Fourmi", 14 }, { "Scarabee", 3 }, { "Araignee", 3 } }, 1, 122, 1) end } }
+	local POSES = { { 0.5, "Baliste", -2, 9 }, { 1, "Catapulte", 1, 9 }, { 1.5, "Tournesol", -2, 11 }, { 2, "CristalSakura", 1, 11 } } -- des deux côtés du chemin
+	local a = { { 2.2, function(c) c.nuit(true) end }, { 2.4, function(c) c.serveur("nuit", true) end },
+		{ 2.4, function(c) c.serveur("vague", { { "Fourmi", 7 }, { "Araignee", 3 } }, 1, 108, 0.5) end },
+		{ 4.4, function(c) c.serveur("vague", { { "Fourmi", 6 }, { "Scarabee", 2 }, { "Coccinelle", 2 } }, 1, 122, 0.5) end },
+		{ 6.4, function(c) c.serveur("vague", { { "Fourmi", 7 }, { "Araignee", 3 } }, 1, 122, 0.5) end } }
 	for _, p in POSES do
 		table.insert(a, { p[1], function(c) c.serveur("poser", p[2], p[3], p[4], 2) end })
 	end
 	table.sort(a, function(x, y) return x[1] < y[1] end)
 	scene("joue_tourelles", 11, { hud = true,
 		prepare = function(c)
-			c.masquer({ LanternePierre = true, Lanterne = true, Panneau = true }, -36, 36, 44, 130)
-			c.demander("joueur", V(0, 19, 44))
+			c.masquer({ LanternePierre = true, Lanterne = true, Panneau = true, Torii = true }, -36, 36, 44, 130)
+			c.demander("joueur", V(0, 19, 60))
 			c.joueur(function(t)
 				local x = math.sin(t * 0.8) * 2
 				return CFrame.new(x - 3, c.sol(0, 52), 52) * CFrame.Angles(0, math.pi + math.cos(t * 0.8) * 0.5, 0)
@@ -595,11 +597,13 @@ do
 		actions = a,
 		pas = function(c, t)
 			game:GetService("Lighting").ExposureCompensation = 0.8 * math.clamp((t - 2.6) / 3, 0, 1)
-			interface(c, { nuit = t >= 2.4, jour = 1, reste = math.max(0, math.ceil(2.4 - t)), insectes = if t < 3.8 then 20 else math.min(20, vivants()), insectesTotal = 20 })
+			local venus = (if t >= 2.8 then 10 else 0) + (if t >= 4.8 then 10 else 0) + (if t >= 6.8 then 10 else 0)
+			c.notes.reste = math.min(c.notes.reste or 30, 30 - math.max(0, venus - vivants()))
+			interface(c, { nuit = t >= 2.4, jour = 1, reste = math.max(0, math.ceil(2.4 - t)), insectes = c.notes.reste, insectesTotal = 30 })
 		end,
 		cam = function(t, c)
 			local p = if c.perso.vrai then c.perso.vrai.Position else V(0, 16, 46)
-			return derriere(c, t, p, math.pi + math.sin(t * 0.6) * 0.12, 15, 10)
+			return derriere(c, t, p, math.pi + math.sin(t * 0.6) * 0.08, 15, 12)
 		end })
 end
 scene("joue_compagnon", 9, { hud = true,
@@ -624,24 +628,24 @@ local LOIN = {
 	{ "carte", 3, V(-40, 235, 330), V(30, 225, 325), V(0, 0, 0), 54 },
 	{ "carte2", 3, V(-300, 170, -150), V(-280, 165, -190), V(0, 10, 0), 54 },
 	{ "arbre", 3, V(-14, 34, 205), V(8, 36, 185), V(0, 46, 0), 56 },
-	{ "chemin", 4, V(0, 11, 232), V(0, 26, 120), V(0, 42, 0), 64 },
+	{ "chemin", 4, V(0, 24, 206), V(0, 30, 122), V(0, 42, 0), 64 },
 	{ "torii", 2, V(-34, 26, 112), V(-22, 24, 104), V(4, 32, 0), 58 },
 	{ "pont", 2, V(152, 24, 120), V(138, 23, 113), V(40, 30, 30), 58 },
 	{ "etang", 2, V(180, 38, 140), V(164, 36, 130), V(60, 22, 40), 58 },
 	{ "ile", 2, V(-104, 34, 142), V(-114, 38, 128), V(-226, 66, 60), 58 },
-	{ "cascade", 2, V(-138, 15, 104), V(-146, 18, 94), V(-228, 56, 62), 60 },
+	{ "cascade", 2, V(-128, 34, 112), V(-138, 36, 100), V(-228, 56, 62), 60 },
 	{ "sanctuaire", 2, V(92, 34, 34), V(80, 32, 42), V(18, 32, -30), 56 },
 	{ "foret", 2, V(96, 66, 236), V(80, 60, 222), V(-10, 34, 0), 54 },
 	{ "derriere", 2, V(70, 64, -215), V(48, 60, -205), V(0, 40, 0), 56 },
 	{ "sommet", 2.4, V(-10, 118, 26), V(8, 112, 34), V(0, 6, 230), 64 },
 }
 for _, p in LOIN do
-	scene("loin_" .. p[1], p[2], { droit = true, cam = trajet({ { 0, p[3], p[5], p[6] }, { p[2], p[4], p[5], p[6] } }) })
+	scene("loin_" .. p[1], p[2], { droit = true, chauffe = if p[1] == "carte2" then 14 else 4, prepare = function(c) if p[1] == "chemin" then c.masquer({ Panneau = true, Lanterne = true }, -40, 40, 90, 240) end end, cam = trajet({ { 0, p[3], p[5], p[6] }, { p[2], p[4], p[5], p[6] } }) })
 end
 scene("loin_nuit_tombe", 4.5, { droit = true, cam = trajet({ { 0, V(-40, 70, 240), V(0, 34, 0), 54 }, { 4.5, V(10, 62, 232), V(0, 36, 0), 54 } }),
 	actions = { { 0.4, function(c) c.nuit(true) end } },
 	pas = function(_, t) game:GetService("Lighting").ExposureCompensation = 0.8 * math.clamp((t - 1) / 2.4, 0, 1) end })
-scene("loin_colonne", 3, { droit = true, expo = 0.9, prepare = function(c) colonne(c, 185, 11) end,
+scene("loin_colonne", 3, { droit = true, expo = 0.9, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true }, -60, 60, 50, 250) colonne(c, 185, 11) end,
 	cam = trajet({ { 0, V(62, 44, 226), V(0, 8, 140), 54 }, { 3, V(50, 40, 214), V(0, 10, 130), 54 } }) })
 scene("loin_base", 3, { droit = true, prepare = function(c) fort(c, 3) end,
 	cam = trajet({ { 0, V(-104, 74, 142), V(0, 20, 14), 52 }, { 3, V(-80, 68, 150), V(0, 20, 14), 52 } }) })
@@ -652,14 +656,16 @@ do
 	end
 	scene("loin_construit", 4, { droit = true, actions = a, cam = trajet({ { 0, V(84, 78, 132), V(0, 18, 14), 52 }, { 4, V(58, 72, 140), V(0, 18, 14), 52 } }) })
 end
-scene("loin_vague_ciel", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-58, 92, 158), V(0, 12, 72), 52 }, { 3, V(-34, 84, 160), V(0, 12, 72), 52 } }) })
-scene("loin_vague_cote", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(112, 46, 128), V(0, 18, 62), 52 }, { 3, V(98, 42, 136), V(0, 18, 62), 52 } }) })
-scene("loin_vague_dos", 3, { droit = true, prepare = bataille, chauffe = 1, expo = 0.9, cam = trajet({ { 0, V(-10, 34, 176), V(0, 26, 50), 54 }, { 3, V(6, 32, 168), V(0, 28, 50), 54 } }) })
+scene("loin_vague_ciel", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(-58, 92, 158), V(0, 12, 72), 52 }, { 3, V(-34, 84, 160), V(0, 12, 72), 52 } }) })
+scene("loin_vague_cote", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(112, 46, 128), V(0, 18, 62), 52 }, { 3, V(98, 42, 136), V(0, 18, 62), 52 } }) })
+scene("loin_vague_dos", 3, { droit = true, prepare = function(c) c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250) bataille(c) end, chauffe = 1, expo = 1.1, cam = trajet({ { 0, V(-10, 34, 176), V(0, 26, 50), 54 }, { 3, V(6, 32, 168), V(0, 28, 50), 54 } }) })
 -- un géant marche vers l'arbre, le joueur minuscule l'attend
 for n, b in { { "Shogun", 0 }, { "Colosse", 0 }, { "Ryu", 14 }, { "Reine", 14 }, { "Lucane", 0 }, { "Tisseuse", 0 } } do
 	local x = if n % 2 == 0 then -1 else 1
-	scene("loin_" .. b[1], 2.6, { droit = true, expo = 0.9,
+	scene("loin_" .. b[1], 2.6, { droit = true, expo = 1.1,
 		prepare = function(c)
+			c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250)
+			c.masquer(nil, if x > 0 then 7 else -100, if x > 0 then 100 else -7, 108, 225) -- rien entre la caméra et le géant
 			c.nuit(true) c.passer(6)
 			c.notes.boss = c.acteur(b[1], nil, { route = { V(0, 0, 190), V(0, 0, 70) }, avance = 34, altitude = b[2], allure = 8, vitesse = 1.05 })
 			c.joueur(CFrame.new(0, c.sol(0, 108), 108) * FACE, "EpeePetale")
@@ -669,6 +675,7 @@ end
 -- le joueur court vers l'arbre, puis se bat, vus de loin
 scene("loin_course", 2.6, { droit = true,
 	prepare = function(c)
+		c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250)
 		c.moi:SetAttribute("Style_compagnon", "comp_Kitsune")
 		c.joueur(function(t)
 			local y = c.sol(0, 180 - t * 20)
@@ -676,9 +683,11 @@ scene("loin_course", 2.6, { droit = true,
 			return CFrame.new(0, c.notes.y, 180 - t * 20)
 		end, "EpeePetale", { course = true, cadence = 1.25 })
 	end,
-	cam = trajet({ { 0, V(20, 24, 226), V(0, 26, 90), 56 }, { 2.6, V(16, 25, 190), V(0, 34, 50), 56 } }) })
-scene("loin_combat", 5, { droit = true, expo = 0.9,
+	cam = trajet({ { 0, V(16, 21, 218), V(0, 10, 120), 56 }, { 2.6, V(11, 23, 174), V(0, 20, 66), 56 } }) })
+scene("loin_combat", 5, { droit = true, expo = 1.1,
 	prepare = function(c)
+		c.masquer({ Panneau = true, Lanterne = true, LanternePierre = true }, -60, 60, 50, 250)
+		c.masquer(nil, -80, -12, 104, 185)
 		c.nuit(true)
 		c.demander("joueur", V(0, 14, 92))
 		c.demander("vague", { { "Fourmi", 14 }, { "Araignee", 4 }, { "Coccinelle", 6 }, { "Mante", 3 } }, 1, 106, 0.8)
@@ -703,7 +712,7 @@ scene("loin_combat", 5, { droit = true, expo = 0.9,
 			c.serveur("zone", (c.perso.vrai * CFrame.new(0, 2, -6)).Position, 11, 62)
 		end
 	end,
-	cam = trajet({ { 0, V(-46, 34, 66), V(0, 12, 112), 54 }, { 5, V(-34, 30, 64), V(0, 13, 116), 54 } }) })
+	cam = trajet({ { 0, V(-48, 30, 146), V(0, 18, 92), 54 }, { 5, V(-38, 27, 146), V(0, 18, 94), 54 } }) })
 scene("loin_cendre", 5, { droit = true, chauffe = 3, prepare = function(c) c.H.vitesseCendre = 5 end,
 	cam = trajet({ { 0, V(-90, 100, 236), V(0, 30, 0), 54 }, { 5, V(-50, 90, 230), V(0, 32, 0), 54 } }),
 	pas = function(c, t) c.vie(1 - math.clamp((t - 0.4) / 3.8, 0, 1)) end })

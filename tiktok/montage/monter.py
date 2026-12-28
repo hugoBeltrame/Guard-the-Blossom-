@@ -94,7 +94,7 @@ LL, LH = 1920, 1080  # les vidéos larges
 
 
 def plan_large(pl, nb):
-    yield from lire(pl[0], pl[1], nb, pl[3], f"crop=1828:1028:30:17,scale={LL}:{LH}:flags=lanczos,eq=contrast=1.05:saturation=1.12:gamma=1.06,{NET}", LL, LH)
+    yield from lire(pl[0], pl[1], nb, pl[3], f"crop=1816:1022:0:20,scale={LL}:{LH}:flags=lanczos,eq=contrast=1.05:saturation=1.12:gamma=1.06,{NET}", LL, LH)
 
 
 POLICES = {"rond": "/tmp/tk/f/Poppins-Black.ttf", "bulle": "/tmp/tk/f/TitanOne-Regular.ttf"}
@@ -114,10 +114,16 @@ def masque(texte, police_, largeur):
     return zone, m[zone][..., None].astype(np.uint16)
 
 
+# un décor gris moyen a un inverse gris moyen : on l'éclaircit
+PLUS_CLAIR = np.array([80 * max(0, 1 - abs(g - 135) / 60) for g in range(256)], np.uint8)
+
+
 def inverser(img, zone, k):
     z = img[zone]
     # l'inverse, un peu poussé pour rester lisible sur les teintes moyennes
-    inv = cv2.convertScaleAbs(255 - z, alpha=1.25, beta=-14).astype(np.uint16)
+    inv = cv2.convertScaleAbs(255 - z, alpha=1.25, beta=-14)
+    gris = cv2.cvtColor(z, cv2.COLOR_RGB2GRAY)
+    inv = cv2.add(inv, cv2.cvtColor(PLUS_CLAIR[gris], cv2.COLOR_GRAY2RGB)).astype(np.uint16)
     z[:] = ((z * (255 - k) + inv * k) // 255).astype(np.uint8)
 
 
