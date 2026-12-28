@@ -1,5 +1,5 @@
 --!strict
--- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, skins, achats, cadeaux, record, difficultés finies, tuto.
+-- Ce que le jeu retient d'un joueur d'une partie à l'autre : pièces, améliorations, insectes découverts, styles, skins, achats, cadeaux, record, difficultés finies, tuto, réglages.
 -- On n'écrit jamais un profil entier : seulement ce qui a changé, ajouté à ce qui est déjà gardé.
 -- Une lecture ratée ne peut donc rien effacer. Dans Studio, l'accès est souvent fermé : tout marche, mais rien n'est gardé.
 local DataStoreService = game:GetService("DataStoreService")
@@ -17,6 +17,7 @@ export type Profil = {
 	fini: number, -- difficultés terminées, dans l'ordre : 0 à 3
 	credits: { [string]: number }, -- payés en Robux, pas encore utilisés
 	achats: { [string]: boolean }, -- reçus Roblox déjà honorés : jamais deux fois le même
+	reglages: { [string]: any }, -- musique, effets, petales (de 0 à 1) et secousses (oui ou non)
 }
 type Fiche = {
 	vu: Profil, -- ce que le jeu utilise
@@ -28,7 +29,7 @@ type Fiche = {
 local fiches: { [Player]: Fiche } = {}
 
 local function vide(): Profil
-	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, fini = 0, credits = {}, achats = {} }
+	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, fini = 0, credits = {}, achats = {}, reglages = {} }
 end
 
 local function coffre(): DataStore?
@@ -68,6 +69,9 @@ local function ajouter(p: Profil, plus: Profil)
 	end
 	for recu in plus.achats do
 		p.achats[recu] = true
+	end
+	for nom, valeur in plus.reglages do
+		p.reglages[nom] = valeur
 	end
 end
 
@@ -109,6 +113,11 @@ local function relire(brut: any): Profil
 		if type(brut.achats) == "table" then
 			for recu in brut.achats do
 				p.achats[recu] = true
+			end
+		end
+		if type(brut.reglages) == "table" then
+			for nom, valeur in brut.reglages do
+				p.reglages[nom] = valeur
 			end
 		end
 	end
@@ -164,7 +173,7 @@ end
 type Ajout = {
 	pieces: number?, niveaux: { [string]: number }?, insectes: { [string]: boolean }?, tuto: boolean?,
 	styles: { [string]: boolean }?, porte: { [string]: string }?, cadeau: { n: number, date: number }?, record: number?, fini: number?,
-	credits: { [string]: number }?, achats: { [string]: boolean }?,
+	credits: { [string]: number }?, achats: { [string]: boolean }?, reglages: { [string]: any }?,
 }
 function Memoire.changer(j: Player, plus: Ajout)
 	local f = fiches[j]
@@ -172,7 +181,7 @@ function Memoire.changer(j: Player, plus: Ajout)
 		local p: Profil = {
 			pieces = plus.pieces or 0, niveaux = plus.niveaux or {}, insectes = plus.insectes or {}, tuto = plus.tuto == true,
 			styles = plus.styles or {}, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0, fini = plus.fini or 0,
-			credits = plus.credits or {}, achats = plus.achats or {},
+			credits = plus.credits or {}, achats = plus.achats or {}, reglages = plus.reglages or {},
 		}
 		ajouter(f.vu, p)
 		ajouter(f.reste, p)

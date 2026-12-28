@@ -207,6 +207,7 @@ local STYLES = {
 	rouge = { hex("#d92b2b"), hex("#ff7a5c"), hex("#7d1426") },
 	violet = { hex("#6a49d0"), hex("#a48dff"), hex("#35217a") },
 	or_ = { hex("#f0a52e"), hex("#ffe58a"), hex("#94551a") },
+	orange = { hex("#e8701a"), hex("#ffb56a"), hex("#8a3a0c") },
 	vert = { hex("#46a82c"), hex("#9be953"), hex("#1f5a22") },
 	gris = { hex("#6b6288"), hex("#8d86a8"), hex("#3a3354") },
 }

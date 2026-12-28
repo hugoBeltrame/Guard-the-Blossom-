@@ -5,7 +5,6 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TeleportService = game:GetService("TeleportService")
 
 local Reseau = require(RS.Jeu.Reseau)
 local E = require(RS.Jeu.Equilibrage)
@@ -22,6 +21,7 @@ local Monde = require(script.Monde)
 local Partie = require(script.Partie)
 local Progres = require(script.Progres)
 local Tuto = require(script.Tuto)
+local Voyage = require(script.Voyage)
 
 local prive = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 local prets: { [Player]: boolean } = {}
@@ -125,18 +125,12 @@ local function faireTuto(j: Player)
 		Partie.lancer(Tuto.derouler)
 		return
 	end
-	Memoire.sauver(j)
-	local ok, erreur = pcall(function()
-		local options = Instance.new("TeleportOptions")
-		options.ReservedServerId = HttpService:GenerateGUID(false)
-		options:SetTeleportData({ joueurs = 1, tuto = true })
-		TeleportService:TeleportAsync(game.PlaceId, { j }, options)
-	end)
-	if not ok then
-		warn("Départ du tuto impossible : " .. tostring(erreur))
-		Reseau.a(j, "Lobby", false)
-		Reseau.a(j, "Message", "Le départ a raté, réessaie !")
-	end
+	-- on garde le profil pendant le voyage, sans l'attendre
+	task.spawn(Memoire.sauver, j)
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerId = HttpService:GenerateGUID(false)
+	options:SetTeleportData({ joueurs = 1, tuto = true })
+	Voyage.partir({ j }, "Le tuto se prépare", options, 4, Lobby.revenir)
 end
 
 -- Jamais joué : on commence par le tuto, sans passer par le menu
@@ -153,15 +147,25 @@ Reseau.quand("Pret", limiter(2, function(j)
 		return
 	end
 	Progres.envoyer(j)
+	Reseau.a(j, "Etat", "reglages", Memoire.profil(j).reglages)
 	prets[j] = true
 	if Partie.active then
 		Partie.accueillir(j)
 	elseif not prive and premiereFois(j) then
-		Reseau.a(j, "Attente", "Ta première partie arrive")
 		faireTuto(j)
 	else
 		Reseau.a(j, "Lobby", prive)
 	end
+end))
+Reseau.quand("Reglage", limiter(10, function(j, nom, valeur)
+	if nom == "secousses" then
+		if type(valeur) ~= "boolean" then
+			return
+		end
+	elseif nom ~= "musique" and nom ~= "effets" and nom ~= "petales" or type(valeur) ~= "number" or valeur ~= valeur or valeur < 0 or valeur > 1 then
+		return
+	end
+	Memoire.changer(j, { reglages = { [nom] = valeur } })
 end))
 Reseau.quand("CreerGroupe", limiter(4, Lobby.creer))
 Reseau.quand("Acheter", limiter(6, Progres.acheter))
@@ -201,6 +205,7 @@ Reseau.quand("ToutJeter", limiter(4, enJeu(function(j)
 		Reseau.a(j, "Message", "Va au trou près de l'arbre")
 	end
 end)))
+Reseau.quand("Lacher", limiter(10, enJeu(Partie.deposer)))
 Reseau.quand("Echanger", limiter(4, enJeu(function(j, n)
 	if pres(j, Monde.marchand) then
 		Marchand.echanger(j, n)
@@ -244,14 +249,11 @@ local function rentrer(j: Player)
 	if prive then
 		-- le lobby doit retrouver les pièces : on garde tout avant de partir
 		Partie.quitter(j)
+		Reseau.a(j, "Attente", "Retour au lobby")
 		Memoire.sauver(j)
-		local ok, erreur = pcall(function()
-			TeleportService:TeleportAsync(game.PlaceId, { j })
+		Voyage.partir({ j }, "Retour au lobby", nil, 10, function()
+			j:Kick("Le retour au lobby a raté. Tes pièces sont gardées : relance le jeu !")
 		end)
-		if not ok then
-			warn("Retour au lobby impossible : " .. tostring(erreur))
-			Reseau.a(j, "Message", "Le retour a raté, réessaie !")
-		end
 	elseif Partie.active then
 		-- dans Studio, tout se passe sur le même serveur
 		Partie.arreter()
@@ -270,9 +272,10 @@ Reseau.quand("FaireTuto", limiter(1, faireTuto))
 ------------------------------------------------------------ départ
 if prive then
 	task.spawn(function()
-		-- on attend tout le groupe, 40 secondes au plus
+		-- on attend tout le groupe, mais pas plus de 12 secondes après le premier arrivé : les autres rejoignent en route
 		local debut, attendus, guide, mode = os.clock(), 1, false, "facile"
-		while os.clock() - debut < 40 do
+		local premier = math.huge
+		while os.clock() - debut < 60 and os.clock() - premier < 12 do
 			local n = 0
 			for j in prets do
 				n += 1
@@ -286,10 +289,13 @@ if prive then
 					end
 				end
 			end
-			if n > 0 and n >= attendus then
-				break
+			if n > 0 then
+				premier = math.min(premier, os.clock())
+				if n >= attendus then
+					break
+				end
 			end
-			task.wait(0.5)
+			task.wait(0.1)
 		end
 		Partie.lancer(if guide then Tuto.derouler else nil, mode)
 	end)

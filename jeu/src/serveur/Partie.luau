@@ -2,8 +2,10 @@
 -- Le déroulé d'une partie : jour, nuit, victoire ou défaite.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 local E = require(RS.Jeu.Equilibrage)
 local Catalogue = require(RS.Jeu.Catalogue)
+local Grille = require(RS.Jeu.Grille)
 local Reseau = require(RS.Jeu.Reseau)
 local Arbre = require(script.Parent.Arbre)
 local Construction = require(script.Parent.Construction)
@@ -17,6 +19,7 @@ local Navigation = require(script.Parent.Navigation)
 local Progres = require(script.Parent.Progres)
 
 local Classement = require(script.Parent.Classement)
+local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
 
 local Partie = { active = false, finie = false, tuto = false, mode = "facile" } -- mode : voir Equilibrage.modes
 local numero = 0 -- change à chaque partie, pour arrêter l'ancienne
@@ -52,7 +55,7 @@ local function lacher(x: Insectes.Vivant, seul: boolean?)
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
 			local a = math.random() * 6.28
 			local ou = x.pos + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(1, math.ceil(x.rayon) + 2)
-			local sol = Navigation.pont(ou.X, ou.Z) or require(RS.Jeu.Grille).sol(ou.X, ou.Z) or 16
+			local sol = Navigation.pont(ou.X, ou.Z) or Grille.sol(ou.X, ou.Z) or 16
 			p.Position = Vector3.new(ou.X, math.max(sol, 0) + 1.5, ou.Z)
 			p:SetAttribute("Nombre", b[2] * x.butin)
 			p.Parent = butins
@@ -61,8 +64,49 @@ local function lacher(x: Insectes.Vivant, seul: boolean?)
 end
 Insectes.tue = lacher
 
+-- Un joueur jette quelque chose de son sac : n'importe qui peut le ramasser.
+-- Celui qui l'a jeté doit d'abord s'en éloigner, sinon ça reviendrait tout de suite dans son sac.
+function Partie.deposer(j: Player, id: any, n: any)
+	if type(id) ~= "string" or type(n) ~= "number" or n ~= n or not (Donnees.objets[id] or E.armes[id]) then
+		return
+	end
+	local c = j.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+	n = math.clamp(math.floor(n), 1, 1000)
+	if not r or not Inventaire.retirer(j, id, n) then
+		return
+	end
+	local devant = r.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local ou = r.Position + (if devant.Magnitude > 0.1 then devant.Unit else Vector3.zAxis) * 5
+	for _, p in butins:GetChildren() do
+		-- on complète le petit tas déjà là
+		if p:IsA("BasePart") and p.Name == id and p:GetAttribute("De") == j.UserId and ((p.Position - ou) * Vector3.new(1, 0, 1)).Magnitude < 6 then
+			p:SetAttribute("Nombre", (p:GetAttribute("Nombre") :: number) + n)
+			return
+		end
+	end
+	local p = Instance.new("Part")
+	p.Name = id
+	p.Size = Vector3.one * 1.2
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
+	local sol = Navigation.pont(ou.X, ou.Z) or Grille.sol(ou.X, ou.Z)
+	if not sol or sol < -0.5 then
+		-- pas dans l'eau ni dans le vide : à ses pieds
+		ou = r.Position
+		sol = Navigation.pont(ou.X, ou.Z) or Grille.sol(ou.X, ou.Z) or ou.Y - 3
+	end
+	p.Position = Vector3.new(ou.X, math.max(sol :: number, 0) + 1.5, ou.Z)
+	p:SetAttribute("Nombre", n)
+	p:SetAttribute("Jete", true)
+	p:SetAttribute("De", j.UserId)
+	p.Parent = butins
+end
+
 local function prendre(j: Player, p: BasePart)
-	local n = Progres.arrondir((p:GetAttribute("Nombre") :: number) * (1 + Progres.bonus(j, "butin")))
+	local n = p:GetAttribute("Nombre") :: number
+	if not p:GetAttribute("Jete") then
+		n = Progres.arrondir(n * (1 + Progres.bonus(j, "butin")))
+	end
 	Inventaire.ajouter(j, p.Name, n)
 	Reseau.a(j, "Gain", p.Name, n)
 	p:Destroy()
@@ -77,9 +121,14 @@ local function ramasser()
 			for _, p in butins:GetChildren() do
 				if p:IsA("BasePart") then
 					local d = (p.Position - r.Position).Magnitude
-					if d < 9 + Progres.bonus(j, "aimant") then
+					local portee = 9 + Progres.bonus(j, "aimant")
+					if p:GetAttribute("De") == j.UserId then
+						if d > portee + 2 then
+							p:SetAttribute("De", nil)
+						end
+					elseif d < portee then
 						prendre(j, p)
-					elseif d < mieux and not p:GetAttribute("Pris") then
+					elseif d < mieux and not p:GetAttribute("Pris") and not p:GetAttribute("Jete") then
 						loin, mieux = p, d
 					end
 				end

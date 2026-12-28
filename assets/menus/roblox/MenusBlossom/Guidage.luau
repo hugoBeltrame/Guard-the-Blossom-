@@ -106,6 +106,13 @@ local GUIDES = {
 		end
 		return nil, dehors("CLIQUE SUR TON MUR", "TOUCHE TON MUR")
 	end,
+	-- marcher jusqu'à la flèche
+	regarder = function(): (string?, string?)
+		if Api.calque() then
+			return fermer()
+		end
+		return nil, nil
+	end,
 	nuit = function(): (string?, string?)
 		if Api.calque() then
 			return fermer()

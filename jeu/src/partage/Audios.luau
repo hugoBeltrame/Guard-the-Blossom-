@@ -90,6 +90,8 @@ return {
 		annonce_jour = { "rbxassetid://9125597663", 1.66, 0.23 },
 		annonce_nuit = { "rbxassetid://9114630316", 1.89 },
 		annonce_marchand = { "rbxassetid://9125597663", 1.5, 0.23, 0, 4, 1.15 },
+		annonce_tuto = { "rbxassetid://1848140427", 0.9, 0.3, 0, 6 }, -- le début de la musique de victoire
+		victoire_courte = { "rbxassetid://9125597663", 1.5, 0.23, 0, 2, 1.3 },
 		vente = { "rbxassetid://9126073011", 2.6, 0.3 },
 		compte = { "rbxassetid://9120917604", 1.25 },
 		depart = { "rbxassetid://9114630421", 1.22 },

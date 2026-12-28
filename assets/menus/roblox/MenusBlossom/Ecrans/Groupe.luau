@@ -6,9 +6,59 @@ local Api = require(M.Api)
 local Config = require(M.Config)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
+local Particules = require(M.Particules)
 local Places = require(M.Places)
 local UI = require(M.UI)
 local C = UI.C
+
+-- Le mode sans fin : une couronne tombe au milieu du panneau, le record à battre s'affiche, puis elle file sur son bouton
+local function couronner(c: Frame, bouton: UI.Bouton)
+	local x, y = 186, 74
+	local f = UI.cadre(c, 0, 0, 372, 218, nil, 20)
+	f.Name = "Record"
+	local voile = UI.cadre(f, 4, 28, 364, 90, C.noir, 1)
+	voile.BackgroundTransparency = 1
+	Anim.vers(voile, 0.2, { BackgroundTransparency = 0.35 })
+	local rayons = UI.cadre(f, x, y - 6, 0, 0, nil, 2)
+	for i = 1, 8 do
+		local r = UI.cadre(rayons, 0, 0, 5, 84, C.or_)
+		r.AnchorPoint, r.BackgroundTransparency = Vector2.new(0.5, 0.5), 1
+		Anim.vers(r, 0.3, { BackgroundTransparency = 0.72 }, Anim.sortie, 0.35)
+		Anim.boucle(r, function(t)
+			r.Rotation = i * 22.5 + t * 30
+			return false
+		end)
+	end
+	local ombre = UI.imageC(f, "ic_couronne", x + 2, -30, 3, 3)
+	ombre.ImageColor3 = C.encre
+	local couronne = UI.imageC(f, "ic_couronne", x, -30, 4, 3)
+	Anim.vers(ombre, 0.55, { Position = UDim2.fromOffset(x + 2, y - 8) }, Anim.rebond)
+	Anim.vers(couronne, 0.55, { Position = UDim2.fromOffset(x, y - 10) }, Anim.rebond)
+	Anim.apres(f, 0.22, function()
+		UI.son("victoire_courte")
+		Particules.eclat(f, x, y, 24, "petale", 120)
+		Anim.secouer(c, 1.5, 0.2)
+	end)
+	local record = Etat.v.record
+	local texte = UI.texte(f, if record > 0 then `RECORD À BATTRE : {record} {if record > 1 then "NUITS" else "NUIT"}` else "ÉTABLIS LE PREMIER RECORD !", x, y + 26, C.or_, 8, "milieu", 5)
+	Anim.surgir(texte.cadre, 0.4)
+	-- elle rejoint le bouton
+	local bx, by = bouton.cadre.Position.X.Offset + 72, bouton.cadre.Position.Y.Offset + 118
+	Anim.apres(f, 1.7, function()
+		rayons:Destroy()
+		ombre:Destroy()
+		texte.cadre:Destroy()
+		Anim.vers(voile, 0.25, { BackgroundTransparency = 1 })
+		Anim.vers(couronne, 0.35, { Position = UDim2.fromOffset(bx, by), Size = UDim2.fromOffset(couronne.Size.X.Offset / 3, couronne.Size.Y.Offset / 3) }, Anim.entree, 0, function()
+			Particules.eclat(f, bx, by, 8, "petale", 16)
+		end)
+	end)
+	Anim.boucle(couronne, function(t)
+		couronne.Rotation = if t < 2.1 then math.sin(t * 5) * 6 else 16 + math.sin(t * 3) * 5
+		return false
+	end)
+	return f
+end
 
 return function(parent: Frame, menus: any)
 	local p = UI.panneau(parent, menus.vl, menus.vh, 372, 218, "FORME TON GROUPE")
@@ -43,7 +93,17 @@ return function(parent: Frame, menus: any)
 	-- la difficulté : finir l'une ouvre la suivante
 	local mode = "facile"
 	local modes: { [string]: { bouton: UI.Bouton, nuits: UI.Texte } } = {}
+	local couronne: Frame? = nil
 	local function choisir(id: string)
+		if id ~= mode or not couronne then
+			if couronne then
+				couronne:Destroy()
+				couronne = nil
+			end
+			if id == "sansFin" then
+				couronne = couronner(c, modes.sansFin.bouton)
+			end
+		end
 		mode = id
 		for _, m in Donnees.modes do
 			modes[m.id].bouton.style(if Etat.v.fini < Donnees.verrou(m.id) then "gris" elseif m.id == id then m.style else "violet")

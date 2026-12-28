@@ -3,6 +3,8 @@
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local Butins = require(RS.Jeu.Butins)
+local Catalogue = require(RS.Jeu.Catalogue)
+local Modeles = require(script.Parent.Modeles)
 local Recolte = require(script.Parent.Recolte)
 local Sons = require(script.Parent.Sons)
 
@@ -231,7 +233,22 @@ end
 ------------------------------------------------------------ butin
 -- Les modèles viennent de Blender (assets/butin), assemblés ici en petites boîtes
 local PIED = 1.4
-type Butin = { modele: Model, pieces: { BasePart }, decales: { CFrame }, tour: number }
+type Butin = { modele: Model, vue: Modeles.Vue?, pieces: { BasePart }, decales: { CFrame }, tour: number }
+-- Ce qu'on ne ramasse qu'après l'avoir jeté
+local SIMPLES = {
+	bois = {
+		{ 0, 0, 0, 1.1, 1.1, 2.6, "#8a5230" }, { 0, 0, 0, 0.8, 1.3, 2.6, "#7a4528" }, { 0, 0, 0, 1.3, 0.8, 2.6, "#7a4528" },
+		{ 0, 0, 0, 0.8, 0.8, 2.72, "#e6c07a" }, { 0, 0, 0, 0.36, 0.36, 2.8, "#c99a55" }, { 0.75, 0.2, 0.4, 0.5, 0.36, 0.36, "#8a5230" },
+	},
+	planche = {
+		{ 0, -0.3, 0, 1, 0.28, 2.8, "#c98a4e" }, { 0.55, 0, 0.1, 1, 0.28, 2.8, "#dba163" }, { -0.4, 0.3, -0.1, 1, 0.28, 2.8, "#c98a4e" },
+		{ -0.4, 0.46, 0.6, 0.18, 0.06, 0.18, "#5b3a24" }, { -0.4, 0.46, -0.8, 0.18, 0.06, 0.18, "#5b3a24" },
+	},
+	pierretaillee = {
+		{ 0, 0, 0, 2.2, 1.1, 1.5, "#a9a3bd" }, { 0, 0, 0, 2.4, 0.8, 1.3, "#968fae" }, { 0, 0.58, 0, 1.8, 0.1, 1.1, "#c6c1d6" },
+		{ -0.5, 0, 0.78, 0.5, 0.3, 0.06, "#7f789a" }, { 0.6, 0.2, -0.78, 0.6, 0.24, 0.06, "#7f789a" },
+	},
+} :: { [string]: { { any } } }
 local gabarits: { [string]: { modele: Model, decales: { CFrame } } } = {}
 local vus: { [Instance]: Butin } = {}
 
@@ -242,7 +259,7 @@ local function gabarit(id: string): { modele: Model, decales: { CFrame } }
 	local m = Instance.new("Model")
 	m.Name = id
 	local decales = {}
-	for i, b in Butins[id] or Butins.essence do
+	for i, b in SIMPLES[id] or Butins[id] or Butins.essence do
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
@@ -267,7 +284,12 @@ function Decor.butin(t: number)
 		return
 	end
 	for _, b in butins:GetChildren() do
-		if b:IsA("BasePart") and not vus[b] then
+		if b:IsA("BasePart") and not vus[b] and Catalogue[b.Name] then
+			-- une arme jetée : son vrai modèle
+			local m = Instance.new("Model")
+			m.Parent = workspace
+			vus[b] = { modele = m, vue = Modeles.creer(b.Name, m), pieces = {}, decales = {}, tour = -1 }
+		elseif b:IsA("BasePart") and not vus[b] then
 			local g = gabarit(b.Name)
 			local m = g.modele:Clone()
 			local pieces = {}
@@ -287,12 +309,19 @@ function Decor.butin(t: number)
 			if v.tour < 0 or (pos - oeil).Magnitude < 90 then
 				v.tour = t
 				local cf = CFrame.new(pos + Vector3.new(0, PIED + 0.35 * math.sin(t * 3 + pos.X), 0)) * CFrame.Angles(0, t * 1.6 + pos.Z, 0)
+				if v.vue then
+					v.vue:placer(cf)
+					v.vue:avancer(0)
+				end
 				for i, p in v.pieces do
 					table.insert(lot, p)
 					table.insert(cadres, cf * v.decales[i])
 				end
 			end
 		else
+			if v.vue then
+				v.vue:detruire()
+			end
 			v.modele:Destroy()
 			vus[b] = nil
 		end

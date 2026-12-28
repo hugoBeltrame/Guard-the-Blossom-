@@ -38,6 +38,7 @@ Api.actions = {
 	Fabriquer = Signal.nouveau(), -- (identifiant)
 	Jeter = Signal.nouveau(), -- (identifiant, nombre)
 	ToutJeter = Signal.nouveau(),
+	Lacher = Signal.nouveau(), -- (identifiant, nombre) : pose par terre ce qui est dans le sac
 	ChoisirPiece = Signal.nouveau(), -- (identifiant)
 	Tourner = Signal.nouveau(),
 	Echanger = Signal.nouveau(), -- (numéro de l'offre du marchand)

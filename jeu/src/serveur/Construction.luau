@@ -39,9 +39,27 @@ dossier.Parent = workspace
 
 local PLAT = Vector3.new(1, 0, 1)
 
-local function occupe(cle: string): string?
+local function occupe(cle: string): (string?, any)
 	local l = places[cle]
-	return if l and #l > 0 then l[#l].fiche.objet else nil
+	local p = l and l[#l]
+	return if p then p.fiche.objet else nil, p
+end
+
+-- Le décor enlevé par une construction revient à la partie suivante
+local enleves: { { modele: Instance, parent: Instance } } = {}
+local function degager(decor: { Instance })
+	local lieux = {}
+	for _, m in decor do
+		local parent = m.Parent
+		if parent then
+			table.insert(lieux, m:GetAttribute("Pied") or Vector3.zero)
+			table.insert(enleves, { modele = m, parent = parent })
+			m.Parent = nil
+		end
+	end
+	if #lieux > 0 then
+		Reseau.effet("Degage", lieux)
+	end
 end
 
 local function vieDe(fiche: Catalogue.Fiche, niveaux: { [string]: number }): number
@@ -109,7 +127,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	local c = j.Character
 	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 	tour %= 4
-	local x, z = i * E.CASE, k * E.CASE
+	local x, z = Grille.milieu(id, i, k, tour)
 	if not r or ((r.Position - Vector3.new(x, 0, z)) * PLAT).Magnitude > 60 then
 		return "Trop loin de toi"
 	end
@@ -118,7 +136,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 			return "Laisse la place de passer ici"
 		end
 	end
-	local y, raison = Grille.libre(id, i, k, tour, occupe)
+	local y, raison, decor = Grille.libre(id, i, k, tour, occupe)
 	if not y then
 		return raison
 	end
@@ -126,6 +144,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	if not cout then
 		return "Jette plus de ressources dans le trou"
 	end
+	degager(decor)
 
 	local taille = E.collisions[fiche.objet] or (if fiche.famille == "tourelles" then E.collisions.tourelle else nil)
 	local bloc: BasePart = if fiche.objet == "Escalier" then Instance.new("WedgePart") else Instance.new("Part")
@@ -150,9 +169,9 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	noter(p, cout)
 	habiller(p)
 	for _, q in Grille.places(id, i, k, tour) do
-		table.insert(p.places, q.cle)
-		places[q.cle] = places[q.cle] or {}
-		table.insert(places[q.cle], p)
+		table.insert(p.places, q)
+		places[q] = places[q] or {}
+		table.insert(places[q], p)
 	end
 	for _, cle in p.cases do
 		voisines[cle] = voisines[cle] or {}
@@ -508,6 +527,12 @@ function Construction.vider()
 		Construction.faits[k] = 0
 	end
 	dossier:ClearAllChildren()
+	for _, e in enleves do
+		if e.parent.Parent then
+			e.modele.Parent = e.parent
+		end
+	end
+	table.clear(enleves)
 end
 
 Insectes.obstacle = Construction.obstacle

@@ -248,9 +248,9 @@ D.insectes = {
 -- Les difficultés, dans l'ordre où elles se débloquent. Leurs nuits sont dans Equilibrage.modes.
 D.modes = {
 	{ id = "facile", nom = "FACILE", nuits = "10 NUITS", style = "vert" },
-	{ id = "normal", nom = "NORMALE", nuits = "20 NUITS", style = "or_" },
-	{ id = "difficile", nom = "DIFFICILE", nuits = "30 NUITS", style = "rose" },
-	{ id = "sansFin", nom = "SANS FIN", nuits = "RECORD", style = "violet" },
+	{ id = "normal", nom = "NORMALE", nuits = "20 NUITS", style = "orange" },
+	{ id = "difficile", nom = "DIFFICILE", nuits = "30 NUITS", style = "rouge" },
+	{ id = "sansFin", nom = "SANS FIN", nuits = "RECORD", style = "or_" },
 } :: { { id: string, nom: string, nuits: string, style: string } }
 D.mode = {} :: { [string]: { id: string, nom: string, nuits: string, style: string } }
 for _, x in D.modes do

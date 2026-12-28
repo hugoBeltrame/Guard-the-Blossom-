@@ -105,7 +105,7 @@ E.collisions = {
 	tourelle = Vector3.new(5, 6, 5),
 } :: { [string]: Vector3 }
 E.portes = { MurPorte = true, Portail = true } :: { [string]: boolean }
-E.CASE = 8 -- la grille
+E.CASE = 4 -- la grille : une case par bloc de la map
 E.ZONE_MIN, E.ZONE_MAX = 16, 150 -- distance à l'arbre où l'on peut construire
 E.MAX_PIECES = 150
 

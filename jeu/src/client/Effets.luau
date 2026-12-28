@@ -124,6 +124,14 @@ local ACTIONS = {
 		end
 		Effets.eclats(pied, Color3.fromHex(c), if fini then 16 else 6, 30)
 	end,
+	-- le décor cassé par une construction
+	Degage = function(lieux: { Vector3 })
+		for _, pos in lieux do
+			Effets.eclats(pos + Vector3.new(0, 2, 0), Color3.fromHex("#b1abc7"), 10, 28)
+			Effets.eclats(pos + Vector3.new(0, 1, 0), Color3.fromHex("#7ad13a"), 6, 24)
+		end
+		Sons.jouer("casse_bois", lieux[1], 0.7)
+	end,
 	Degats = function(pos: Vector3, n: number)
 		local cam = workspace.CurrentCamera
 		if not cam or (cam.CFrame.Position - pos).Magnitude > 110 then

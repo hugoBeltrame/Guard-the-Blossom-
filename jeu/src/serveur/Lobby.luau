@@ -5,12 +5,12 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TeleportService = game:GetService("TeleportService")
 local StarterPlayer = game:GetService("StarterPlayer")
 local Reseau = require(RS.Jeu.Reseau)
 local Cercle = require(script.Parent.Cercle)
 local Ile = require(script.Parent.Ile)
 local Memoire = require(script.Parent.Memoire)
+local Voyage = require(script.Parent.Voyage)
 local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
 
 local Lobby = { ouvert = false, surPlace = nil :: ((string) -> ())? }
@@ -62,24 +62,15 @@ local function dire(z: Zone)
 	z.colorer(z.taille ~= nil)
 end
 
+-- Le voyage a raté pour de bon : on retrouve le lobby
+function Lobby.revenir(j: Player)
+	Reseau.a(j, "Lobby", false, true)
+	Reseau.a(j, "Message", "Le départ a raté, réessaie !")
+end
+
 local function partir(z: Zone)
 	z.depart = true
 	dire(z)
-	for n = 3, 1, -1 do
-		for _, j in z.joueurs do
-			Reseau.a(j, "Etat", "depart", n)
-		end
-		z.texte.Text = `DÉPART\nDANS {n}`
-		task.wait(1)
-		if #z.joueurs < (z.taille or 0) then
-			z.depart = false
-			for _, j in z.joueurs do
-				Reseau.a(j, "Etat", "depart", nil)
-			end
-			dire(z)
-			return
-		end
-	end
 	local groupe = table.clone(z.joueurs)
 	if RunService:IsStudio() then
 		-- Studio ne sait pas changer de serveur : la partie se joue sur place
@@ -92,20 +83,11 @@ local function partir(z: Zone)
 	for _, j in groupe do
 		task.spawn(Memoire.sauver, j)
 	end
-	task.wait(0.5)
-	local ok, erreur = pcall(function()
-		local options = Instance.new("TeleportOptions")
-		options.ReservedServerId = HttpService:GenerateGUID(false) -- un nouvel identifiant crée un serveur privé
-		options:SetTeleportData({ joueurs = #groupe, mode = z.mode })
-		TeleportService:TeleportAsync(game.PlaceId, groupe, options)
-	end)
-	if not ok then
-		warn("Départ du groupe impossible : " .. tostring(erreur))
-		for _, j in groupe do
-			Reseau.a(j, "Message", "Le départ a raté, réessaie !")
-			Reseau.a(j, "Etat", "depart", nil)
-		end
-	end
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerId = HttpService:GenerateGUID(false) -- un nouvel identifiant crée un serveur privé
+	options:SetTeleportData({ joueurs = #groupe, mode = z.mode })
+	-- plus de compte à rebours : Roblox met déjà quelques secondes à ouvrir le serveur
+	Voyage.partir(groupe, "La partie se prépare", options, 4, Lobby.revenir)
 	z.depart, z.taille, z.amis, z.mode = false, nil, false, "facile"
 	table.clear(z.joueurs)
 	dire(z)

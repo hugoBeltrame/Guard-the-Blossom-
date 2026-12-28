@@ -43,6 +43,12 @@ return function(parent: Instance, vl: number, vh: number, genre: string, n: any,
 			f.clair = hex(s.couleur):Lerp(Color3.new(1, 1, 1), 0.6)
 			f.duree, f.epais = 2.7, 100
 		end
+	elseif genre == "tuto" then
+		f = {
+			haut = "TUTO", bas = "TERMINÉ", sous = "Tu sais tout : à toi de protéger le sakura !",
+			clair = hex("#fff0fa"), vif = hex("#ff6fc4"), sombre = hex("#8a1f6a"),
+			modele = "Soleil", zoom = 1.08, x = 0.83, y = -0.02, duree = 3.2, epais = 100, son = "tuto", grain = "petale",
+		}
 	elseif genre == "marchand" then
 		f = {
 			haut = "LE", bas = "MARCHAND", sous = "Il échange tes ressources contre des raretés",

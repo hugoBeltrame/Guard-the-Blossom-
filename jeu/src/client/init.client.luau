@@ -1,5 +1,6 @@
 --!strict
 -- Relie les menus, les commandes et le serveur, et fait avancer tous les dessins à chaque image.
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -38,6 +39,13 @@ local fini: string? = nil
 
 ------------------------------------------------------------ serveur -> menus
 Reseau.quand("Etat", function(cle: string, valeur: any)
+	if cle == "reglages" then
+		-- ceux qu'on avait choisis la dernière fois, par-dessus les réglages de départ
+		for nom, x in valeur or {} do
+			Api.etat.reglages[nom] = x
+		end
+		valeur = Api.etat.reglages
+	end
 	Api.changer(cle, valeur)
 	if cle == "tuto" then
 		Guide.montrer(if valeur then valeur.but else nil)
@@ -159,11 +167,11 @@ Reseau.quand("Fin", function(gagne: boolean)
 	Constructions.mode(false)
 	Api.fin(gagne)
 end)
-Reseau.quand("Lobby", function(prive: boolean)
+Reseau.quand("Lobby", function(prive: boolean, rate: boolean?)
 	enJeu, fini = false, nil
 	Constructions.mode(false)
 	-- au retour d'une partie, on range ses menus
-	if Api.base() == "jeu" then
+	if Api.base() == "jeu" or rate then
 		Api.lobby()
 	end
 	if prive then
@@ -173,12 +181,17 @@ Reseau.quand("Lobby", function(prive: boolean)
 	end
 end)
 Reseau.quand("Attente", function(phrase: string)
+	if enJeu then
+		enJeu = false
+		Constructions.mode(false)
+	end
 	Api.attente(phrase)
+	Sons.jouer("depart")
 end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "Classement", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "Lacher", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby", "Reglage" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)
@@ -190,7 +203,7 @@ local function construire()
 		Sons.jouer("impossible")
 	end
 end
-for _, nom in { "Jeter", "ToutJeter" } do
+for _, nom in { "Jeter", "ToutJeter", "Lacher" } do
 	a[nom]:quand(function()
 		Sons.jouer("jeter")
 	end)
@@ -461,7 +474,7 @@ end)
 -- Les menus font leurs bruits avec le même module que le jeu
 local Etat: any = require(Menus:WaitForChild("Etat"))
 local UI: any = require(Menus:WaitForChild("UI"))
-local MENUS = { jour = "annonce_jour", nuit = "annonce_nuit", boss = "annonce_boss", phase = "", marchand = "annonce_marchand" } :: { [string]: string }
+local MENUS = { jour = "annonce_jour", nuit = "annonce_nuit", boss = "annonce_boss", phase = "", marchand = "annonce_marchand", tuto = "annonce_tuto" } :: { [string]: string }
 UI.son = function(nom: string)
 	Sons.jouer(MENUS[nom] or nom)
 end
@@ -536,5 +549,26 @@ moi.CharacterAdded:Connect(function()
 	Api.mort(nil)
 end)
 task.spawn(Decor.commencer)
+local function precharger(lot: { Instance })
+	pcall(function()
+		ContentProvider:PreloadAsync(lot)
+	end)
+end
+-- Dans le lobby, on télécharge déjà la map de la partie, petit à petit : l'arrivée est bien plus rapide
+task.delay(5, function()
+	local maillages = RS:FindFirstChild("MapMaillages")
+	local lot: { Instance } = {}
+	for _, p in if maillages and not enJeu then maillages:GetDescendants() else {} do
+		if p:IsA("MeshPart") then
+			table.insert(lot, p)
+			if #lot == 12 then
+				precharger(lot)
+				lot = {}
+				task.wait(0.2)
+			end
+		end
+	end
+	precharger(lot)
+end)
 task.spawn(require(script.Prix) :: () -> ())
 Reseau.demander("Pret")

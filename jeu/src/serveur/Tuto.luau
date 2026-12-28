@@ -49,6 +49,19 @@ local function laTable(): Vector3
 	return Monde.table
 end
 
+-- L'endroit du chemin des insectes à cette distance de l'arbre
+local function surChemin(distance: number): Vector3
+	local choix, mieux = Vector3.zero, math.huge
+	for _, p in Monde.chemins[1] do
+		local e = math.abs((p * Vector3.new(1, 0, 1)).Magnitude - distance)
+		if e < mieux then
+			choix, mieux = p, e
+		end
+	end
+	return choix
+end
+local vue = false -- le joueur est allé voir d'où vient la vague
+
 local VAGUE = { "Fourmi", "Fourmi", "Fourmi", "Chenille", "Fourmi", "Fourmi" }
 
 local ETAPES: { Etape } = {
@@ -63,6 +76,10 @@ local ETAPES: { Etape } = {
 	{
 		titre = "COUPE UN BUISSON", texte = "@frapper", icone = "obj_feuille", guide = { "outil", "HachePierre" },
 		but = proche("Feuille"), compte = sac("feuille", 8),
+	},
+	{
+		titre = "COUPE DU CHANVRE", texte = "@frapper", icone = "obj_corde", guide = { "outil", "HachePierre" },
+		but = proche("Corde"), compte = sac("corde", 4),
 	},
 	{
 		titre = "FAIS DES PLANCHES", texte = "VA À LA TABLE", icone = "obj_planche", guide = { "fabriquer", "planche", "materiaux" },
@@ -86,7 +103,29 @@ local ETAPES: { Etape } = {
 		end,
 	},
 	{
+		titre = "D'OÙ VIENT LA VAGUE ?", texte = "SUIS LA FLÈCHE", icone = "ic_insecte", guide = { "regarder" },
+		avant = function()
+			vue = false
+			Partie.dire("terriers", { Monde.chemins[1] })
+			Reseau.tous("Message", "La colonne rouge :\nle terrier des insectes.\nLes flèches rouges : leur chemin.", 9)
+		end,
+		but = function()
+			return surChemin(105)
+		end,
+		compte = function(j)
+			local c = j.Character
+			local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r and ((r.Position - surChemin(105)) * Vector3.new(1, 0, 1)).Magnitude < 22 then
+				vue = true
+			end
+			return if vue then 1 else 0, 1
+		end,
+	},
+	{
 		titre = "POSE TROIS MURS", icone = "ars_MurBois", guide = { "construire", "MurBois", "murs" },
+		but = function()
+			return surChemin(85) -- en travers de leur chemin
+		end,
 		avant = function()
 			Inventaire.offrir({ bois = 40, feuille = 40, corde = 12, pierretaillee = 10 })
 		end,
@@ -132,7 +171,7 @@ local function vague(moi: number): boolean
 	-- ils partent de la moitié du chemin : c'est une nuit en accéléré
 	local long = Monde.chemins[1]
 	local chemin = table.move(long, math.ceil(#long * 0.6), #long, 1, {})
-	Partie.dire("terriers", { chemin })
+	Partie.dire("terriers", { long })
 	task.wait(3)
 	for _, id in VAGUE do
 		Insectes.creer(id, chemin, 0.7)
@@ -189,9 +228,8 @@ function Tuto.derouler(moi: number)
 	if gagne then
 		workspace:SetAttribute("Nuit", false)
 		Partie.dire("nuit", false)
-		Reseau.tous("Bravo")
-		Reseau.tous("Message", "Bravo, tu sais jouer ! Retour au lobby...")
-		task.wait(5)
+		Reseau.tous("Annonce", "tuto")
+		task.wait(4.5)
 	end
 	for _, j in Players:GetPlayers() do
 		Memoire.finirTuto(j)

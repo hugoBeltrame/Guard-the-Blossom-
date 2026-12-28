@@ -2,6 +2,7 @@
 -- Le sac : tout ce que le joueur transporte.
 local M = script.Parent.Parent
 local Anim = require(M.Anim)
+local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local UI = require(M.UI)
@@ -19,6 +20,7 @@ return function(parent: Frame, menus: any)
 	local cases: { [number]: UI.Case } = {}
 	local nombres: { [number]: UI.Texte } = {}
 	local choisi: string? = nil
+	local combien: UI.Texte
 
 	local function montrer(id: string)
 		choisi = id
@@ -37,8 +39,20 @@ return function(parent: Frame, menus: any)
 		end)
 		local y = 66
 		y += UI.paragraphe(fiche, nom, 53, y, 100, C.or_, 8, "milieu", true)
-		UI.texte(fiche, "x" .. Etat.compte(id), 53, y, C.blanc, 8, "milieu")
-		UI.paragraphe(fiche, texte, 53, y + 15, 98, C.mauve, 6, "milieu")
+		combien = UI.texte(fiche, "x" .. Etat.compte(id), 53, y, C.blanc, 8, "milieu")
+		UI.paragraphe(fiche, texte, 53, y + 13, 98, C.mauve, 6, "milieu")
+		-- jeter par terre : un coéquipier peut ramasser
+		UI.bouton(fiche, "JETER 1", 4, 131, 56, 16, function()
+			Api.actions.Lacher:emettre(id, 1)
+		end, { style = "rouge", taille = 6, z = 8 })
+		UI.bouton(fiche, "TOUT", 62, 131, 40, 16, function()
+			Api.actions.Lacher:emettre(id, Etat.compte(id))
+		end, { style = "rouge", taille = 6, z = 8 })
+	end
+	local function rien()
+		choisi = nil
+		fiche:ClearAllChildren()
+		UI.paragraphe(fiche, "Ton sac est vide. Va récolter !", 53, 60, 96, C.mauve, 8, "milieu")
 	end
 
 	for i = 1, COLS * LIGNES do
@@ -82,7 +96,7 @@ return function(parent: Frame, menus: any)
 	if ordre[1] then
 		montrer(ordre[1])
 	else
-		UI.paragraphe(fiche, "Ton sac est vide. Va récolter !", 53, 60, 96, C.mauve, 8, "milieu")
+		rien()
 	end
 	Etat.quand(c, "sac", function()
 		remplir()
@@ -90,6 +104,11 @@ return function(parent: Frame, menus: any)
 			for i, k in cases do
 				k.choisir(ordre[i] == choisi)
 			end
+			combien.poser("x" .. Etat.compte(choisi))
+		elseif ordre[1] then
+			montrer(ordre[1])
+		else
+			rien()
 		end
 	end)
 	return p.fermer

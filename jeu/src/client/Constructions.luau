@@ -25,8 +25,9 @@ local function refaireCoins()
 	local pris: { [string]: boolean } = {}
 	for _, s in suivis do
 		if s.vue.nom ~= "Destruction" then
+			local bord = Grille.genre(s.vue.id) == "bord"
 			for _, cle in s.places do
-				murs[cle] = s
+				murs[cle] = if bord then s else murs[cle]
 				pris[cle] = true
 			end
 		end
@@ -199,14 +200,15 @@ local survolee: Suivi? = nil -- la construction montrée avec les outils « amé
 local VERT, ROUGE, OR = Color3.fromHex("#7dff6a"), Color3.fromHex("#ff3a3a"), Color3.fromHex("#ffd84a")
 
 -- Ce qui est posé en haut de chaque place
-local function occupation(): { [string]: string }
-	local res: { [string]: string }, hauts: { [string]: number } = {}, {}
+type Prise = { objet: string, suivi: Suivi }
+local function occupation(): { [string]: Prise }
+	local res: { [string]: Prise }, hauts: { [string]: number } = {}, {}
 	for bloc, s in suivis do
 		if bloc.Parent and s.vue.nom ~= "Destruction" then
 			local y = s.vue.racine.Y
 			for _, cle in s.places do
 				if y > (hauts[cle] or -math.huge) then
-					res[cle], hauts[cle] = Catalogue[s.vue.id].objet, y
+					res[cle], hauts[cle] = { objet = Catalogue[s.vue.id].objet, suivi = s }, y
 				end
 			end
 		end
@@ -214,18 +216,26 @@ local function occupation(): { [string]: string }
 	return res
 end
 
--- Les carrés au sol autour du joueur
-local RAYON = 5
+-- Les carrés au sol autour du joueur : un par bloc de la map, exactement dessus
+local RAYON = 8
 local carres: { Part } = {}
 local plateau = Instance.new("Folder")
 plateau.Name = "Cases"
-local sols: { [string]: number } = {} -- hauteur de chaque case, mesurée une fois
 local dernierPlateau = 0
-local function dessinerCases(prises: { [string]: string })
+local BLANC, ORANGE = Color3.fromHex("#fff6fb"), Color3.fromHex("#ff9a5a")
+local function dessinerCases(prises: { [string]: Prise })
 	local corps = Players.LocalPlayer.Character
 	local r = corps and corps:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not r then
 		return
+	end
+	-- les blocs sous la pièce montrée
+	local dessous: { [string]: boolean } = {}
+	local v = visee
+	if v and piece ~= "" then
+		for _, b in Grille.blocs(piece, v.i, v.k, v.tour) do
+			dessous[b[1] .. "," .. b[2]] = true
+		end
 	end
 	local ci, cj = Grille.case(r.Position)
 	local n = 0
@@ -236,24 +246,28 @@ local function dessinerCases(prises: { [string]: string })
 			if not p then
 				p = Instance.new("Part")
 				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-				p.Size, p.Material = Vector3.new(7.3, 0.12, 7.3), Enum.Material.SmoothPlastic
+				p.Size, p.Material = Vector3.new(E.CASE - 0.4, 0.12, E.CASE - 0.4), Enum.Material.SmoothPlastic
 				p.Parent = plateau
 				carres[n] = p
 			end
 			local cle = i .. "," .. j
 			local x, z = (i + 0.5) * E.CASE, (j + 0.5) * E.CASE
-			local y = sols[cle]
-			if not y then
-				y = Grille.sol(x, z) or -1
-				sols[cle] = y
-			end
+			local y = Grille.bloc(i, j)
 			local d = math.sqrt(x * x + z * z)
-			local dehors = y < -0.5 or d < E.ZONE_MIN or d > E.ZONE_MAX or (i - ci) ^ 2 + (j - cj) ^ 2 > RAYON * RAYON + 2
+			if y < -0.5 or d < E.ZONE_MIN or d > E.ZONE_MAX or (i - ci) ^ 2 + (j - cj) ^ 2 > RAYON * RAYON + 2 then
+				p.Transparency = 1
+				continue
+			end
 			local pris = prises["s," .. cle]
-			local bon = not pris or (pris == "Socle" and piece ~= "" and Catalogue[piece].famille == "tourelles")
-			p.Color = if bon then Color3.fromHex("#fff6fb") else Color3.fromHex("#ff9a5a")
-			p.Transparency = if dehors then 1 elseif bon then 0.68 else 0.55
-			p.CFrame = CFrame.new(x, y + (if pris == "Socle" and bon then E.collisions.Socle.Y else 0) + 0.14, z)
+			local socle = pris ~= nil and pris.objet == "Socle" and piece ~= "" and Catalogue[piece].famille == "tourelles"
+			local bon = not pris or socle
+			local montre = dessous[cle] and v ~= nil
+			p.Color = if montre then (if (v :: Visee).ok then VERT else ROUGE) elseif bon then BLANC else ORANGE
+			p.Transparency = if montre then 0.35 elseif bon then 0.68 else 0.55
+			local pos = Vector3.new(x, y + (if socle then E.collisions.Socle.Y else 0) + 0.14, z)
+			if p.Position ~= pos then
+				p.Position = pos
+			end
 		end
 	end
 end
@@ -369,13 +383,22 @@ function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?,
 		return
 	end
 	local p = r.Position - r.Normal * 0.05
-	local i, k, tour = Grille.viser(piece, p, pivot)
-	local h, raison = Grille.libre(piece, i, k, tour, function(cle)
-		return prises[cle]
+	local i, k, tour = Grille.viser(piece, p, pivot, cam.CFrame.LookVector)
+	local socle = suivis[r.Instance :: BasePart]
+	if socle then
+		-- une tourelle se centre toute seule sur le socle
+		local a, b = string.match(socle.places[1], "^s,(%-?%d+),(%-?%d+)$")
+		i, k = tonumber(a) or i, tonumber(b) or k
+	end
+	local h, raison = Grille.libre(piece, i, k, tour, function(cle): (string?, any)
+		local q = prises[cle]
+		if q then
+			return q.objet, q.suivi
+		end
+		return nil, nil
 	end)
 	visee = { i = i, k = k, tour = tour, ok = h ~= nil, raison = raison }
-	local milieu = Grille.places(piece, i, k, tour)
-	local cf = Grille.cadre(piece, i, k, h or Grille.hauteur(Grille.genre(piece), milieu[(#milieu + 1) // 2], tour) or r.Position.Y, tour)
+	local cf = Grille.cadre(piece, i, k, h or Grille.hauteur(piece, i, k, tour) or r.Position.Y, tour)
 	v:placer(if (v.racine.Position - cf.Position).Magnitude > 60 then cf else v.racine:Lerp(cf, math.min(1, dt * 22)))
 	v:avancer(dt)
 	v:teinter(if h then VERT else ROUGE, 0.55)
