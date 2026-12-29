@@ -227,6 +227,14 @@ local function jour(moi: number, n: number): boolean
 	workspace:SetAttribute("Nuit", false)
 	Reseau.tous("Annonce", "jour", n)
 	Marchand.matin(n)
+	if n == 2 then
+		-- les premiers volants : les tourelles SOL ne les voient pas
+		task.delay(5, function()
+			if moi == numero and not v.nuit then
+				Reseau.tous("Message", "Ce soir, des insectes volent : pose aussi des tourelles AIR", 7)
+			end
+		end)
+	end
 	-- les joueurs préparent en silence le modèle du bandeau de ce soir
 	Reseau.tous("Chauffe", { vedette(n) })
 	-- on prévient dès le matin : on ne se prépare pas pareil

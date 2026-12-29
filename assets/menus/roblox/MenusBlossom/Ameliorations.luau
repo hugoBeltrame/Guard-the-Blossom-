@@ -21,7 +21,7 @@ A.familles = {
 }
 
 A.liste = {
-	{ id = "limiteTourelle", famille = "tourelles", nom = "Grand jardin", texte = "Tu peux poser une tourelle de plus.", max = 6, prix = 60, pas = 1, unite = "" },
+	{ id = "limiteTourelle", famille = "tourelles", nom = "Grand jardin", texte = "Tu peux poser une tourelle de plus.", max = 8, prix = 60, pas = 1, unite = "" },
 	{ id = "cadence", famille = "tourelles", nom = "Tir rapide", texte = "Tes tourelles tirent plus vite.", max = 10, prix = 40, pas = 0.04, unite = "%" },
 	{ id = "degatsTourelle", famille = "tourelles", nom = "Graines lourdes", texte = "Tes tourelles font plus de dégâts.", max = 10, prix = 40, pas = 0.04, unite = "%" },
 	{ id = "portee", famille = "tourelles", nom = "Œil de lynx", texte = "Tes tourelles voient plus loin.", max = 8, prix = 35, pas = 0.03, unite = "%" },
@@ -41,7 +41,7 @@ A.liste = {
 	{ id = "epargne", famille = "pieges", nom = "Bien huilé", texte = "Un piège a une chance de ne pas s'user.", max = 6, prix = 30, pas = 0.06, unite = "%" },
 
 	{ id = "murs", famille = "defenses", nom = "Murs épais", texte = "Tes murs et portes tiennent plus longtemps.", max = 10, prix = 30, pas = 0.06, unite = "%" },
-	{ id = "epines", famille = "defenses", nom = "Murs épineux", texte = "Tes murs blessent les insectes qui les mordent.", max = 8, prix = 30, pas = 3, unite = "dégâts" },
+	{ id = "epines", famille = "defenses", nom = "Murs épineux", texte = "Tes murs blessent les insectes qui les mordent.", max = 8, prix = 30, pas = 6, unite = "dégâts" },
 	{ id = "vivants", famille = "defenses", nom = "Bois vivant", texte = "Tes murs se réparent tout seuls, à chaque seconde.", max = 6, prix = 40, pas = 0.002, unite = "%" },
 	{ id = "reprise", famille = "defenses", nom = "Rien ne se perd", texte = "Supprimer une construction rend plus de ressources.", max = 6, prix = 20, pas = 0.05, unite = "%" },
 

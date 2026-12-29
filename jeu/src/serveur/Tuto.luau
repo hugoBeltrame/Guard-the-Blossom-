@@ -135,7 +135,7 @@ local ETAPES: { Etape } = {
 		end,
 	},
 	{
-		titre = "POSE UNE TOURELLE", icone = "ars_CracheGraines", guide = { "construire", "CracheGraines", "tourelles" },
+		titre = "POSE UNE TOURELLE", texte = "VISE LE SOL OU L'AIR", icone = "ars_CracheGraines", guide = { "construire", "CracheGraines", "tourelles" },
 		compte = function()
 			return Construction.faits.tourelles, 1
 		end,

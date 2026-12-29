@@ -94,7 +94,7 @@ function Demo.lancer()
 	Etat.changer("fini", 1)
 	Etat.changer("marchand", { offres = { "orchidee", "the", "essences" }, pris = {} })
 	Etat.changer("decouverts", { Fourmi = true, FourmiBraise = true, Chenille = true, Frelon = true, Scarabee = true, Luciole = true, Mante = true, Phalene = true, Tisseuse = true, Shogun = true })
-	Etat.changer("poses", { tourelles = { n = 5, max = 8 }, pieges = { n = 6, max = 6 } })
+	Etat.changer("poses", { tourelles = { n = 7, max = 12 }, pieges = { n = 8, max = 8 } })
 	local a = Api.actions
 	a.Acheter:quand(function(id: string)
 		local n = A.niveau(Etat.v.niveaux, id)
