@@ -126,30 +126,30 @@ export type Tourelle = {
 }
 -- sol ou air : ce que vise chaque tourelle est dans MenusBlossom/Donnees (D.vise)
 E.tourelles = {
-	Baliste = { genre = "tir", pv = 320, degats = 234, portee = 76, pause = 3.2, vitesse = 160, perce = 1, couleur = "#e2b07a" },
-	BalisteRoyale = { genre = "tir", pv = 480, degats = 449, portee = 90, pause = 2.8, vitesse = 190, perce = 4, couleur = "#ffd84a" },
-	Catapulte = { genre = "zone", pv = 340, degats = 185, portee = 81, pause = 4.5, vitesse = 45, zone = 11, couleur = "#8f88a8" },
-	CatapulteBraise = { genre = "zone", pv = 460, degats = 307, portee = 86, pause = 4.2, vitesse = 48, zone = 13, effet = "feu", couleur = "#ff7a2a" },
-	Tournesol = { genre = "rayon", pv = 260, degats = 86, portee = 50, pause = 1.8, effet = "feu", couleur = "#ffd84a" },
-	TournesolRose = { genre = "rayon", pv = 380, degats = 185, portee = 56, pause = 1.6, effet = "feu", couleur = "#ff8cf0" },
-	MortierChampignon = { genre = "zone", pv = 320, degats = 135, portee = 68, pause = 3.4, vitesse = 42, zone = 10, couleur = "#e23b3b" },
-	MortierLunaire = { genre = "zone", pv = 440, degats = 244, portee = 74, pause = 3.2, vitesse = 45, zone = 12, effet = "gel", couleur = "#c07bff" },
-	CracheGraines = { genre = "tir", pv = 260, degats = 40, portee = 50, pause = 1.6, vitesse = 110, couleur = "#7ad13a" },
-	CracheOrchidee = { genre = "tir", pv = 380, degats = 73, portee = 54, pause = 1.5, vitesse = 120, effet = "poison", couleur = "#c07bff" },
-	TotemLucioles = { genre = "tir", pv = 300, degats = 79, portee = 45, pause = 1.7, vitesse = 70, couleur = "#ffd84a" },
-	TotemToxique = { genre = "tir", pv = 420, degats = 129, portee = 50, pause = 1.6, vitesse = 75, effet = "poison", couleur = "#a8ff4a" },
-	Ruche = { genre = "tir", pv = 340, degats = 92, portee = 54, pause = 1.9, vitesse = 60, couleur = "#ffb01f" },
-	RucheRoyale = { genre = "tir", pv = 480, degats = 201, portee = 61, pause = 1.7, vitesse = 65, perce = 2, couleur = "#f6b93b" },
-	CristalSakura = { genre = "chaine", pv = 360, degats = 106, portee = 52, pause = 2.2, sauts = 4, couleur = "#ff8cf0" },
-	CristalGivre = { genre = "chaine", pv = 480, degats = 148, portee = 56, pause = 2.4, sauts = 4, effet = "gel", couleur = "#6ff2ff" },
-	Dionee = { genre = "croque", pv = 460, degats = 323, portee = 13, pause = 2.6 },
-	DioneeVorace = { genre = "croque", pv = 680, degats = 772, portee = 15, pause = 2.4 },
-	MoulinPetales = { genre = "vent", pv = 340, degats = 26, portee = 31, pause = 3, recul = 14, couleur = "#ff9fe0" },
-	MoulinTempete = { genre = "vent", pv = 480, degats = 73, portee = 38, pause = 2.8, recul = 22, couleur = "#ffd0f3" },
+	Baliste = { genre = "tir", pv = 320, degats = 117, portee = 76, pause = 3.2, vitesse = 160, perce = 1, couleur = "#e2b07a" },
+	BalisteRoyale = { genre = "tir", pv = 480, degats = 224, portee = 90, pause = 2.8, vitesse = 190, perce = 4, couleur = "#ffd84a" },
+	Catapulte = { genre = "zone", pv = 340, degats = 92, portee = 81, pause = 4.5, vitesse = 45, zone = 11, couleur = "#8f88a8" },
+	CatapulteBraise = { genre = "zone", pv = 460, degats = 154, portee = 86, pause = 4.2, vitesse = 48, zone = 13, effet = "feu", couleur = "#ff7a2a" },
+	Tournesol = { genre = "rayon", pv = 260, degats = 43, portee = 50, pause = 1.8, effet = "feu", couleur = "#ffd84a" },
+	TournesolRose = { genre = "rayon", pv = 380, degats = 92, portee = 56, pause = 1.6, effet = "feu", couleur = "#ff8cf0" },
+	MortierChampignon = { genre = "zone", pv = 320, degats = 68, portee = 68, pause = 3.4, vitesse = 42, zone = 10, couleur = "#e23b3b" },
+	MortierLunaire = { genre = "zone", pv = 440, degats = 122, portee = 74, pause = 3.2, vitesse = 45, zone = 12, effet = "gel", couleur = "#c07bff" },
+	CracheGraines = { genre = "tir", pv = 260, degats = 17, portee = 50, pause = 1.6, vitesse = 110, couleur = "#7ad13a" },
+	CracheOrchidee = { genre = "tir", pv = 380, degats = 31, portee = 54, pause = 1.5, vitesse = 120, effet = "poison", couleur = "#c07bff" },
+	TotemLucioles = { genre = "tir", pv = 300, degats = 40, portee = 45, pause = 1.7, vitesse = 70, couleur = "#ffd84a" },
+	TotemToxique = { genre = "tir", pv = 420, degats = 64, portee = 50, pause = 1.6, vitesse = 75, effet = "poison", couleur = "#a8ff4a" },
+	Ruche = { genre = "tir", pv = 340, degats = 46, portee = 54, pause = 1.9, vitesse = 60, couleur = "#ffb01f" },
+	RucheRoyale = { genre = "tir", pv = 480, degats = 100, portee = 61, pause = 1.7, vitesse = 65, perce = 2, couleur = "#f6b93b" },
+	CristalSakura = { genre = "chaine", pv = 360, degats = 53, portee = 52, pause = 2.2, sauts = 4, couleur = "#ff8cf0" },
+	CristalGivre = { genre = "chaine", pv = 480, degats = 74, portee = 56, pause = 2.4, sauts = 4, effet = "gel", couleur = "#6ff2ff" },
+	Dionee = { genre = "croque", pv = 460, degats = 162, portee = 13, pause = 2.6 },
+	DioneeVorace = { genre = "croque", pv = 680, degats = 386, portee = 15, pause = 2.4 },
+	MoulinPetales = { genre = "vent", pv = 340, degats = 13, portee = 31, pause = 3, recul = 14, couleur = "#ff9fe0" },
+	MoulinTempete = { genre = "vent", pv = 480, degats = 36, portee = 38, pause = 2.8, recul = 22, couleur = "#ffd0f3" },
 	LotusSoigneur = { genre = "soin", pv = 280, degats = 26, portee = 54, pause = 4, couleur = "#ff9fe0" },
 	LotusSacre = { genre = "soin", pv = 420, degats = 78, portee = 68, pause = 4, couleur = "#ffd84a" },
-	PommeDePin = { genre = "tir", pv = 320, degats = 36, portee = 54, pause = 2.4, vitesse = 130, couleur = "#8c4f2b" },
-	PommeDeBraise = { genre = "tir", pv = 440, degats = 73, portee = 59, pause = 2.3, vitesse = 140, effet = "feu", couleur = "#ff7a2a" },
+	PommeDePin = { genre = "tir", pv = 320, degats = 15, portee = 54, pause = 2.4, vitesse = 130, couleur = "#8c4f2b" },
+	PommeDeBraise = { genre = "tir", pv = 440, degats = 31, portee = 59, pause = 2.3, vitesse = 140, effet = "feu", couleur = "#ff7a2a" },
 } :: { [string]: Tourelle }
 
 export type Piege = { degats: number, pause: number, usages: number, effet: string?, recul: number?, soin: number? }
@@ -237,8 +237,8 @@ E.nuits = {
 export type Plan = { terriers: number, duree: number, liste: { { any } } }
 export type Mode = { rang: number, nuits: number, plans: { Plan }, base: number, force: number, fort: number }
 E.modes = {
-	facile = { rang = 1, nuits = E.NUITS, plans = E.nuits, base = 0.95, force = 0.02, fort = 0 },
-	normal = { rang = 2, nuits = 20, base = 1.05, force = 0.03, fort = 0.005, plans = {
+	facile = { rang = 1, nuits = E.NUITS, plans = E.nuits, base = 0.95, force = 0.1, fort = 0 },
+	normal = { rang = 2, nuits = 20, base = 1.1, force = 0.08, fort = 0.005, plans = {
 		{ terriers = 1, duree = 38, liste = { { "Fourmi", 21 }, { "Chenille", 8 } } },
 		{ terriers = 2, duree = 52, liste = { { "Cloporte", 9 }, { "Fourmi", 18 }, { "Frelon", 9 } } },
 		{ terriers = 2, duree = 63, liste = { { "Cloporte", 12 }, { "Coccinelle", 14 }, { "Luciole", 9 }, { "Scarabee", 9 } } },
@@ -260,7 +260,7 @@ E.modes = {
 		{ terriers = 6, duree = 112, liste = { { "MillePattesSpectral", 6 }, { "ManteOrchidee", 12 }, { "BombardierAcide", 9 }, { "LibelluleFeu", 12 } } },
 		{ terriers = 6, duree = 128, liste = { { "CloporteObsidienne", 12 }, { "PerceOreilleRoyal", 12 }, { "CigaleDoree", 9 }, { "Colosse", 1 }, { "Lucane", 1 } } },
 	} },
-	difficile = { rang = 3, nuits = 30, base = 1.05, force = 0.018, fort = 0, plans = {
+	difficile = { rang = 3, nuits = 30, base = 1.2, force = 0.06, fort = 0, plans = {
 		{ terriers = 2, duree = 42, liste = { { "Fourmi", 21 }, { "Cloporte", 8 } } },
 		{ terriers = 2, duree = 54, liste = { { "Guepe", 8 }, { "Fourmi", 18 }, { "Chenille", 9 } } },
 		{ terriers = 3, duree = 63, liste = { { "Guepe", 11 }, { "Cloporte", 14 }, { "PerceOreille", 11 } } },
@@ -293,7 +293,7 @@ E.modes = {
 		{ terriers = 6, duree = 142, liste = { { "GuepeRonin", 15 }, { "PunaiseVenin", 12 }, { "PhasmeFantome", 11 }, { "Lucane", 1 }, { "Ryu", 1 } } },
 	} },
 	-- ouvert à tous : après la dixième nuit, les nuits 6 à 10 reviennent, toujours plus dures
-	sansFin = { rang = 1, nuits = math.huge, plans = E.nuits, base = 0.95, force = 0.02, fort = 0 },
+	sansFin = { rang = 1, nuits = math.huge, plans = E.nuits, base = 0.95, force = 0.1, fort = 0 },
 } :: { [string]: Mode }
 
 -- Le plan de la nuit `n` ; quand il n'y en a plus (mode sans fin), les cinq derniers reviennent avec plus d'insectes
