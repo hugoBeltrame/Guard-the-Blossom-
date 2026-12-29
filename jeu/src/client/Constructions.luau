@@ -402,15 +402,17 @@ function Constructions.viser(dt: number, x: number, y: number, depuis: Vector3?,
 		local a, b = string.match(socle.places[1], "^s,(%-?%d+),(%-?%d+)$")
 		i, k = tonumber(a) or i, tonumber(b) or k
 	end
-	local h, raison = Grille.libre(piece, i, k, tour, function(cle): (string?, any)
+	local function occupe(cle: string): (string?, any)
 		local q = prises[cle]
 		if q then
 			return q.objet, q.suivi
 		end
 		return nil, nil
-	end)
+	end
+	i, k = Grille.coller(piece, i, k, tour, occupe)
+	local h, raison, _, seule = Grille.libre(piece, i, k, tour, occupe)
 	visee = { i = i, k = k, tour = tour, ok = h ~= nil, raison = raison }
-	local cf = Grille.cadre(piece, i, k, h or Grille.hauteur(piece, i, k, tour) or r.Position.Y, tour)
+	local cf = Grille.cadre(piece, i, k, h or Grille.hauteur(piece, i, k, tour) or r.Position.Y, tour, seule ~= nil)
 	v:placer(if (v.racine.Position - cf.Position).Magnitude > 60 then cf else v.racine:Lerp(cf, math.min(1, dt * 22)))
 	v:avancer(dt)
 	v:teinter(if h then VERT else ROUGE, 0.55)

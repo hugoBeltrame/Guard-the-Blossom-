@@ -231,40 +231,68 @@ end
 
 -- Peut-on construire ici ? Renvoie la hauteur, ou nil et la raison ; puis le décor qui laisse la place.
 -- `occupe` donne ce qui est posé en haut d'une place, et la pièce elle-même.
-function Grille.libre(id: string, i: number, j: number, tour: number, occupe: (string) -> (string?, any)): (number?, string?, { Instance })
+-- Un trou d'une seule case se bouche aussi : le mur dépasse alors dans son voisin et ne prend que la place libre (quatrième résultat).
+local BOUCHE = { Mur = true, Muret = true, Meurtriere = true, Rempart = true } :: { [string]: boolean }
+function Grille.libre(id: string, i: number, j: number, tour: number, occupe: (string) -> (string?, any)): (number?, string?, { Instance }, string?)
 	local x, z = Grille.milieu(id, i, j, tour)
 	local d = math.sqrt(x * x + z * z)
 	if d < E.ZONE_MIN then
-		return nil, "Trop près de l'arbre", {}
+		return nil, "Trop près de l'arbre", {}, nil
 	elseif d > E.ZONE_MAX then
-		return nil, "Trop loin de l'arbre", {}
+		return nil, "Trop loin de l'arbre", {}, nil
 	end
 	local tourelle = Catalogue[id].famille == "tourelles"
 	local socle: any = nil
-	for n, cle in Grille.places(id, i, j, tour) do
+	local seule: string? = nil
+	local cles = Grille.places(id, i, j, tour)
+	if BOUCHE[Catalogue[id].objet] then
+		local a, b = occupe(cles[1]), occupe(cles[2])
+		local voisin = a or b
+		if (a == nil) ~= (b == nil) and voisin and BORDS[voisin] and voisin ~= "MurPorte" then
+			seule = if a then cles[2] else cles[1]
+			cles = { seule :: string }
+		end
+	end
+	for n, cle in cles do
 		local dessous, piece = occupe(cle)
 		if n == 1 and tourelle and dessous == "Socle" then
 			socle = piece
 		elseif dessous and not (socle ~= nil and piece == socle) or not dessous and socle ~= nil then
-			return nil, "Il y a déjà quelque chose ici", {}
+			return nil, "Il y a déjà quelque chose ici", {}, nil
 		end
 	end
 	local y, raison = Grille.hauteur(id, i, j, tour)
 	if not y then
-		return nil, raison, {}
+		return nil, raison, {}, nil
 	elseif socle ~= nil then
-		return y + E.collisions.Socle.Y, nil, {}
+		return y + E.collisions.Socle.Y, nil, {}, nil
 	end
-	local gene, liste = encombre(id, Grille.cadre(id, i, j, y, tour))
+	local gene, liste = encombre(id, Grille.cadre(id, i, j, y, tour, seule ~= nil))
 	if gene then
-		return nil, "Une ressource ou un lieu important gêne ici", {}
+		return nil, "Une ressource ou un lieu important gêne ici", {}, nil
 	end
-	return y, nil, liste
+	return y, nil, liste, seule
 end
 
-function Grille.cadre(id: string, i: number, j: number, y: number, tour: number): CFrame
+-- Près d'un voisin, un mur glisse d'une case pour s'y coller ; il ne le chevauche que si le trou est vraiment trop petit
+function Grille.coller(id: string, i: number, j: number, tour: number, occupe: (string) -> (string?, any)): (number, number)
+	local _, _, _, seule = Grille.libre(id, i, j, tour, occupe)
+	if seule then
+		local pas = if seule == Grille.places(id, i, j, tour)[2] then 1 else -1
+		local i2, j2 = if tour % 2 == 0 then i + pas else i, if tour % 2 == 0 then j else j + pas
+		local y, _, _, encore = Grille.libre(id, i2, j2, tour, occupe)
+		if y and not encore then
+			return i2, j2
+		end
+	end
+	return i, j
+end
+
+-- `bouche` : le mur entre un peu dans son voisin, on le décale à peine pour que leurs faces ne se battent pas
+function Grille.cadre(id: string, i: number, j: number, y: number, tour: number, bouche: boolean?): CFrame
 	local x, z = Grille.milieu(id, i, j, tour)
-	return CFrame.new(x, y, z) * CFrame.Angles(0, tour * math.pi / 2, 0)
+	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, tour * math.pi / 2, 0)
+	return if bouche then cf * CFrame.new(0, -0.12, 0.14) else cf
 end
 
 -- Les cases touchées par une boîte, pour savoir ce qui barre la route aux insectes

@@ -136,7 +136,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 			return "Laisse la place de passer ici"
 		end
 	end
-	local y, raison, decor = Grille.libre(id, i, k, tour, occupe)
+	local y, raison, decor, seule = Grille.libre(id, i, k, tour, occupe)
 	if not y then
 		return raison
 	end
@@ -152,7 +152,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	bloc.Anchored, bloc.Transparency, bloc.CanTouch, bloc.CastShadow = true, 1, false, false
 	bloc.CanCollide = taille ~= nil
 	bloc.Size = taille or Vector3.new(7, 0.4, 7)
-	local pied = Grille.cadre(id, i, k, y, tour)
+	local pied = Grille.cadre(id, i, k, y, tour, seule ~= nil)
 	bloc.CFrame = pied * CFrame.new(0, bloc.Size.Y / 2, 0)
 	bloc:SetAttribute("Modele", id)
 	bloc:SetAttribute("Pied", pied)
@@ -168,7 +168,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	}
 	noter(p, cout)
 	habiller(p)
-	for _, q in Grille.places(id, i, k, tour) do
+	for _, q in if seule then { seule } else Grille.places(id, i, k, tour) do
 		table.insert(p.places, q)
 		places[q] = places[q] or {}
 		table.insert(places[q], p)

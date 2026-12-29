@@ -6,12 +6,14 @@ local CollectionService = game:GetService("CollectionService")
 local Recolte = {}
 local PETIT = 0.72 -- taille juste avant le dernier coup
 
-type Suivi = { k: number, but: number, choc: number, epuise: boolean, cache: boolean }
+type Suivi = { k: number, but: number, choc: number, epuise: boolean }
 local suivis: { [Instance]: Suivi } = {} -- seulement ceux qui bougent en ce moment
 local tailles: { [Instance]: number } = {}
+local caches: { [Instance]: boolean } = {} -- ceux qu'on ne voit plus, jusqu'à ce qu'ils repoussent
 local MapBuilder: any
 
 local function cacher(m: Instance, oui: boolean)
+	caches[m] = if oui then true else nil
 	for _, p in m:GetDescendants() do
 		-- pas Transparency : c'est la cendre qui la règle
 		if p:IsA("BasePart") then
@@ -28,11 +30,11 @@ function Recolte.commencer(mb: any)
 			local function maj(direct: boolean?)
 				local epuise = m:GetAttribute("Epuise") == true
 				local reste = (m:GetAttribute("Reste") or 1) :: number
-				local s = suivis[m] or { k = tailles[m] or 1, but = 1, choc = 0, epuise = false, cache = false }
+				local s = suivis[m] or { k = tailles[m] or 1, but = 1, choc = 0, epuise = false }
 				if epuise then
 					s.but = 0.06
 				else
-					if s.cache or s.epuise then
+					if caches[m] or s.epuise then
 						-- il repousse : on le voit grandir
 						s.k = math.min(s.k, 0.15)
 						cacher(m, false)
@@ -40,7 +42,7 @@ function Recolte.commencer(mb: any)
 					s.but = PETIT + (1 - PETIT) * reste
 					s.choc = if reste < 1 then 1 else 0
 				end
-				s.epuise, s.cache = epuise, false
+				s.epuise = epuise
 				if direct then
 					s.k = s.but
 				end
@@ -65,7 +67,6 @@ function Recolte.avancer(dt: number)
 			suivis[m] = nil
 			if s.epuise then
 				cacher(m, true)
-				s.cache = true
 			end
 		end
 		tailles[m] = s.k

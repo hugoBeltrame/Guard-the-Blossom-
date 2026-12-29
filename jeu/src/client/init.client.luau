@@ -103,11 +103,14 @@ local function chauffer(ids: { string })
 	g.Name, g.DisplayOrder, g.ResetOnSpawn = "Chauffe", -20, false
 	g.Parent = moi:WaitForChild("PlayerGui")
 	chauffe = g
+	local x = 0
 	for _, id in ids do
 		for _, nom in { id, id .. "Furie" } do
 			if Catalogue[nom] then
 				local f = Instance.new("Frame")
-				f.BackgroundTransparency, f.Size, f.SizeConstraint = 1, UDim2.fromScale(0.8, 0.8), Enum.SizeConstraint.RelativeYY
+				-- minuscules et côte à côte, tout en bas : empilés en grand, ils faisaient un fantôme au milieu de l'écran
+				f.BackgroundTransparency, f.Size, f.Position = 1, UDim2.fromOffset(6, 6), UDim2.new(0, x, 1, -6)
+				x += 6
 				f.Parent = g
 				Vitrine.creer(f, nom)
 				local image = f:FindFirstChildWhichIsA("ViewportFrame")
