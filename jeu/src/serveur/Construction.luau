@@ -27,6 +27,7 @@ export type Piece = {
 	pret: number, usages: number, ouverte: boolean,
 	etourdie: number,
 	niveaux: { [string]: number }, -- améliorations de celui qui l'a posée
+	de: number, -- celui qui l'a posée
 	paye: { [string]: number }, -- tout ce qu'elle a coûté, pour en rendre une partie
 }
 local pieces: { Piece } = {}
@@ -38,6 +39,26 @@ dossier.Name = "Constructions"
 dossier.Parent = workspace
 
 local PLAT = Vector3.new(1, 0, 1)
+
+-- Chacun a droit à un nombre de tourelles et de pièges ; les améliorations en ajoutent
+local LIMITE = { tourelles = "limiteTourelle", pieges = "limitePiege" } :: { [string]: string }
+local function posees(j: Player, famille: string): (number, number)
+	local n = 0
+	for _, p in pieces do
+		if p.de == j.UserId and p.fiche.famille == famille then
+			n += 1
+		end
+	end
+	return n, E.LIMITES[famille] + Progres.bonus(j, LIMITE[famille])
+end
+function Construction.compter(j: Player)
+	local r = {}
+	for famille in LIMITE do
+		local n, max = posees(j, famille)
+		r[famille] = { n = n, max = max }
+	end
+	Reseau.a(j, "Etat", "poses", r)
+end
 
 local function occupe(cle: string): (string?, any)
 	local l = places[cle]
@@ -75,7 +96,12 @@ end
 -- La tourelle avec les bonus de celui qui l'a posée
 local function renforcer(p: Piece, t: E.Tourelle): E.Tourelle
 	local r = table.clone(t)
-	r.degats *= 1 + Progres.valeur(p.niveaux, "degatsTourelle")
+	local vise = Donnees.vise[p.id]
+	local plus = if vise then Progres.valeur(p.niveaux, if vise == "air" then "degatsAir" else "degatsSol") else 0
+	r.degats *= 1 + Progres.valeur(p.niveaux, "degatsTourelle") + plus
+	if r.zone then
+		r.zone *= 1 + Progres.valeur(p.niveaux, "zone")
+	end
 	r.portee *= (1 + Progres.valeur(p.niveaux, "portee")) * (if Insectes.special == "brume" then 0.75 else 1)
 	r.pause = math.max(t.pause, p.fiche.anims.Tir.duree) / (1 + Progres.valeur(p.niveaux, "cadence"))
 	return r
@@ -124,6 +150,12 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	if #pieces >= E.MAX_PIECES then
 		return "Il y a déjà trop de constructions"
 	end
+	if LIMITE[fiche.famille] then
+		local n, max = posees(j, fiche.famille)
+		if n >= max then
+			return if fiche.famille == "pieges" then `Tu as déjà tes {max} pièges : améliore-les, ou supprimes-en un` else `Tu as déjà tes {max} tourelles : améliore-les, ou supprimes-en une`
+		end
+	end
 	local c = j.Character
 	local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 	tour %= 4
@@ -164,7 +196,7 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 		id = id, fiche = fiche, bloc = bloc, pos = pied.Position, pv = pv, max = pv, places = {}, cases = Grille.autour(bloc.Position, demi.X, demi.Z),
 		tourelle = if fiche.famille == "tourelles" then E.tourelles[id] else nil,
 		piege = if fiche.famille == "pieges" then E.pieges[id] else nil,
-		pret = os.clock() + 1.5, usages = 0, ouverte = false, etourdie = 0, niveaux = niveaux, paye = {},
+		pret = os.clock() + 1.5, usages = 0, ouverte = false, etourdie = 0, niveaux = niveaux, de = j.UserId, paye = {},
 	}
 	noter(p, cout)
 	habiller(p)
@@ -193,6 +225,9 @@ function Construction.poser(j: Player, id: any, i: any, k: any, tour: any): stri
 	end
 	bloc.Parent = dossier
 	table.insert(pieces, p)
+	if LIMITE[fiche.famille] then
+		Construction.compter(j)
+	end
 	Inventaire.bilan.construits += 1
 	Construction.faits[fiche.famille] += 1
 	return nil
@@ -243,6 +278,10 @@ local function enlever(p: Piece, rendu: { [string]: number }?)
 		return
 	end
 	table.remove(pieces, i)
+	local maitre = Players:GetPlayerByUserId(p.de)
+	if maitre and LIMITE[p.fiche.famille] then
+		Construction.compter(maitre)
+	end
 	if rendu then
 		for m, n in p.paye do
 			rendu[m] = (rendu[m] or 0) + n
@@ -286,7 +325,7 @@ function Construction.supprimer(j: Player, bloc: any): string?
 			enlever(p, tout)
 			p.pv = 0 -- un tir déjà lancé ne part plus
 			for _, m in Donnees.ordre do
-				local n = math.floor((tout[m] or 0) * E.REPRISE)
+				local n = math.floor((tout[m] or 0) * (E.REPRISE + Progres.bonus(j, "reprise")))
 				if n > 0 then
 					rendu[m] = n
 					table.insert(mots, `{n} {string.lower(Donnees.objets[m].nom)}`)
@@ -299,9 +338,14 @@ function Construction.supprimer(j: Player, bloc: any): string?
 	return nil
 end
 
-function Construction.casser(p: Piece, n: number)
+-- `par` : l'insecte qui mord ; un mur épineux lui rend la pareille
+function Construction.casser(p: Piece, n: number, par: Insectes.Vivant?)
 	if p.pv <= 0 then
 		return
+	end
+	local epines = if par and p.fiche.famille == "murs" and not par.stats.tir then Progres.valeur(p.niveaux, "epines") else 0
+	if par and epines > 0 then
+		Insectes.blesser(par, epines)
 	end
 	p.pv -= n
 	p.bloc:SetAttribute("Pv", math.max(0, p.pv / p.max))
@@ -361,18 +405,21 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 	p.bloc:SetAttribute("Cible", cible.pos + Vector3.new(0, cible.fiche.taille.Y / 2, 0))
 	etat(p, "Tir")
 	local impacts = anim.impacts or { 0.3 }
+	local vise = Donnees.vise[p.id]
+	local chance = Progres.valeur(p.niveaux, "critique")
 	for _, d in impacts do
 		task.delay(d, function()
 			if p.pv <= 0 then
 				return
 			end
-			local v = if cible.mort then Insectes.proche(p.pos, t.portee, t.sol) else cible
+			local v = if cible.mort then Insectes.proche(p.pos, t.portee, vise) else cible
+			local degats = t.degats * (if math.random() < chance then 2 else 1)
 			if t.genre == "vent" then
 				Reseau.effet("Onde", p.pos + Vector3.new(0, 1, 0), t.portee, t.couleur, "souffle")
 				for _, x in table.clone(Insectes.vivants) do
 					local e = (x.pos - p.pos) * PLAT
-					if e.Magnitude < t.portee then
-						Insectes.blesser(x, t.degats, t.effet, (if e.Magnitude > 0.1 then e.Unit else Vector3.zAxis) * (t.recul or 0))
+					if e.Magnitude < t.portee and Insectes.convient(x, vise) then
+						Insectes.blesser(x, degats, t.effet, (if e.Magnitude > 0.1 then e.Unit else Vector3.zAxis) * (t.recul or 0))
 					end
 				end
 				return
@@ -384,11 +431,11 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 			local dist = (ou - bouche).Magnitude
 			if t.genre == "croque" then
 				if dist < t.portee + v.rayon + 8 then
-					Insectes.blesser(v, t.degats, t.effet)
+					Insectes.blesser(v, degats, t.effet)
 				end
 			elseif t.genre == "rayon" then
 				Reseau.effet("Rayon", bouche, ou, t.couleur, true)
-				Insectes.blesser(v, t.degats, t.effet)
+				Insectes.blesser(v, degats, t.effet)
 			elseif t.genre == "chaine" then
 				local vus: { [Insectes.Vivant]: boolean } = {}
 				local de, x = bouche, v :: Insectes.Vivant?
@@ -400,8 +447,8 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 					Reseau.effet("Rayon", de, la, t.couleur)
 					vus[x] = true
 					de = la
-					Insectes.blesser(x, t.degats * 0.85 ^ (saut - 1), t.effet)
-					x = Insectes.proche(la, 22, false, vus)
+					Insectes.blesser(x, degats * 0.85 ^ (saut - 1), t.effet)
+					x = Insectes.proche(la, 22, vise, vus)
 				end
 			elseif t.genre == "zone" then
 				local vol = math.clamp(dist / (t.vitesse or 45), 0.4, 2)
@@ -410,21 +457,21 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 				Reseau.effet("Tir", bouche, futur, vol, t.couleur, 2, true)
 				task.wait(vol)
 				Reseau.effet("Explosion", futur, t.zone, t.couleur)
-				Insectes.zone(futur, t.zone or 8, t.degats, t.effet, t.sol)
+				Insectes.zone(futur, t.zone or 8, degats, t.effet, vise)
 			else
 				local vol = dist / (t.vitesse or 100)
 				Reseau.effet("Tir", bouche, ou, vol, t.couleur, if (t.perce or 0) > 0 then 1.6 else 1)
 				task.wait(vol)
-				Insectes.blesser(v, t.degats, t.effet)
+				Insectes.blesser(v, degats, t.effet)
 				if t.perce then
 					local dir = ((ou - bouche) * PLAT).Unit
 					local restant = t.perce
 					for _, x in table.clone(Insectes.vivants) do
 						local e = (x.pos - v.pos) * PLAT
 						local avance = e:Dot(dir)
-						if x ~= v and restant > 0 and avance > 0 and avance < 30 and (e - dir * avance).Magnitude < x.rayon + 1.5 then
+						if x ~= v and Insectes.convient(x, vise) and restant > 0 and avance > 0 and avance < 30 and (e - dir * avance).Magnitude < x.rayon + 1.5 then
 							restant -= 1
-							Insectes.blesser(x, t.degats * 0.7, t.effet)
+							Insectes.blesser(x, degats * 0.7, t.effet)
 						end
 					end
 				end
@@ -433,8 +480,19 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 	end
 end
 
+local guerison = 0 -- prochaine fois que les murs vivants se réparent
 function Construction.tic(nuit: boolean)
 	local t = os.clock()
+	if t >= guerison then
+		guerison = t + 1
+		for _, p in pieces do
+			local part = if p.fiche.famille == "murs" and p.pv < p.max then Progres.valeur(p.niveaux, "vivants") else 0
+			if part > 0 then
+				p.pv = math.min(p.max, p.pv + p.max * part)
+				p.bloc:SetAttribute("Pv", p.pv / p.max)
+			end
+		end
+	end
 	for _, p in table.clone(pieces) do
 		local tour, piege = p.tourelle, p.piege
 		if E.portes[p.fiche.objet] then
@@ -470,7 +528,7 @@ function Construction.tic(nuit: boolean)
 					end
 				end
 			else
-				local v = Insectes.proche(p.pos, tour.portee, tour.sol)
+				local v = Insectes.proche(p.pos, tour.portee, Donnees.vise[p.id])
 				if v then
 					p.pret = t + tour.pause
 					tirer(p, tour, v)
@@ -479,15 +537,17 @@ function Construction.tic(nuit: boolean)
 		elseif piege and t >= p.pret then
 			local pris: { Insectes.Vivant } = {}
 			for _, v in Insectes.vivants do
-				if not v.fiche.vole and v.etat ~= "Apparition" and math.abs(v.pos.Y - p.pos.Y) < 5 and ((v.pos - p.pos) * PLAT).Magnitude < 4 + v.rayon * 0.6 then
+				if not v.fiche.vole and v.etat ~= "Apparition" and math.abs(v.pos.Y - p.pos.Y) < 5 and ((v.pos - p.pos) * PLAT).Magnitude < 4 * (1 + Progres.valeur(p.niveaux, "rayonPiege")) + v.rayon * 0.6 then
 					table.insert(pris, v)
 				end
 			end
 			if #pris > 0 then
 				p.pret = t + piege.pause / (1 + Progres.valeur(p.niveaux, "recharge"))
 				local usages = math.ceil(piege.usages * (1 + Progres.valeur(p.niveaux, "usures")))
-				local degats = piege.degats * (1 + Progres.valeur(p.niveaux, "degatsPiege"))
-				p.usages += 1
+				local degats = piege.degats * (1 + Progres.valeur(p.niveaux, "degatsPiege")) * (if math.random() < Progres.valeur(p.niveaux, "critPiege") then 2 else 1)
+				if math.random() >= Progres.valeur(p.niveaux, "epargne") then
+					p.usages += 1
+				end
 				p.bloc:SetAttribute("Pv", math.max(0, 1 - p.usages / usages))
 				etat(p, "Declenche")
 				local d = (p.fiche.anims.Declenche.impacts or { 0.2 })[1]
@@ -525,6 +585,9 @@ function Construction.vider()
 	table.clear(voisines)
 	for k in Construction.faits do
 		Construction.faits[k] = 0
+	end
+	for _, j in Players:GetPlayers() do
+		Construction.compter(j)
 	end
 	dossier:ClearAllChildren()
 	for _, e in enleves do

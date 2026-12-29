@@ -25,6 +25,7 @@ Etat.v = {
 	piece = "MurBois",
 	outil = "poser", -- mode construction : "poser", "ameliorer" ou "supprimer"
 	cible = nil :: string?, -- construction montrée avec les outils « améliorer » et « supprimer »
+	poses = {} :: { [string]: { n: number, max: number } }, -- tourelles et pièges déjà posés, et combien on peut en avoir
 	votes = nil :: { pour: number, total: number }?, -- joueurs qui veulent passer le jour
 	tutoFait = nil :: boolean?, -- false : ce joueur n'a jamais fait le tuto
 	tuto = nil :: any?, -- étape du tuto : { n, total, titre, texte, icone, compte, guide, nuit }

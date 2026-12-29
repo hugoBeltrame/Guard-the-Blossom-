@@ -9,6 +9,7 @@ export type Options = {
 	theme: string?, -- le skin
 	anim: string?, -- animation jouée ; sans elle, le modèle reste immobile
 	ombre: boolean?, -- silhouette : pas encore à soi
+	nuance: Color3?, -- couleur de cette silhouette
 	tourne: number?, -- tours par seconde
 	zoom: number?,
 	face: number?, -- angle en degrés, depuis l'avant du modèle
@@ -242,7 +243,7 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 	image.Size, image.ZIndex = UDim2.fromScale(1, 1), 4
 	image.Ambient, image.LightColor = Color3.fromRGB(170, 165, 185), Color3.fromRGB(255, 246, 230)
 	if o.ombre then
-		image.ImageColor3 = Color3.fromRGB(110, 92, 160)
+		image.ImageColor3 = o.nuance or Color3.fromRGB(110, 92, 160)
 	end
 	local monde = Instance.new("WorldModel")
 	monde.Parent = image

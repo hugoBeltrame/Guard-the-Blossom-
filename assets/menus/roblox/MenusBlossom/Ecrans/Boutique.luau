@@ -15,7 +15,7 @@ return function(parent: Frame, menus: any)
 	UI.piece(c, 22, 19, 4)
 	local solde = UI.texte(c, "", 30, 15, C.or_, 8)
 
-	local page = UI.cadre(c, 10, 54, 400, 160, nil, 3)
+	local page, hauteur = UI.liste(c, 10, 54, 400, 155)
 	local onglets: { [string]: UI.Bouton } = {}
 	local lignes: { () -> () } = {}
 
@@ -69,13 +69,14 @@ return function(parent: Frame, menus: any)
 				Anim.surgir(ligne, 0.05 * i)
 			end
 		end
+		hauteur(i * 31)
 		for _, f in lignes do
 			f()
 		end
 	end
 
 	for i, f in A.familles do
-		onglets[f.id] = UI.bouton(c, f.nom, 10 + (i - 1) * 81, if menus.tactile then 31 else 32, 76, if menus.tactile then 18 else 14, function()
+		onglets[f.id] = UI.bouton(c, f.nom, 10 + (i - 1) * 67.4, if menus.tactile then 31 else 32, 63, if menus.tactile then 18 else 14, function()
 			montrer(f.id)
 		end, { style = "violet", taille = 6, petales = false })
 	end

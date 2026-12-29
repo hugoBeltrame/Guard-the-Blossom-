@@ -81,6 +81,10 @@ Api.troploin = function() end
 Api.modele3d = function(_cadre: GuiObject, _id: string, _options: any?): { jouer: (string, string?) -> (), tourner: (number?) -> () }
 	return { jouer = function() end, tourner = function() end }
 end
+-- À remplacer par le jeu : la vie, la force et la vitesse d'un insecte, de 0 à 1
+Api.insecte = function(_id: string): { [string]: number }
+	return { vie = 0.4, degats = 0.3, allure = 0.6 }
+end
 -- À remplacer par le jeu : dit si un panneau peut s'ouvrir maintenant
 Api.peutOuvrir = function(_nom: string): boolean return true end
 

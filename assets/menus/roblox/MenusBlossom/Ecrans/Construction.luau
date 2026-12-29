@@ -1,6 +1,7 @@
 --!strict
 -- Le mode construction : on choisit une pièce en bas, puis on montre une case au sol.
 local M = script.Parent.Parent
+local A = require(M.Ameliorations)
 local Anim = require(M.Anim)
 local Appareil = require(M.Appareil)
 local Api = require(M.Api)
@@ -48,6 +49,20 @@ return function(parent: Frame, menus: any)
 	fen.Selectable = false
 	fen.Parent = bas
 	local nom = UI.texte(bas, "", mg + 94, 10, C.blanc, 8, "gauche", 6)
+	-- ce que vise la tourelle montrée : SOL ou AIR
+	local VISE = { sol = { "SOL", "#7a4a1e" }, air = { "AIR", "#2a64b8" } } :: { [string]: { string } }
+	local function etiquette(ou: Instance, id: string, x: number, y: number, z: number)
+		local v = VISE[Donnees.vise[id] or ""]
+		if v then
+			UI.cadre(ou, x, y, 22, 9, C.encre, z)
+			UI.cadre(ou, x + 1, y + 1, 20, 7, Color3.fromHex(v[2]), z)
+			UI.texte(ou, v[1], x + 11.5, y + 1, C.blanc, 6, "milieu", z + 1)
+		end
+	end
+	-- « 5/8 » : combien on en a posé, et combien on peut en avoir
+	local compteur = UI.cadre(cadre, vl / 2 - 45, vh - HB - mb - 20, 90, 16, nil, 5)
+	UI.encart(compteur, 0, 0, 90, 16, 1)
+	local compte = UI.texte(compteur, "", 45, 5, C.blanc, 6, "milieu", 6)
 	local couts = UI.cadre(bas, mg + 92 + lg, 6, 0, 18, nil, 6)
 
 	local cases: { [string]: UI.Case } = {}
@@ -75,6 +90,12 @@ return function(parent: Frame, menus: any)
 	local function montrer()
 		local outil = Etat.v.outil
 		local pose = outil == "poser"
+		local place = Etat.v.poses[Etat.v.familleConstruire]
+		compteur.Visible = place ~= nil
+		if place then
+			compte.poser(`{if Etat.v.familleConstruire == "pieges" then "Pièges" else "Tourelles"} {place.n}/{place.max}`)
+			compte.couleur(if place.n < place.max then C.blanc else Color3.fromHex("#ff8a8a"))
+		end
 		for k, v in cases do
 			v.choisir(pose and k == Etat.v.piece)
 		end
@@ -96,7 +117,7 @@ return function(parent: Frame, menus: any)
 		local cible = Etat.v.cible
 		if outil == "supprimer" then
 			-- la touche ou le clic démonte, et le trou récupère 60 % du prix
-			nom.poser(if cible then Donnees.recettes[cible].nom else "Supprimer : 60% rendus")
+			nom.poser(if cible then Donnees.recettes[cible].nom else `Supprimer : {math.floor(60 + A.valeur(Etat.v.niveaux, "reprise") * 100 + 0.5)}% rendus`)
 			prix({})
 			return
 		end
@@ -170,6 +191,7 @@ return function(parent: Frame, menus: any)
 				Api.actions.ChoisirPiece:emettre(r.id)
 			end)
 			UI.objet(k.contenu, r.image, COTE / 2, COTE / 2, 32)
+			etiquette(k.contenu, r.id, COTE - 24, COTE - 11, 6)
 			cases[r.id] = k
 			UI.repere("piece_" .. r.id, k.bouton)
 			if i < 14 then
@@ -189,7 +211,7 @@ return function(parent: Frame, menus: any)
 		end, { style = "violet", icone = f.icone, z = 6, petales = false })
 		UI.repere("construire_" .. f.id, onglets[i].cadre)
 	end
-	for _, cle in { "piece", "trou", "outil", "cible" } do
+	for _, cle in { "piece", "trou", "outil", "cible", "poses" } do
 		Etat.quand(cadre, cle, montrer)
 	end
 	Etat.changer("outil", "poser")

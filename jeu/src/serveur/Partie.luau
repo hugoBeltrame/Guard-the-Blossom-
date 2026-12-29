@@ -442,6 +442,7 @@ function Partie.accueillir(j: Player)
 	end
 	Reseau.a(j, "Etat", "vie", Arbre.pv / Arbre.max)
 	Marchand.montrer(j)
+	Construction.compter(j)
 	Reseau.a(j, "Partie")
 end
 

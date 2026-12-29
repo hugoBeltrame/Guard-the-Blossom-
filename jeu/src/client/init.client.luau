@@ -383,6 +383,20 @@ Insectes.phase = function(objet: string)
 	Api.annoncer("phase", objet)
 end
 Api.modele3d = Vitrine.creer
+-- les barres de l'index : un boss a mille fois la vie d'une fourmi, on compare donc les ordres de grandeur
+Api.insecte = function(id: string): { [string]: number }
+	local f = Catalogue[id]
+	local s = E.insectes[f.objet]
+	local fort = f.rang == 2 and not f.boss
+	local function part(x: number, bas: number, haut: number): number
+		return math.clamp(math.log(x / bas) / math.log(haut / bas), 0.05, 1)
+	end
+	return {
+		vie = part(s.pv * (if fort then E.ELITE.pv else 1), 35, 16000),
+		degats = part(s.degats * (if fort then E.ELITE.degats else 1), 6, 190),
+		allure = part(s.allure * (if fort then E.ELITE.allure else 1), 7, 30),
+	}
+end
 Api.sauter = function()
 	local h = moi.Character and moi.Character:FindFirstChildOfClass("Humanoid")
 	-- pas h.Jump : les commandes tactiles de Roblox le remettent à false avant qu'il serve

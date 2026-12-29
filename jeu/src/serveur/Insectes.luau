@@ -37,7 +37,7 @@ Insectes.vivants = {} :: { Vivant }
 Insectes.special = nil :: string? -- la nuit spéciale en cours (voir Equilibrage.speciales)
 -- branchés par les autres modules, pour éviter qu'ils ne se demandent les uns les autres
 Insectes.obstacle = nil :: ((Vector3, Vector3, number) -> any)? -- construction qui bloque le passage
-Insectes.casser = nil :: ((any, number) -> ())?
+Insectes.casser = nil :: ((any, number, Vivant?) -> ())?
 Insectes.casserZone = nil :: ((Vector3, number, number) -> ())?
 Insectes.etourdir = nil :: ((Vector3, number, number) -> ())?
 Insectes.tue = nil :: ((Vivant, boolean?) -> ())? -- vrai si l'insecte s'est fait exploser tout seul
@@ -186,9 +186,15 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 	end
 end
 
-function Insectes.zone(centre: Vector3, rayon: number, degats: number, effet: string?, sol: boolean?)
+-- `vise` : "sol", "air", ou rien pour tout le monde
+local function convient(v: Vivant, vise: string?): boolean
+	return vise == nil or (vise == "air") == (v.fiche.vole == true)
+end
+Insectes.convient = convient
+
+function Insectes.zone(centre: Vector3, rayon: number, degats: number, effet: string?, vise: string?)
 	for _, v in table.clone(Insectes.vivants) do
-		if not (sol and v.fiche.vole) then
+		if convient(v, vise) then
 			local d = (v.pos - centre).Magnitude - v.rayon
 			if d < rayon then
 				Insectes.blesser(v, degats * (1 - 0.5 * math.clamp(d / rayon, 0, 1)), effet)
@@ -197,10 +203,10 @@ function Insectes.zone(centre: Vector3, rayon: number, degats: number, effet: st
 	end
 end
 
-function Insectes.proche(p: Vector3, portee: number, sol: boolean?, sauf: { [Vivant]: boolean }?): Vivant?
+function Insectes.proche(p: Vector3, portee: number, vise: string?, sauf: { [Vivant]: boolean }?): Vivant?
 	local choix, mieux = nil, portee
 	for _, v in Insectes.vivants do
-		if v.etat ~= "Apparition" and not (sol and v.fiche.vole) and not (sauf and sauf[v]) then
+		if v.etat ~= "Apparition" and convient(v, vise) and not (sauf and sauf[v]) then
 			local d = (v.pos - p).Magnitude - v.rayon
 			if d < mieux then
 				choix, mieux = v, d
@@ -292,7 +298,7 @@ local function attaquer(v: Vivant, cible: string, quoi: any, ou: Vector3)
 				Arbre.blesser(n)
 				Reseau.effet("CoupArbre", ou)
 			elseif cible == "piece" and Insectes.casser then
-				Insectes.casser(quoi, n)
+				Insectes.casser(quoi, n, v)
 			elseif cible == "joueur" then
 				local h = quoi :: Humanoid
 				local r = h.Parent and (h.Parent :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?

@@ -108,6 +108,7 @@ E.portes = { MurPorte = true, Portail = true } :: { [string]: boolean }
 E.CASE = 4 -- la grille : une case par bloc de la map
 E.ZONE_MIN, E.ZONE_MAX = 16, 150 -- distance à l'arbre où l'on peut construire
 E.MAX_PIECES = 150
+E.LIMITES = { tourelles = 8, pieges = 6 } :: { [string]: number } -- par joueur ; les améliorations permanentes en ajoutent
 
 export type Tourelle = {
 	genre: "tir" | "zone" | "rayon" | "chaine" | "croque" | "vent" | "soin",
@@ -120,19 +121,19 @@ export type Tourelle = {
 	effet: string?,
 	vitesse: number?,
 	couleur: string?,
-	sol: boolean?, -- ne vise que les insectes au sol
 	recul: number?,
 	sauts: number?,
 }
+-- sol ou air : ce que vise chaque tourelle est dans MenusBlossom/Donnees (D.vise)
 E.tourelles = {
 	Baliste = { genre = "tir", pv = 320, degats = 71, portee = 76, pause = 3.2, vitesse = 160, perce = 1, couleur = "#e2b07a" },
 	BalisteRoyale = { genre = "tir", pv = 480, degats = 136, portee = 90, pause = 2.8, vitesse = 190, perce = 4, couleur = "#ffd84a" },
-	Catapulte = { genre = "zone", pv = 340, degats = 56, portee = 81, pause = 4.5, vitesse = 45, zone = 11, sol = true, couleur = "#8f88a8" },
-	CatapulteBraise = { genre = "zone", pv = 460, degats = 93, portee = 86, pause = 4.2, vitesse = 48, zone = 13, sol = true, effet = "feu", couleur = "#ff7a2a" },
+	Catapulte = { genre = "zone", pv = 340, degats = 56, portee = 81, pause = 4.5, vitesse = 45, zone = 11, couleur = "#8f88a8" },
+	CatapulteBraise = { genre = "zone", pv = 460, degats = 93, portee = 86, pause = 4.2, vitesse = 48, zone = 13, effet = "feu", couleur = "#ff7a2a" },
 	Tournesol = { genre = "rayon", pv = 260, degats = 26, portee = 50, pause = 1.8, effet = "feu", couleur = "#ffd84a" },
 	TournesolRose = { genre = "rayon", pv = 380, degats = 56, portee = 56, pause = 1.6, effet = "feu", couleur = "#ff8cf0" },
-	MortierChampignon = { genre = "zone", pv = 320, degats = 41, portee = 68, pause = 3.4, vitesse = 42, zone = 10, sol = true, couleur = "#e23b3b" },
-	MortierLunaire = { genre = "zone", pv = 440, degats = 74, portee = 74, pause = 3.2, vitesse = 45, zone = 12, sol = true, effet = "gel", couleur = "#c07bff" },
+	MortierChampignon = { genre = "zone", pv = 320, degats = 41, portee = 68, pause = 3.4, vitesse = 42, zone = 10, couleur = "#e23b3b" },
+	MortierLunaire = { genre = "zone", pv = 440, degats = 74, portee = 74, pause = 3.2, vitesse = 45, zone = 12, effet = "gel", couleur = "#c07bff" },
 	CracheGraines = { genre = "tir", pv = 260, degats = 12, portee = 50, pause = 1.6, vitesse = 110, couleur = "#7ad13a" },
 	CracheOrchidee = { genre = "tir", pv = 380, degats = 22, portee = 54, pause = 1.5, vitesse = 120, effet = "poison", couleur = "#c07bff" },
 	TotemLucioles = { genre = "tir", pv = 300, degats = 24, portee = 45, pause = 1.7, vitesse = 70, couleur = "#ffd84a" },
@@ -141,8 +142,8 @@ E.tourelles = {
 	RucheRoyale = { genre = "tir", pv = 480, degats = 61, portee = 61, pause = 1.7, vitesse = 65, perce = 2, couleur = "#f6b93b" },
 	CristalSakura = { genre = "chaine", pv = 360, degats = 32, portee = 52, pause = 2.2, sauts = 4, couleur = "#ff8cf0" },
 	CristalGivre = { genre = "chaine", pv = 480, degats = 45, portee = 56, pause = 2.4, sauts = 4, effet = "gel", couleur = "#6ff2ff" },
-	Dionee = { genre = "croque", pv = 460, degats = 98, portee = 13, pause = 2.6, sol = true },
-	DioneeVorace = { genre = "croque", pv = 680, degats = 234, portee = 15, pause = 2.4, sol = true },
+	Dionee = { genre = "croque", pv = 460, degats = 98, portee = 13, pause = 2.6 },
+	DioneeVorace = { genre = "croque", pv = 680, degats = 234, portee = 15, pause = 2.4 },
 	MoulinPetales = { genre = "vent", pv = 340, degats = 8, portee = 31, pause = 3, recul = 14, couleur = "#ff9fe0" },
 	MoulinTempete = { genre = "vent", pv = 480, degats = 22, portee = 38, pause = 2.8, recul = 22, couleur = "#ffd0f3" },
 	LotusSoigneur = { genre = "soin", pv = 280, degats = 16, portee = 54, pause = 4, couleur = "#ff9fe0" },

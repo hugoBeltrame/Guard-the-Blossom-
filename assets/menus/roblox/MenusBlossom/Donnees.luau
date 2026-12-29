@@ -76,8 +76,8 @@ D.familles = {
 	} },
 	{ id = "murs", nom = "Murs", icone = "ic_mur", liste = {} },
 	{ id = "tourelles", nom = "Tourelles", icone = "ars_Tournesol", liste = {
-		r("Baliste", "Baliste", "Un carreau énorme, très loin.", { planche = 8, corde = 6 }),
-		r("BalisteRoyale", "Baliste royale", "Traverse plusieurs insectes.", { planche = 12, dard = 5 }),
+		r("Baliste", "Baliste", "Un carreau énorme vers le ciel.", { planche = 8, corde = 6 }),
+		r("BalisteRoyale", "Baliste royale", "Traverse tout un vol d'insectes.", { planche = 12, dard = 5 }),
 		r("Catapulte", "Catapulte", "Des rochers sur les groupes.", { planche = 8, pierre = 12 }),
 		r("CatapulteBraise", "Catapulte braise", "Des rochers en feu.", { planche = 10, lueur = 6 }),
 		r("Tournesol", "Tournesol", "Un rayon de soleil brûlant.", { feuille = 16, lueur = 2 }),
@@ -86,16 +86,16 @@ D.familles = {
 		r("MortierLunaire", "Mortier lunaire", "Des spores qui ralentissent.", { planche = 8, essence = 2 }),
 		r("CracheGraines", "Crache-graines", "Trois graines à la suite.", { feuille = 14, corde = 3 }),
 		r("CracheOrchidee", "Crache-orchidée", "Trois graines empoisonnées.", { feuille = 18, dard = 4 }),
-		r("TotemLucioles", "Totem lucioles", "Éclaire et attaque.", { planche = 4, lueur = 4 }),
+		r("TotemLucioles", "Totem lucioles", "Ses lucioles chassent les volants.", { planche = 4, lueur = 4 }),
 		r("TotemToxique", "Totem toxique", "Ses lucioles empoisonnent.", { planche = 5, lueur = 6 }),
-		r("Ruche", "Ruche", "Les abeilles sont avec nous.", { bois = 12, feuille = 10 }),
+		r("Ruche", "Ruche", "Ses abeilles chassent dans le ciel.", { bois = 12, feuille = 10 }),
 		r("RucheRoyale", "Ruche royale", "Toute une armée d'abeilles.", { planche = 8, dard = 6 }),
-		r("CristalSakura", "Cristal sakura", "Un éclair qui saute de cible.", { pierretaillee = 6, essence = 2 }),
-		r("CristalGivre", "Cristal givre", "Gèle les insectes.", { pierretaillee = 8, essence = 3 }),
+		r("CristalSakura", "Cristal sakura", "Un éclair qui saute de vol en vol.", { pierretaillee = 6, essence = 2 }),
+		r("CristalGivre", "Cristal givre", "Gèle les insectes en plein vol.", { pierretaillee = 8, essence = 3 }),
 		r("Dionee", "Dionée", "Elle croque ce qui passe.", { feuille = 20, carapace = 2 }),
 		r("DioneeVorace", "Dionée vorace", "Elle a encore plus faim.", { feuille = 26, carapace = 5 }),
-		r("MoulinPetales", "Moulin à pétales", "Repousse avec le vent.", { planche = 6, toile = 3 }),
-		r("MoulinTempete", "Moulin tempête", "Personne ne tient debout.", { planche = 8, toile = 5 }),
+		r("MoulinPetales", "Moulin à pétales", "Repousse les volants avec le vent.", { planche = 6, toile = 3 }),
+		r("MoulinTempete", "Moulin tempête", "Plus personne ne vole droit.", { planche = 8, toile = 5 }),
 		r("LotusSoigneur", "Lotus soigneur", "Soigne l'arbre et les murs.", { toile = 3, essence = 2 }),
 		r("LotusSacre", "Lotus sacré", "Un soin bien plus puissant.", { toile = 5, essence = 5 }),
 		r("PommeDePin", "Pomme de pin", "Six écailles en rafale.", { bois = 14, corde = 4 }),
@@ -163,6 +163,15 @@ for n = 3, 5 do
 		end
 	end
 	table.insert(D.construire, { id = f.id, nom = f.nom, icone = f.icone, liste = bases })
+end
+
+-- Ce que vise chaque tourelle : les insectes au sol, ou ceux qui volent. Il faut des deux pour tenir la nuit.
+D.vise = {} :: { [string]: string }
+for _, id in { "CracheGraines", "PommeDePin", "Catapulte", "MortierChampignon", "Tournesol", "Dionee" } do
+	D.vise[id], D.vise[D.suite[id]] = "sol", "sol"
+end
+for _, id in { "Ruche", "TotemLucioles", "Baliste", "CristalSakura", "MoulinPetales" } do
+	D.vise[id], D.vise[D.suite[id]] = "air", "air"
 end
 
 -- Améliorer coûte moins cher que la recette complète : la version de base est déjà payée

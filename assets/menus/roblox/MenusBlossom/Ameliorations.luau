@@ -13,22 +13,37 @@ export type Amelioration = {
 
 A.familles = {
 	{ id = "tourelles", nom = "TOURELLES" },
-	{ id = "defenses", nom = "DÉFENSES" },
+	{ id = "pieges", nom = "PIÈGES" },
+	{ id = "defenses", nom = "MURS" },
 	{ id = "recolte", nom = "RÉCOLTE" },
 	{ id = "joueur", nom = "JOUEUR" },
 	{ id = "arbre", nom = "SAKURA" },
 }
 
 A.liste = {
+	{ id = "limiteTourelle", famille = "tourelles", nom = "Grand jardin", texte = "Tu peux poser une tourelle de plus.", max = 6, prix = 60, pas = 1, unite = "" },
 	{ id = "cadence", famille = "tourelles", nom = "Tir rapide", texte = "Tes tourelles tirent plus vite.", max = 10, prix = 40, pas = 0.04, unite = "%" },
 	{ id = "degatsTourelle", famille = "tourelles", nom = "Graines lourdes", texte = "Tes tourelles font plus de dégâts.", max = 10, prix = 40, pas = 0.04, unite = "%" },
 	{ id = "portee", famille = "tourelles", nom = "Œil de lynx", texte = "Tes tourelles voient plus loin.", max = 8, prix = 35, pas = 0.03, unite = "%" },
 	{ id = "vieTourelle", famille = "tourelles", nom = "Tiges solides", texte = "Tes tourelles encaissent mieux.", max = 8, prix = 25, pas = 0.1, unite = "%" },
 
+	{ id = "degatsSol", famille = "tourelles", nom = "Terre brûlée", texte = "Tes tourelles SOL font plus de dégâts.", max = 8, prix = 35, pas = 0.05, unite = "%" },
+	{ id = "degatsAir", famille = "tourelles", nom = "Ciel dangereux", texte = "Tes tourelles AIR font plus de dégâts.", max = 8, prix = 35, pas = 0.05, unite = "%" },
+	{ id = "critique", famille = "tourelles", nom = "Coup de chance", texte = "Un tir a une chance de faire le double de dégâts.", max = 8, prix = 45, pas = 0.03, unite = "%" },
+	{ id = "zone", famille = "tourelles", nom = "Gros boum", texte = "Les explosions de tes tourelles sont plus larges.", max = 6, prix = 40, pas = 0.06, unite = "%" },
+
+	{ id = "limitePiege", famille = "pieges", nom = "Chemin miné", texte = "Tu peux poser un piège de plus.", max = 6, prix = 40, pas = 1, unite = "" },
+	{ id = "recharge", famille = "pieges", nom = "Pièges vifs", texte = "Tes pièges se rechargent plus vite.", max = 8, prix = 25, pas = 0.08, unite = "%" },
+	{ id = "degatsPiege", famille = "pieges", nom = "Pièges cruels", texte = "Tes pièges font plus de dégâts.", max = 8, prix = 30, pas = 0.08, unite = "%" },
+	{ id = "usures", famille = "pieges", nom = "Pièges durables", texte = "Tes pièges servent plus de fois.", max = 6, prix = 20, pas = 0.12, unite = "%" },
+	{ id = "rayonPiege", famille = "pieges", nom = "Grandes griffes", texte = "Tes pièges touchent plus large.", max = 6, prix = 30, pas = 0.08, unite = "%" },
+	{ id = "critPiege", famille = "pieges", nom = "Mauvaise surprise", texte = "Un piège a une chance de faire le double de dégâts.", max = 8, prix = 30, pas = 0.04, unite = "%" },
+	{ id = "epargne", famille = "pieges", nom = "Bien huilé", texte = "Un piège a une chance de ne pas s'user.", max = 6, prix = 30, pas = 0.06, unite = "%" },
+
 	{ id = "murs", famille = "defenses", nom = "Murs épais", texte = "Tes murs et portes tiennent plus longtemps.", max = 10, prix = 30, pas = 0.06, unite = "%" },
-	{ id = "recharge", famille = "defenses", nom = "Pièges vifs", texte = "Tes pièges se rechargent plus vite.", max = 8, prix = 25, pas = 0.08, unite = "%" },
-	{ id = "degatsPiege", famille = "defenses", nom = "Pièges cruels", texte = "Tes pièges font plus de dégâts.", max = 8, prix = 30, pas = 0.08, unite = "%" },
-	{ id = "usures", famille = "defenses", nom = "Pièges durables", texte = "Tes pièges servent plus de fois.", max = 6, prix = 20, pas = 0.12, unite = "%" },
+	{ id = "epines", famille = "defenses", nom = "Murs épineux", texte = "Tes murs blessent les insectes qui les mordent.", max = 8, prix = 30, pas = 3, unite = "dégâts" },
+	{ id = "vivants", famille = "defenses", nom = "Bois vivant", texte = "Tes murs se réparent tout seuls, à chaque seconde.", max = 6, prix = 40, pas = 0.002, unite = "%" },
+	{ id = "reprise", famille = "defenses", nom = "Rien ne se perd", texte = "Supprimer une construction rend plus de ressources.", max = 6, prix = 20, pas = 0.05, unite = "%" },
 
 	{ id = "vitesseRecolte", famille = "recolte", nom = "Bras agiles", texte = "Tu récoltes plus vite.", max = 10, prix = 25, pas = 0.1, unite = "%" },
 	{ id = "gain", famille = "recolte", nom = "Belle récolte", texte = "Chaque coup donne plus de ressources.", max = 10, prix = 35, pas = 0.05, unite = "%" },
@@ -70,7 +85,7 @@ end
 
 function A.effet(id: string, n: number): string
 	local a = A.par[id]
-	return if a.unite == "%" then `+{math.floor(a.pas * n * 100 + 0.5)}%` else `+{a.pas * n}{if a.unite == "" then "" else " " .. a.unite}`
+	return if a.unite == "%" then `+{math.floor(a.pas * n * 1000 + 0.5) / 10}%` else `+{a.pas * n}{if a.unite == "" then "" else " " .. a.unite}`
 end
 
 ------------------------------------------------------------ pièces gagnées
