@@ -14,13 +14,16 @@ return {
 			{ "rbxassetid://1838864418", 1.4, 0.2, 5.4 }, -- Fushigi
 		},
 		nuit = {
-			{ "rbxassetid://9046674761", 0.95, 1.1, 4.3 }, -- Taiko Thunderstorm, Underscore
-			{ "rbxassetid://9046674561", 0.95, 0.8, 4.3 }, -- Taiko Thunderstorm, version 1
+			-- de la même série que la musique du dernier boss
+			{ "rbxassetid://1837768398", 0.9, 0, 0.8 }, -- Castle Level
+			{ "rbxassetid://1843006318", 1, 0, 2 }, -- Night Ninja
+			{ "rbxassetid://1837779395", 0.55, 0.3, 2 }, -- Stealth Warrior
 		},
 		-- la musique suit le boss vivant ; le dernier gardien a la sienne
 		boss = {
-			{ "rbxassetid://9038214603", 1.1, 0.3, 9.1 }, -- Gekido
-			{ "rbxassetid://9046414224", 1.2, 1.6, 5.2 }, -- Zengeance
+			{ "rbxassetid://1837768494", 0.95, 0, 1.8 }, -- Battle Hero
+			{ "rbxassetid://1837301451", 0.7, 0, 3 }, -- Epic Battle Simulator
+			{ "rbxassetid://1847644836", 0.75, 0.2, 2.1 }, -- Ninja Fighter
 		},
 		bossFinal = { { "rbxassetid://1837768323", 1, 0.1, 2.2 } }, -- Final Boss
 		victoire = { { "rbxassetid://1848140427", 1, 0.3 } }, -- The Victory
