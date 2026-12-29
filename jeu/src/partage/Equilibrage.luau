@@ -205,7 +205,7 @@ E.insectes = {
 	Punaise = { pv = 178, degats = 29, allure = 15.1, chasse = 20, effet = "poison", butin = { { "carapace", 1, 0.8 }, { "toile", 1, 0.3 } } },
 	Phalene = { pv = 2565, degats = 68, allure = 15.1, butin = { { "aile", 6, 1 }, { "essence", 3, 1 } } },
 	Tisseuse = { pv = 4860, degats = 91, allure = 17.9, butin = { { "corde", 14, 1 }, { "essence", 4, 1 }, { "toile", 4, 1 } } },
-	Shogun = { pv = 6750, degats = 106, allure = 17.9, butin = { { "carapace", 10, 1 }, { "essence", 5, 1 } } },
+	Shogun = { pv = 6750, degats = 92, allure = 17.9, butin = { { "carapace", 10, 1 }, { "essence", 5, 1 } } },
 	Reine = { pv = 5670, degats = 68, allure = 16.5, butin = { { "dard", 12, 1 }, { "lueur", 8, 1 }, { "essence", 6, 1 } } },
 	VerLotus = { pv = 9450, degats = 129, allure = 13.8, butin = { { "essence", 8, 1 }, { "feuille", 30, 1 } } },
 	Colosse = { pv = 11475, degats = 145, allure = 12.4, butin = { { "carapace", 20, 1 }, { "essence", 12, 1 } } },
@@ -227,8 +227,8 @@ E.nuits = {
 	{ terriers = 4, duree = 82, liste = { { "Mante", 15 }, { "Libellule", 13 }, { "ChenilleEpineuse", 13 }, { "ScarabeeCristal", 8 }, { "FrelonRoyal", 11 } } },
 	{ terriers = 4, duree = 90, liste = { { "Scorpion", 11 }, { "Bombardier", 11 }, { "AraigneeVeuve", 11 }, { "MoustiqueToxique", 13 }, { "Shogun", 1 } } },
 	{ terriers = 5, duree = 93, liste = { { "Bousier", 11 }, { "ManteOrchidee", 11 }, { "SauterelleCriquet", 13 }, { "LucioleToxique", 8 }, { "Frelon", 11 }, { "Reine", 1 } } },
-	{ terriers = 6, duree = 98, liste = { { "MillePattes", 8 }, { "ScorpionJade", 8 }, { "LibelluleFeu", 11 }, { "BombardierAcide", 8 }, { "VerLotus", 1 } } },
-	{ terriers = 6, duree = 112, liste = { { "MillePattesSpectral", 7 }, { "BousierMagma", 7 }, { "ManteOrchidee", 8 }, { "FourmiBraise", 21 }, { "PhaleneSang", 1 }, { "Colosse", 1 } } },
+	{ terriers = 6, duree = 98, liste = { { "MillePattes", 11 }, { "ScorpionJade", 11 }, { "LibelluleFeu", 15 }, { "BombardierAcide", 11 }, { "VerLotus", 1 } } },
+	{ terriers = 6, duree = 112, liste = { { "MillePattesSpectral", 9 }, { "BousierMagma", 9 }, { "ManteOrchidee", 11 }, { "FourmiBraise", 28 }, { "PhaleneSang", 1 }, { "Colosse", 1 } } },
 } :: { { terriers: number, duree: number, liste: { { any } } } }
 
 ------------------------------------------------------------ difficultés
