@@ -60,9 +60,9 @@ return function(parent: Frame, menus: any)
 		end
 	end
 	-- « 5/8 » : combien on en a posé, et combien on peut en avoir
-	local compteur = UI.cadre(cadre, vl / 2 - 45, vh - HB - mb - 20, 90, 16, nil, 5)
-	UI.encart(compteur, 0, 0, 90, 16, 1)
-	local compte = UI.texte(compteur, "", 45, 5, C.blanc, 6, "milieu", 6)
+	local compteur = UI.cadre(cadre, mg + 8, vh - HB - mb - 20, 102, 16, nil, 5)
+	UI.encart(compteur, 0, 0, 102, 16, 1)
+	local compte = UI.texte(compteur, "", 51, 5, C.blanc, 6, "milieu", 6)
 	local couts = UI.cadre(bas, mg + 92 + lg, 6, 0, 18, nil, 6)
 
 	local cases: { [string]: UI.Case } = {}

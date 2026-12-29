@@ -16,7 +16,7 @@ return {
 		nuit = {
 			-- de la même série que la musique du dernier boss
 			{ "rbxassetid://1837768398", 0.9, 0, 0.8 }, -- Castle Level
-			{ "rbxassetid://1843006318", 1, 0, 2 }, -- Night Ninja
+			{ "rbxassetid://1843006318", 1, 0, 7.6 }, -- Night Ninja
 			{ "rbxassetid://1837779395", 0.55, 0.3, 2 }, -- Stealth Warrior
 		},
 		-- la musique suit le boss vivant ; le dernier gardien a la sienne

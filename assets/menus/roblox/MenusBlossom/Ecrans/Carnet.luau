@@ -104,7 +104,7 @@ return function(parent: Frame, menus: any)
 		end
 		local im = UI.cadre(fen, LS / 2, y0, LS, 84, nil, 5)
 		im.AnchorPoint = Vector2.new(0.5, 0.5)
-		Api.modele3d(im, d.id, if connu then { anim = "Marche", face = 38, haut = 0.26, zoom = 1.5 } else { ombre = true, nuance = hex("#241a4c"), face = 38, haut = 0.26, zoom = 1.5 })
+		Api.modele3d(im, d.id, if connu then { anim = "Marche", face = 38, haut = 0.26, zoom = 1.5 } else { ombre = true, nuance = hex("#5c4a9c"), face = 38, haut = 0.26, zoom = 1.5 })
 		if connu then
 			Anim.boucle(im, function(t)
 				im.Position = UDim2.fromOffset(LS / 2, y0 + (if d.vole then math.sin(t * 2.6) * 4 else 0))
@@ -216,7 +216,7 @@ return function(parent: Frame, menus: any)
 				end
 				-- un par image : les cinquante d'un coup bloqueraient l'ouverture
 				Anim.apres(im, 0.02 * n, function()
-					Api.modele3d(im, d.id, { face = 34, haut = 0.28, zoom = 1.45, ombre = not connu, nuance = hex("#150d30") })
+					Api.modele3d(im, d.id, { face = 34, haut = 0.28, zoom = 1.45, ombre = not connu, nuance = hex("#4c3c88") })
 				end)
 			end
 			local function survol()
