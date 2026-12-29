@@ -6,8 +6,8 @@ local Tableaux = require(RS.Jeu.Tableaux)
 
 export type Plan = { cercles: { Vector3 }, tuto: Vector3 }
 
--- ce qu'on enlève quand un tableau prend sa place
-local PETITS = { LobbyFleurs = true, LobbyHerbes = true, LobbyBuisson = true, LobbyRocherA = true, LobbyRocherB = true } :: { [string]: boolean }
+-- ce qu'on enlève quand un tableau prend sa place ; vrai : assez haut pour cacher les noms
+local PLACE = { LobbyFleurs = false, LobbyHerbes = false, LobbyBuisson = true, LobbyRocherA = true, LobbyRocherB = true, LobbyCerisierA = true, LobbyCerisierB = true } :: { [string]: boolean }
 
 local function v3(t: any): Vector3
 	return Vector3.new(t[1], t[2], t[3])
@@ -41,7 +41,7 @@ return function(d: Folder): Plan
 	local maillages = RS:WaitForChild("MapMaillages")
 	local manque = 0
 	for _, p in Data.Placements do
-		if PETITS[p.m] and Tableaux.gene(v3(p.p)) then
+		if PLACE[p.m] ~= nil and Tableaux.gene(v3(p.p), PLACE[p.m]) then
 			continue
 		end
 		local m = Instance.new("Model")
@@ -93,6 +93,9 @@ return function(d: Folder): Plan
 		warn(manque .. " maillages du lobby manquent")
 	end
 	for _, c in Data.Collisions do
+		if c[1][2] > 120 and c[2][1] <= 3 and c[2][3] <= 3 and Tableaux.gene(v3(c[1]), true) then
+			continue -- le tronc ou le caillou qui était là
+		end
 		local b = Instance.new("Part")
 		-- les murs invisibles de la barrière (1 stud d'épaisseur) montent plus haut qu'un saut
 		local plus = if c[2][3] == 1 then 40 else 0

@@ -3,24 +3,26 @@
 -- Le plan du modèle est dans assets/compagnons/src/tableaux.py.
 export type Tableau = { quoi: string, modele: string, attribut: string, cadre: CFrame }
 
+local CENTRE = Vector3.new(0, 120, 1500)
 local function pied(x: number): CFrame
-	-- tournés vers l'arrivée, au bord du chemin
-	return CFrame.lookAt(Vector3.new(x, 120, 1516), Vector3.new(0, 120, 1538))
+	-- contre la barrière de l'arrivée, qui est ronde : tournés vers le milieu de l'île
+	local z = math.sqrt(51.5 ^ 2 - x ^ 2)
+	return CFrame.lookAt(CENTRE + Vector3.new(x, 0, z), CENTRE)
 end
 
 local Tableaux = {
 	liste = {
-		{ quoi = "temps", modele = "TableauTemps", attribut = "Temps", cadre = pied(-17) }, -- `attribut` : ce que le joueur a lui-même
-		{ quoi = "nuits", modele = "TableauNuits", attribut = "Nuits", cadre = pied(17) },
+		{ quoi = "temps", modele = "TableauTemps", attribut = "Temps", cadre = pied(-18) }, -- `attribut` : ce que le joueur a lui-même
+		{ quoi = "nuits", modele = "TableauNuits", attribut = "Nuits", cadre = pied(18) },
 	} :: { Tableau },
 	ecran = { taille = Vector3.new(11, 9.5, 0.05), centre = CFrame.new(0, 6.75, -1.04) },
 }
 
--- Les fleurs et les cailloux du lobby qui seraient dans un tableau
-function Tableaux.gene(p: Vector3): boolean
+-- Ce qui serait dans un tableau, ou assez gros pour cacher ses noms. `haut` : arbres, buissons et cailloux
+function Tableaux.gene(p: Vector3, haut: boolean): boolean
 	for _, t in Tableaux.liste do
 		local l = t.cadre:PointToObjectSpace(p)
-		if math.abs(l.X) < 12.5 and math.abs(l.Z) < 5 then
+		if math.abs(l.X) < 12.5 and l.Z < 5 and l.Z > (if haut then -10 else -4) then
 			return true
 		end
 	end
