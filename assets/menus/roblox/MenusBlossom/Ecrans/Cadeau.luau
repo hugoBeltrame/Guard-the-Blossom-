@@ -16,6 +16,14 @@ return function(parent: Frame, menus: any)
 	local p = UI.panneau(parent, menus.vl, menus.vh, L, 196, "CADEAU DU JOUR")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
+	-- l'autre page : les cadeaux de temps de jeu
+	local temps = UI.bouton(c, "TEMPS DE JEU", 12, 12, 94, if menus.tactile then 18 else 14, function()
+		menus.ouvrir("temps")
+	end, { style = "vert", taille = 6, petales = false })
+	Anim.boucle(temps.cadre, function(t)
+		temps.cadre.Rotation = if menus.tempsPret() then math.sin(t * 9) * 3 * math.max(0, math.sin(t * 2)) else 0
+		return false
+	end)
 	local info = Etat.v.cadeau
 	local cases: { Frame } = {}
 	local x = 11

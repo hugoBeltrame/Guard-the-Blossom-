@@ -64,17 +64,10 @@ local function details(page: Frame, menus: any, box: Skins.Box, retour: () -> ()
 			UI.texte(carte, c[2] .. " %", x, y + 12, C.blanc, 8, "gauche", 6)
 			if griffe then
 				UI.texte(carte, griffe, x, y + 25, C.rosePale, 6, "gauche", 6)
-				UI.piece(carte, x + 4, y + 40, 6)
-				UI.texte(carte, `+{rang.double}`, x + 11, y + 37, C.or_, UI.SERRE, "gauche", 6)
-			else
-				UI.piece(carte, l - 34, y + 16, 6)
-				UI.texte(carte, `+{rang.double}`, l - 27, y + 13, C.or_, UI.SERRE, "gauche", 6)
 			end
 		else
 			UI.texte(carte, c[2] .. " %", l - 6, 7, C.blanc, 8, "droite", 7)
 			UI.texte(carte, griffe or "", x, y + 12, C.rosePale, UI.SERRE, "gauche", 6)
-			UI.piece(carte, l - 32, y + 15, 6)
-			UI.texte(carte, `+{rang.double}`, l - 25, y + 12, C.or_, UI.SERRE, "gauche", 6)
 		end
 		if box.compagnons then
 			Api.modele3d(vue, t.modele, { anim = "Repos", face = -26, zoom = 1.3, plan = page })
@@ -99,8 +92,8 @@ local function details(page: Frame, menus: any, box: Skins.Box, retour: () -> ()
 		Anim.surgir(carte, 0.03 * i)
 	end
 	pied(page, menus, if box.compagnons
-		then "Il va chercher le butin et griffe les insectes. Déjà à toi ? Tu reçois les pièces."
-		else "L'arme est tirée au hasard parmi les seize. Déjà à toi ? Tu reçois les pièces.", retour)
+		then "Il va chercher le butin et griffe les insectes. En double, il s'échange ou se recycle."
+		else "L'arme est tirée au hasard parmi les seize. En double, elle s'échange ou se recycle.", retour)
 end
 
 -- Remplit la page. Renvoie de quoi la mettre à jour.
@@ -113,6 +106,11 @@ local function boites(page: Frame, menus: any, compagnons: boolean): () -> ()
 		if (b.compagnons == true) == compagnons and (b.prix or Etat.v.robux[b.robux :: string]) then
 			table.insert(liste, b)
 		end
+	end
+	if not Etat.v.hasard then
+		-- Roblox interdit les box payantes dans certains pays, et les pièces s'achètent aussi en Robux
+		UI.paragraphe(page, "Les box ne sont pas en vente dans ton pays. Tu en gagnes quand même : cadeaux du jour, temps de jeu et passe de saison !", 200, 56, 330, C.blanc, 8, "milieu")
+		return function() end
 	end
 	local pas = if #liste < 3 then 164 else 101
 	local L = pas - 4

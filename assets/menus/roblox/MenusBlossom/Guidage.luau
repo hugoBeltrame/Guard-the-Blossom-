@@ -13,7 +13,7 @@ local v = Etat.v
 
 -- Chaque guide renvoie l'endroit à éclairer (voir UI.repere) et le petit mot à côté.
 -- Les panneaux que le joueur ouvre pour lui : on le laisse tranquille
-local LIBRES = { pause = true, reglages = true, carnet = true, boutique = true }
+local LIBRES = { pause = true, reglages = true, carnet = true, boutique = true, temps = true }
 
 
 local function fermer(): (string?, string?)

@@ -52,7 +52,7 @@ local function image(parent: Frame, r: Donnees.Recette, max: number, options: an
 end
 
 return function(parent: Frame, menus: any, arg: any)
-	local voir = arg == "voir"
+	local voir = arg == "voir" or Api.base() ~= "jeu"
 	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if voir then "L'ARSENAL" else "TABLE D'ASSEMBLAGE")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)

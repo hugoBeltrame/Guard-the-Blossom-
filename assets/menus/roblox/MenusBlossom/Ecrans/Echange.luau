@@ -9,6 +9,7 @@ local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local Skins = require(M.Skins)
 local UI = require(M.UI)
+local Vignette = require(M.Vignette)
 local C = UI.C
 local hex = Color3.fromHex
 local MAX, COLS, RANGEES, COTE = 6, 12, 2, 32 -- MAX : voir serveur/Troc
@@ -23,18 +24,8 @@ local function photo(parent: Instance, id: number, x: number, y: number, cote: n
 	im.Parent = f
 end
 
--- Un skin, un compagnon ou une fleur dans sa case, en vrai
 local function modele(place: Frame, page: Frame, o: Skins.Objet)
-	if o.genre == "skin" then
-		Api.modele3d(place, o.arme :: string, { theme = o.theme, plan = page })
-	elseif o.genre == "compagnon" then
-		Api.modele3d(place, o.style.modele, { anim = "Repos", face = -26, zoom = 1.1, plan = page })
-	else
-		Api.modele3d(place, "Bouton", {
-			anim = "Repos", face = -24, haut = 0.22, plan = page,
-			teinte = { id = o.id, tons = o.style.tons, selon = { ["#d768c4"] = 1, ["#ff9fe0"] = 2, ["#ffd0f3"] = 3 } },
-		})
-	end
+	Vignette.modele(place, page, o, if o.genre == "compagnon" then { zoom = 1.1 } else nil)
 end
 
 return function(parent: Frame, menus: any)
@@ -184,7 +175,7 @@ return function(parent: Frame, menus: any)
 		-- mes objets, les plus rares d'abord
 		local miens: { Skins.Objet } = {}
 		for _, o in Skins.objets do
-			if Etat.v.styles[o.id] then
+			if Etat.v.styles[o.id] and not o.lie then
 				table.insert(miens, o)
 			end
 		end
@@ -193,15 +184,19 @@ return function(parent: Frame, menus: any)
 		local titre = UI.texte(page, "", 12, 104, C.blanc, 6, "gauche")
 		local nom = UI.texte(page, "", 218, 104, C.rosePale, 6, "milieu")
 		local sac = UI.cadre(page, 10, 113, 416, 66, nil, 2)
-		local cases: { { case: UI.Case, objet: Skins.Objet, voile: Frame, marque: UI.Texte } } = {}
+		local cases: { { case: UI.Case, objet: Skins.Objet, voile: Frame, marque: UI.Texte, reste: UI.Texte } } = {}
 
 		local function voiles(e: any)
 			for _, k in cases do
-				local mis = table.find(e.moi.objets, k.objet.id) ~= nil
-				local double = e.deja[k.objet.id] == true
-				k.voile.Visible = mis or double
-				k.marque.poser(if mis then "MIS" elseif double then "DÉJÀ" else "")
-				k.marque.couleur(if mis then C.vert else C.gris)
+				local mis = 0
+				for _, id in e.moi.objets do
+					mis += if id == k.objet.id then 1 else 0
+				end
+				local reste = 1 + (Etat.v.doubles[k.objet.id] or 0) - mis
+				k.voile.Visible = reste <= 0
+				k.marque.poser(if reste <= 0 then "MIS" else "")
+				k.marque.couleur(C.vert)
+				k.reste.poser(if reste > 1 then "x" .. reste else "")
 			end
 		end
 		local function montrer()
@@ -221,11 +216,17 @@ return function(parent: Frame, menus: any)
 				local k = UI.case(sac, x, y, COTE, function()
 					local e = Etat.v.troc
 					if e and e.moi then
-						Api.actions.Troc:emettre("objet", o.id, table.find(e.moi.objets, o.id) == nil)
+						local mis = 0
+						for _, id in e.moi.objets do
+							mis += if id == o.id then 1 else 0
+						end
+						-- chaque clic en ajoute un ; quand ils y sont tous, il en retire un
+						Api.actions.Troc:emettre("objet", o.id, mis <= (Etat.v.doubles[o.id] or 0))
 					end
 				end)
 				local function lire()
-					nom.poser(o.nom)
+					local e = Etat.v.troc
+					nom.poser(if e and e.deja and e.deja[o.id] then o.nom .. " (il l'a déjà)" else o.nom)
 					nom.couleur(hex(Skins.rangs[o.rang].couleur))
 				end
 				k.bouton.MouseEnter:Connect(lire)
@@ -240,7 +241,8 @@ return function(parent: Frame, menus: any)
 				local voile = UI.cadre(sac, x + 1, y + 1, COTE - 2, COTE - 2, C.nuit, 10)
 				voile.BackgroundTransparency = 0.35
 				local marque = UI.texte(voile, "", COTE / 2 - 1, 12, C.gris, 6, "milieu", 2)
-				table.insert(cases, { case = k, objet = o, voile = voile, marque = marque })
+				local reste = UI.texte(sac, "", x + COTE - 3, y + 3, C.or_, 6, "droite", 11)
+				table.insert(cases, { case = k, objet = o, voile = voile, marque = marque, reste = reste })
 				if i == 1 then
 					UI.foyer = k.bouton
 				end

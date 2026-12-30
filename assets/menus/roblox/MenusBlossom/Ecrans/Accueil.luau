@@ -44,15 +44,18 @@ return function(parent: Frame, menus: any)
 	-- de petites images et leur nom : on voit le lobby, pas les boutons
 	local cote = if menus.tactile then 25 else 18
 	local liste = {
-		{ "cadeau", "CADEAU", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "boutique", if menus.tactile then "AMÉLIO." else "AMÉLIORER", "violet", "ic_epee" },
-		{ "carnet", "INSECTES", "violet", "ic_insecte" }, { "echange", "ÉCHANGER", "vert", "ic_joueur" },
+		{ "cadeau", "CADEAUX", "or_", "ic_coeur" }, { "styles", "BOUTIQUE", "rose", "ic_couronne" }, { "passe", "PASSE", "rose", "fleur_petite" },
+		{ "inventaire", if menus.tactile then "OBJETS" else "INVENTAIRE", "vert", "ic_sac" }, { "boutique", if menus.tactile then "AMÉLIO." else "AMÉLIORER", "violet", "ic_marteau" },
+		{ "atelier", "ARSENAL", "violet", "ic_epee" }, { "carnet", "INSECTES", "violet", "ic_insecte" }, { "echange", if menus.tactile then "ÉCHANGE" else "ÉCHANGER", "vert", "ic_joueur" },
 	}
 	for i, b in liste do
 		-- au doigt, deux rangées : le bas à gauche est au pouce qui fait marcher
-		local col, rang = if menus.tactile then (i - 1) % 3 else 0, if menus.tactile then (i - 1) // 3 else i - 1
-		local bx, by = x + col * 58 + (if menus.tactile then 14 else 0), y + 23 + rang * (cote + (if menus.tactile then 14 else 7))
+		local col, rang = if menus.tactile then (i - 1) % 4 else 0, if menus.tactile then (i - 1) // 4 else i - 1
+		local bx, by = x + col * (if menus.tactile then 62 else 58) + (if menus.tactile then 14 else 0), y + 23 + rang * (cote + (if menus.tactile then 14 else 7))
 		local function ouvrir()
-			menus.ouvrir(b[1])
+			local info = Etat.v.cadeau
+			-- rien au cadeau du jour, mais du temps de jeu à prendre : on ouvre directement la bonne page
+			menus.ouvrir(if b[1] == "cadeau" and not (info and info.pret) and menus.tempsPret() then "temps" else b[1])
 		end
 		local bt = UI.bouton(cadre, "", bx, by, cote, cote, ouvrir, { style = b[3], icone = b[4], z = 3, petales = false })
 		local t = menus.touche(b[1])
@@ -62,7 +65,7 @@ return function(parent: Frame, menus: any)
 		else
 			UI.texte(cadre, nom, bx + cote + 5, by + cote / 2 - 2, C.blanc, 6, "gauche", 3)
 		end
-		if b[1] == "cadeau" or b[1] == "echange" then
+		if b[1] == "cadeau" or b[1] == "echange" or b[1] == "passe" then
 			-- une pastille rouge saute tant qu'un cadeau ou une demande attend
 			local point = UI.cadre(bt.cadre, cote - 5, -4, 9, 9, nil, 12)
 			UI.bloc(point, 0, 0, 9, 9, C.encre, 1)
@@ -71,7 +74,9 @@ return function(parent: Frame, menus: any)
 			Anim.boucle(point, function(tt)
 				if b[1] == "cadeau" then
 					local info = Etat.v.cadeau
-					point.Visible = info ~= nil and info.pret
+					point.Visible = info ~= nil and info.pret or menus.tempsPret()
+				elseif b[1] == "passe" then
+					point.Visible = menus.passePrete()
 				else
 					point.Visible = Etat.v.troc ~= nil and Etat.v.troc.etat == "invite"
 				end

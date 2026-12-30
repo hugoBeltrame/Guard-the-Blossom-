@@ -9,12 +9,14 @@ local UserInputService = game:GetService("UserInputService")
 local Anim = require(script.Anim)
 local Appareil = require(script.Appareil)
 local Annonce = require(script.Annonce)
+local Chance = require(script.Chance)
 local Api = require(script.Api)
 local Config = require(script.Config)
 local Decouverte = require(script.Decouverte)
 local Dessins = require(script.Dessins)
 local Etat = require(script.Etat)
 local Guidage = require(script.Guidage)
+local Offres = require(script.Offres)
 local Retour = require(script.Retour)
 local Transition = require(script.Transition)
 local UI = require(script.UI)
@@ -29,6 +31,9 @@ local ECRANS = {
 	styles = require(script.Ecrans.Styles),
 	ouverture = require(script.Ecrans.Ouverture),
 	cadeau = require(script.Ecrans.Cadeau),
+	temps = require(script.Ecrans.Temps),
+	passe = require(script.Ecrans.Passe),
+	inventaire = require(script.Ecrans.Inventaire),
 	groupe = require(script.Ecrans.Groupe),
 	sac = require(script.Ecrans.Sac),
 	atelier = require(script.Ecrans.Atelier),
@@ -240,6 +245,33 @@ end
 function menus.titre()
 	passer("titre", "vite")
 end
+-- Secondes de jeu aujourd'hui, à l'instant : le serveur les donne de temps en temps, on compte entre deux
+local recu = os.clock()
+Etat.quand(gui, "presence", function()
+	recu = os.clock()
+end)
+function menus.presence(): number?
+	local e = Etat.v.presence
+	return if e then e.s + os.clock() - recu else nil
+end
+function menus.tempsPret(): boolean
+	local e, s = Etat.v.presence, menus.presence()
+	local suivant = if e then Offres.temps[e.pris + 1] else nil
+	return suivant ~= nil and s ~= nil and s >= suivant.minutes * 60
+end
+
+-- Un lot de la passe attend-il qu'on le prenne ?
+function menus.passePrete(): boolean
+	local cr = Etat.v.credits
+	local prime = (cr[Offres.saison.passe] or 0) > 0
+	for n = 1, Offres.niveau(cr[Offres.saison.id .. "_points"] or 0) do
+		if not Etat.v.styles[Offres.marque(false, n)] or prime and not Etat.v.styles[Offres.marque(true, n)] then
+			return true
+		end
+	end
+	return false
+end
+
 -- Le cadeau du jour s'ouvre tout seul, une fois, dès qu'on arrive dans le lobby
 local offert = false
 local function offrir()
@@ -325,6 +357,17 @@ Api.mort = function(secondes: number?)
 		tombe = Retour(dessus, menus, secondes)
 	end
 end
+-- le sakura est tombé : la seconde chance passe devant tout le reste
+local chance: Chance.Chance? = nil
+Etat.quand(gui, "chance", function(info)
+	if chance and not info then
+		chance.cadre:Destroy()
+		chance = nil
+	elseif info and not chance then
+		menus.fermer(true)
+		chance = Chance(dessus, menus, info)
+	end
+end)
 Api.box = function(box: string, theme: string, arme: string?, double: number?)
 	menus.ouvrir("ouverture", { box = box, theme = theme, arme = arme, double = double })
 end
@@ -455,6 +498,8 @@ Anim.boucle(racine, function(_, dt)
 	local ou: Frame? = nil
 	if passage then
 		ou = nil
+	elseif chance and chance.payable() then
+		ou = chance.cadre
 	elseif calque then
 		ou = if calque.nom ~= "construction" then calque.cadre else nil
 	elseif base.nom == "titre" or base.nom == "fin" then
@@ -518,7 +563,7 @@ UserInputService.InputBegan:Connect(function(input)
 		if k == K.boutique then
 			menus.ouvrir("boutique")
 		else
-			for _, nom in { "carnet", "styles", "cadeau", "echange" } do
+			for _, nom in { "carnet", "styles", "cadeau", "echange", "inventaire", "passe", "atelier" } do
 				if k == K[nom] then
 					menus.ouvrir(nom)
 				end

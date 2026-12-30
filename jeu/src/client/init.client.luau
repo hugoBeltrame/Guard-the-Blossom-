@@ -35,6 +35,8 @@ local Tableaux = require(script.Tableaux)
 local Fiches = require(script.Fiches)
 local Vitrine = require(script.Vitrine)
 local Skins: any = require(Menus:WaitForChild("Skins"))
+local Offres: any = require(Menus:WaitForChild("Offres"))
+require(script.Etiquettes)
 require(script.Effets)
 
 local enJeu = false
@@ -168,6 +170,25 @@ Reseau.quand("Box", function(box: string, theme: string, arme: string?, double: 
 		Message(`{Skins.parBox[box].nom} : {if arme then Skins.arme[arme] .. " " else ""}{Skins.lot(theme).nom} !`, 5)
 	end
 end)
+-- Un lot connu d'avance vient d'être donné (temps de jeu, passe)
+Reseau.quand("Lot", function(lot: any)
+	Sons.jouer("fabriquer")
+	if lot.objet then
+		Message(`{(Skins.objet(lot.objet) :: any).nom} est dans ton inventaire !`, 4)
+	elseif lot.pieces then
+		Message(`+{lot.pieces} pièces !`)
+	end
+end)
+-- Un achat en Robux est arrivé
+Reseau.quand("Merci", function(nom: string)
+	Sons.jouer("fabriquer")
+	local a = Offres.article[nom]
+	Message(if nom == Offres.saison.passe then "Merci ! Ta passe de saison est ouverte" elseif a then `Merci ! {a.nom} : c'est à toi` else "Merci !", 5)
+end)
+Reseau.quand("Renaissance", function(nom: string)
+	Sons.jouer("depart")
+	Message(`{nom} a sauvé le sakura : il refleurit !`, 5)
+end)
 Reseau.quand("Bravo", function()
 	Sons.jouer("fabriquer")
 end)
@@ -223,7 +244,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "OuvrirBox", "Skin", "AcheterRobux", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "Lacher", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby", "Reglage", "Troc" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "PrendreTemps", "PrendrePasse", "Recycler", "OuvrirBox", "Skin", "AcheterRobux", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "Lacher", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby", "Reglage", "Troc" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)

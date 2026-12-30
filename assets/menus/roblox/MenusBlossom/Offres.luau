@@ -24,16 +24,16 @@ O.BOOST = 1800 -- secondes de pièces x2 ; elles ne passent que pendant les part
 O.CHANCE = { vie = 0.5, attente = 15, achat = 45 } -- seconde chance du sakura : sa vie, secondes pour se décider, et le temps de payer
 O.PACK = { pieces = 500, objets = { "skin_Givre_EpeePetale", "comp_Renard" } }
 
-export type Article = { id: string, nom: string, unique: boolean?, pieces: number?, lignes: { string }, couleur: string, icone: string }
+export type Article = { id: string, nom: string, unique: boolean?, pieces: number?, lignes: { string }, couleur: string }
 O.articles = {
-	{ id = "VIP", nom = "VIP", unique = true, couleur = "#f2bd3c", icone = "ic_couronne", lignes = { "Tag doré dans le chat", "Skin Royal pour les 16 armes", "+20 % de pièces par partie" } },
-	{ id = "PackDepart", nom = "PACK DE DÉPART", unique = true, couleur = "#8fdc5a", icone = "ic_sac", lignes = { "Skin Épée Givre", "Compagnon Renard", "500 pièces" } },
-	{ id = "PiecesDouble", nom = "PIÈCES X2", unique = true, couleur = "#ff9d3c", icone = "piece", lignes = { "Deux fois plus de pièces", "à chaque partie,", "pour toujours" } },
-	{ id = "Compagnon2", nom = "2e COMPAGNON", unique = true, couleur = "#ff7ab8", icone = "ic_coeur", lignes = { "Deux animaux te suivent", "en même temps,", "pour toujours" } },
-	{ id = "Pieces500", nom = "500 PIÈCES", pieces = 500, couleur = "#6ad0ff", icone = "piece", lignes = { "Une poignée de pièces" } },
-	{ id = "Pieces1500", nom = "1 500 PIÈCES", pieces = 1500, couleur = "#6ad0ff", icone = "piece", lignes = { "Un bon sac de pièces" } },
-	{ id = "Pieces4000", nom = "4 000 PIÈCES", pieces = 4000, couleur = "#6ad0ff", icone = "piece", lignes = { "Tout un coffre" } },
-	{ id = "Boost", nom = "BOOST X2", couleur = "#ff9d3c", icone = "ic_eclair", lignes = { "30 min de pièces x2", "Le temps ne passe qu'en partie" } },
+	{ id = "VIP", nom = "VIP", unique = true, couleur = "#f2bd3c", lignes = { "Tag doré, skins", "+20 % de pièces" } },
+	{ id = "PackDepart", nom = "PACK DE DÉPART", unique = true, couleur = "#8fdc5a", lignes = { "Épée + Renard", "+ 500 pièces" } },
+	{ id = "PiecesDouble", nom = "PIÈCES X2", unique = true, couleur = "#ff9d3c", lignes = { "À chaque partie", "pour toujours" } },
+	{ id = "Compagnon2", nom = "2e COMPAGNON", unique = true, couleur = "#ff7ab8", lignes = { "Deux animaux", "pour toujours" } },
+	{ id = "Pieces500", nom = "500 PIÈCES", pieces = 500, couleur = "#6ad0ff", lignes = { "Une poignée" } },
+	{ id = "Pieces1500", nom = "1 500 PIÈCES", pieces = 1500, couleur = "#6ad0ff", lignes = { "Un bon sac" } },
+	{ id = "Pieces4000", nom = "4 000 PIÈCES", pieces = 4000, couleur = "#6ad0ff", lignes = { "Tout un coffre" } },
+	{ id = "Boost", nom = "BOOST X2", couleur = "#ff9d3c", lignes = { "30 min de jeu" } },
 } :: { Article }
 O.article = {} :: { [string]: Article }
 for _, a in O.articles do

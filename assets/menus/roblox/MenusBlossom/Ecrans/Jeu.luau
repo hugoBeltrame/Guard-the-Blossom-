@@ -322,7 +322,7 @@ return function(parent: Frame, menus: any)
 	------------------------------------------------------------ boutons
 	local liste = {
 		{ "ic_sac", "sac", "violet" }, -- la table et le trou ont leur bouton au milieu, quand on est à côté
-		{ "ic_mur", "construction", "rose" }, { "ic_couronne", "boutique", "or_" }, { "ic_rouage", "pause", "violet" },
+		{ "ic_mur", "construction", "rose" }, { "ic_couronne", "boutique", "or_" }, { "ic_coeur", "temps", "rose" }, { "ic_rouage", "pause", "violet" },
 	}
 	for i, b in liste do
 		-- au doigt, une ligne sous la vie : le bas à gauche est au pouce qui fait marcher
@@ -335,6 +335,18 @@ return function(parent: Frame, menus: any)
 		end, { style = b[3], icone = b[1], z = 4 })
 		Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(x, y) }, Anim.elan, 0.3 + i * 0.07)
 		UI.repere(b[2], bt.cadre)
+		if b[2] == "temps" then
+			-- la pastille rouge saute quand un cadeau de temps de jeu attend
+			local point = UI.cadre(bt.cadre, 16, -4, 9, 9, nil, 12)
+			UI.bloc(point, 0, 0, 9, 9, C.encre, 1)
+			UI.bloc(point, 1, 1, 7, 7, C.rouge, 2)
+			UI.texte(point, "!", 5, 2, C.blanc, 6, "milieu", 3)
+			Anim.boucle(point, function(t)
+				point.Visible = menus.tempsPret()
+				point.Position = UDim2.fromOffset(16, -4 - math.abs(math.sin(t * 4)) * 3)
+				return false
+			end)
+		end
 		local touche = menus.touche(b[2])
 		if touche then
 			UI.texte(bt.cadre, touche, 28, 7, C.blanc, 6, "gauche", 6)

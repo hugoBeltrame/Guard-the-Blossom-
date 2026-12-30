@@ -71,33 +71,35 @@ return function(parent: Frame, menus: any, arg: { box: string, theme: string, ar
 		titre.couleur(couleur)
 		Anim.pulser(titre.cadre, 0.3)
 		local y = vh - 52
-		local sous = UI.texte(parent, if arg.double then `Tu l'avais déjà : +{arg.double} pièces` else rang.nom, cx, y, if arg.double then C.or_ else couleur, 8, "milieu", 6)
+		local sous = UI.texte(parent, if arg.double then `{rang.nom} : tu en as {arg.double} !` else rang.nom, cx, y, if arg.double then C.or_ else couleur, 8, "milieu", 6)
 		Anim.surgir(sous.cadre, 0.3)
 		local vitrine = if arme then "box" else "animaux" -- le rayon d'où vient la box
-		local function finir(famille: string)
-			Etat.v.familleStyle = famille
+		local function finir()
+			Etat.v.familleStyle = vitrine
 			menus.ouvrir("styles")
 		end
+		local function ranger(famille: string)
+			Etat.v.familleInventaire = famille
+			menus.ouvrir("inventaire")
+		end
 		if arg.double then
-			UI.foyer = UI.bouton(parent, "OK", cx - 50, y + 14, 100, 22, function()
-				finir(vitrine)
-			end, { style = "rose", z = 6 }).cadre
+			UI.foyer = UI.bouton(parent, "OK", cx - 106, y + 14, 100, 22, finir, { style = "rose", z = 6 }).cadre
+			UI.bouton(parent, "INVENTAIRE", cx + 6, y + 14, 100, 22, function()
+				ranger(if arme then "skin" else "compagnon")
+			end, { style = "violet", z = 6 })
 		else
 			UI.foyer = UI.bouton(parent, if arme then "ÉQUIPER" else "SUPER !", cx - 106, y + 14, 100, 22, function()
 				if not arme then
 					-- le serveur l'a déjà mis à nos côtés
-					finir("compagnon")
+					ranger("compagnon")
 					return
 				end
-				Etat.v.armeSkin = arme
 				if Etat.v.porte["skin_" .. arme] ~= arg.theme then
 					Api.actions.Skin:emettre(arg.theme, arme)
 				end
-				finir("skins")
+				ranger("skin")
 			end, { style = "vert", z = 6 }).cadre
-			UI.bouton(parent, "PLUS TARD", cx + 6, y + 14, 100, 22, function()
-				finir(vitrine)
-			end, { style = "violet", z = 6 })
+			UI.bouton(parent, "PLUS TARD", cx + 6, y + 14, 100, 22, finir, { style = "violet", z = 6 })
 		end
 	end
 	Anim.apres(parent, 0.8, function()
