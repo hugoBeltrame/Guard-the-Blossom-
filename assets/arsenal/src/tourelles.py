@@ -390,17 +390,27 @@ def gatling(e):
     return m
 
 
-TOURELLES = {
-    "Baliste": (baliste, ["Baliste", "BalisteRoyale"]),
-    "Catapulte": (catapulte, ["Catapulte", "CatapulteBraise"]),
-    "Tournesol": (tournesol, ["Tournesol", "TournesolRose"]),
-    "MortierChampignon": (mortier, ["MortierChampignon", "MortierLunaire"]),
-    "CracheGraines": (crache_graines, ["CracheGraines", "CracheOrchidee"]),
-    "TotemLucioles": (totem, ["TotemLucioles", "TotemToxique"]),
-    "Ruche": (ruche, ["Ruche", "RucheRoyale"]),
-    "CristalSakura": (cristal_sakura, ["CristalSakura", "CristalGivre"]),
-    "Dionee": (dionee, ["Dionee", "DioneeVorace"]),
-    "MoulinPetales": (moulin, ["MoulinPetales", "MoulinTempete"]),
-    "LotusSoigneur": (lotus, ["LotusSoigneur", "LotusSacre"]),
-    "PommeDePin": (gatling, ["PommeDePin", "PommeDeBraise"]),
-}
+def niveaux(nom, base):
+    """Rang 0 : le modèle de base. Rangs 1 à 3 : les améliorations, plus fines (ameliorees.py), sur le même squelette."""
+    def fabrique(rang):
+        if rang == 0:
+            return base(0)
+        from ameliorees import amelioree
+        return amelioree(nom, base(0), rang)
+    return fabrique
+
+
+TOURELLES = {nom: (niveaux(nom, f), [nom, *suite]) for nom, (f, suite) in {
+    "Baliste": (baliste, ["BalisteRoyale", "BalisteFaucon", "BalisteDragon"]),
+    "Catapulte": (catapulte, ["CatapulteBraise", "CatapulteOni", "CatapulteVolcan"]),
+    "Tournesol": (tournesol, ["TournesolRose", "TournesolImperial", "TournesolLevant"]),
+    "MortierChampignon": (mortier, ["MortierLunaire", "MortierRoyal", "MortierCeleste"]),
+    "CracheGraines": (crache_graines, ["CracheOrchidee", "CracheTriple", "CracheHydre"]),
+    "TotemLucioles": (totem, ["TotemToxique", "TotemHibou", "TotemPhenix"]),
+    "Ruche": (ruche, ["RucheRoyale", "RucheFrelon", "RucheImperiale"]),
+    "CristalSakura": (cristal_sakura, ["CristalGivre", "CristalOrage", "CristalCeleste"]),
+    "Dionee": (dionee, ["DioneeVorace", "DioneeCornue", "DioneeDragon"]),
+    "MoulinPetales": (moulin, ["MoulinTempete", "MoulinPagode", "MoulinTyphon"]),
+    "LotusSoigneur": (lotus, ["LotusSacre", "LotusKoi", "LotusLune"]),
+    "PommeDePin": (gatling, ["PommeDeBraise", "PommeSamourai", "PommeTonnerre"]),
+}.items()}

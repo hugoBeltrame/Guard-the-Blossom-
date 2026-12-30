@@ -105,7 +105,8 @@ def construire(nom):
     modeles = [f["fabrique"](i) for i in range(len(f["modeles"]))]
     m = modeles[0]
     for n in modeles[1:]:
-        assert list(n.os.items()) == list(m.os.items()), f"{nom} : tous les niveaux doivent garder le même squelette"
+        meme = [(o, p, [round(v * n.taille, 6) for v in t]) for o, (p, t) in n.os.items()] == [(o, p, [round(v * m.taille, 6) for v in t]) for o, (p, t) in m.os.items()]
+        assert meme, f"{nom} : tous les niveaux doivent garder le même squelette"
     rig = scene.armature(m, nom)
     objets = [scene.maillage(n, titre, rig, textures) for n, titre in zip(modeles, f["modeles"])]
     anims = {a: (n, creer_action(rig, m, f"{nom}_{a}", M.echantillonner(m, n, fn), a in M.BOUCLES))

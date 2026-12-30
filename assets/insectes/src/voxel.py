@@ -25,6 +25,8 @@ def bruit(x, y, z, graine=0):
 class Modele:
     """Grille de blocs. `blocs[(i, j, k)] = (os, couleur)`."""
 
+    econome = False       # True : un rectangle peut passer sous un autre bloc, il y a bien moins de triangles
+
     def __init__(self, palette):
         self.palette = {nom: hexa(c) for nom, c in palette.items()}
         # Les couleurs dont le nom commence par "lueur" brillent la nuit.
@@ -116,14 +118,16 @@ class Modele:
         for os, blocs in pieces.items():
             for axe, sens in DIRECTIONS:
                 u, v = [a for a in range(3) if a != axe]
-                tranches = {}
+                tranches, caches = {}, {}
                 for p in blocs:
                     q = list(p)
                     q[axe] += sens
-                    if tuple(q) not in blocs:
-                        tranches.setdefault(p[axe], set()).add((p[u], p[v]))
+                    (caches if tuple(q) in blocs else tranches).setdefault(p[axe], set()).add((p[u], p[v]))
                 for w, cases in tranches.items():
-                    rects += [(os, axe, sens, w, r) for r in _rectangles(cases)]
+                    liste = _rectangles(cases)
+                    if self.econome:
+                        liste = min(liste, _larges(cases, caches.get(w, set())), key=len)
+                    rects += [(os, axe, sens, w, r) for r in liste]
 
         # Rangement des rectangles dans la texture, du plus haut au plus bas.
         rects.sort(key=lambda r: (-r[4][3], -r[4][2]))
@@ -212,6 +216,41 @@ def _rectangles(cases):
             for j in range(lb):
                 cases.discard((a + i, b + j))
         res.append((a, b, la, lb))
+    return res
+
+
+def _larges(cases, caches):
+    """Comme _rectangles, mais on peut recouvrir les cases cachées par un bloc : personne ne les voit."""
+    reste, res = set(cases), []
+    for a, b in sorted(cases):
+        if (a, b) not in reste:
+            continue
+        mieux = None
+        for ordre in ((0, 1), (1, 0)):
+            mini, maxi = [a, b], [a, b]
+            for axe in ordre:
+                autre = 1 - axe
+                for sens in (1, -1):
+                    vide = 0
+                    m0, m1 = mini[:], maxi[:]
+                    while vide < 5:
+                        w = m1[axe] + 1 if sens > 0 else m0[axe] - 1
+                        ligne = [(w, k) if axe == 0 else (k, w) for k in range(mini[autre], maxi[autre] + 1)]
+                        if not all(c in reste or c in caches for c in ligne):
+                            break
+                        if sens > 0:
+                            m1[axe] = w
+                        else:
+                            m0[axe] = w
+                        if any(c in reste for c in ligne):
+                            mini[axe], maxi[axe], vide = m0[axe], m1[axe], 0
+                        else:
+                            vide += 1
+            dedans = {(i, j) for i in range(mini[0], maxi[0] + 1) for j in range(mini[1], maxi[1] + 1)} & reste
+            if mieux is None or len(dedans) > len(mieux[1]):
+                mieux = ((mini[0], mini[1], maxi[0] - mini[0] + 1, maxi[1] - mini[1] + 1), dedans)
+        res.append(mieux[0])
+        reste -= mieux[1]
     return res
 
 

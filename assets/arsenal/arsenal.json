@@ -1009,11 +1009,27 @@
     ]
    },
    "BalisteRoyale": {
-    "triangles": 2038,
+    "triangles": 4946,
     "taille_studs": [
      9.0,
-     11.7,
-     5.7
+     13.7,
+     6.2
+    ]
+   },
+   "BalisteFaucon": {
+    "triangles": 6738,
+    "taille_studs": [
+     9.3,
+     14.1,
+     6.2
+    ]
+   },
+   "BalisteDragon": {
+    "triangles": 9712,
+    "taille_studs": [
+     9.9,
+     14.5,
+     7.5
     ]
    }
   },
@@ -1056,11 +1072,27 @@
     ]
    },
    "CatapulteBraise": {
-    "triangles": 2052,
+    "triangles": 7864,
     "taille_studs": [
-     5.7,
-     10.2,
-     7.2
+     6.6,
+     10.5,
+     7.3
+    ]
+   },
+   "CatapulteOni": {
+    "triangles": 9532,
+    "taille_studs": [
+     6.6,
+     10.5,
+     7.7
+    ]
+   },
+   "CatapulteVolcan": {
+    "triangles": 11526,
+    "taille_studs": [
+     7.2,
+     10.6,
+     8.6
     ]
    }
   },
@@ -1103,11 +1135,27 @@
     ]
    },
    "TournesolRose": {
-    "triangles": 2154,
+    "triangles": 8278,
     "taille_studs": [
-     8.4,
-     5.7,
-     12.3
+     7.8,
+     6.6,
+     12.4
+    ]
+   },
+   "TournesolImperial": {
+    "triangles": 10962,
+    "taille_studs": [
+     8.1,
+     6.6,
+     12.4
+    ]
+   },
+   "TournesolLevant": {
+    "triangles": 12496,
+    "taille_studs": [
+     9.6,
+     7.2,
+     12.4
     ]
    }
   },
@@ -1150,11 +1198,27 @@
     ]
    },
    "MortierLunaire": {
-    "triangles": 2866,
+    "triangles": 10100,
+    "taille_studs": [
+     7.1,
+     7.1,
+     6.8
+    ]
+   },
+   "MortierRoyal": {
+    "triangles": 11328,
     "taille_studs": [
      7.2,
      7.2,
-     6.9
+     7.5
+    ]
+   },
+   "MortierCeleste": {
+    "triangles": 12222,
+    "taille_studs": [
+     7.5,
+     7.5,
+     9.6
     ]
    }
   },
@@ -1197,11 +1261,27 @@
     ]
    },
    "CracheOrchidee": {
-    "triangles": 4020,
+    "triangles": 13186,
     "taille_studs": [
-     6.6,
-     8.1,
-     8.7
+     8.7,
+     7.8,
+     9.9
+    ]
+   },
+   "CracheTriple": {
+    "triangles": 16004,
+    "taille_studs": [
+     9.3,
+     7.8,
+     9.9
+    ]
+   },
+   "CracheHydre": {
+    "triangles": 19450,
+    "taille_studs": [
+     10.5,
+     9.4,
+     11.4
     ]
    }
   },
@@ -1246,11 +1326,27 @@
     ]
    },
    "TotemToxique": {
-    "triangles": 1144,
+    "triangles": 5624,
     "taille_studs": [
-     6.6,
-     6.0,
-     9.6
+     7.5,
+     6.8,
+     10.8
+    ]
+   },
+   "TotemHibou": {
+    "triangles": 7350,
+    "taille_studs": [
+     7.5,
+     6.8,
+     12.3
+    ]
+   },
+   "TotemPhenix": {
+    "triangles": 10558,
+    "taille_studs": [
+     11.1,
+     7.5,
+     12.3
     ]
    }
   },
@@ -1293,11 +1389,27 @@
     ]
    },
    "RucheRoyale": {
-    "triangles": 3876,
+    "triangles": 12614,
     "taille_studs": [
-     8.7,
-     7.5,
-     10.8
+     9.5,
+     7.9,
+     11.6
+    ]
+   },
+   "RucheFrelon": {
+    "triangles": 12748,
+    "taille_studs": [
+     9.5,
+     7.9,
+     11.6
+    ]
+   },
+   "RucheImperiale": {
+    "triangles": 12682,
+    "taille_studs": [
+     9.5,
+     8.2,
+     11.6
     ]
    }
   },
@@ -1340,11 +1452,27 @@
     ]
    },
    "CristalGivre": {
-    "triangles": 3100,
+    "triangles": 8938,
     "taille_studs": [
      7.2,
      7.2,
-     10.8
+     11.2
+    ]
+   },
+   "CristalOrage": {
+    "triangles": 10754,
+    "taille_studs": [
+     7.2,
+     7.2,
+     11.2
+    ]
+   },
+   "CristalCeleste": {
+    "triangles": 18514,
+    "taille_studs": [
+     9.6,
+     7.5,
+     11.9
     ]
    }
   },
@@ -1387,11 +1515,27 @@
     ]
    },
    "DioneeVorace": {
-    "triangles": 4068,
+    "triangles": 17344,
     "taille_studs": [
-     7.5,
-     11.4,
-     9.9
+     7.8,
+     13.2,
+     10.2
+    ]
+   },
+   "DioneeCornue": {
+    "triangles": 17504,
+    "taille_studs": [
+     7.8,
+     13.2,
+     11.6
+    ]
+   },
+   "DioneeDragon": {
+    "triangles": 20332,
+    "taille_studs": [
+     8.4,
+     12.8,
+     12.1
     ]
    }
   },
@@ -1434,11 +1578,27 @@
     ]
    },
    "MoulinTempete": {
-    "triangles": 1660,
+    "triangles": 9422,
     "taille_studs": [
-     7.8,
-     5.7,
-     11.7
+     8.4,
+     6.6,
+     12.1
+    ]
+   },
+   "MoulinPagode": {
+    "triangles": 8644,
+    "taille_studs": [
+     8.4,
+     6.6,
+     11.9
+    ]
+   },
+   "MoulinTyphon": {
+    "triangles": 11006,
+    "taille_studs": [
+     9.0,
+     7.2,
+     11.2
     ]
    }
   },
@@ -1481,11 +1641,27 @@
     ]
    },
    "LotusSacre": {
-    "triangles": 2516,
+    "triangles": 14684,
     "taille_studs": [
-     7.2,
-     7.2,
-     8.7
+     7.5,
+     7.5,
+     8.9
+    ]
+   },
+   "LotusKoi": {
+    "triangles": 15954,
+    "taille_studs": [
+     7.5,
+     7.5,
+     8.9
+    ]
+   },
+   "LotusLune": {
+    "triangles": 17240,
+    "taille_studs": [
+     7.5,
+     7.5,
+     8.9
     ]
    }
   },
@@ -1528,11 +1704,27 @@
     ]
    },
    "PommeDeBraise": {
-    "triangles": 2538,
+    "triangles": 8688,
     "taille_studs": [
      6.6,
-     9.9,
-     6.3
+     10.8,
+     6.9
+    ]
+   },
+   "PommeSamourai": {
+    "triangles": 8842,
+    "taille_studs": [
+     6.3,
+     10.8,
+     8.7
+    ]
+   },
+   "PommeTonnerre": {
+    "triangles": 11012,
+    "taille_studs": [
+     6.9,
+     10.8,
+     8.6
     ]
    }
   },

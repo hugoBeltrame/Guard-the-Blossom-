@@ -11,6 +11,7 @@ d'avance (DEMI_TOUR), pour que l'avant arrive bien vers -Z.
 images.glb contient toutes les images seules (lueurs, ciel, menus), chacune sur un petit plan « Image__nom » :
 un seul envoi au lieu d'une centaine.
 """
+import io
 import json
 import struct
 import sys
@@ -52,7 +53,12 @@ class Glb:
         return self.ajouter("accessors", x)
 
     def texture(self, chemin):
-        image = self.ajouter("images", {"bufferView": self.vue(Path(chemin).read_bytes()), "mimeType": "image/png", "name": Path(chemin).stem})
+        octets = Path(chemin).read_bytes()
+        if len(octets) > 400_000 and "arsenal" in Path(chemin).parts:      # 256 couleurs suffisent, le fichier est bien plus léger
+            t = io.BytesIO()
+            Image.open(chemin).convert("RGB").quantize(256, dither=Image.Dither.NONE).save(t, "PNG", optimize=True)
+            octets = t.getvalue()
+        image = self.ajouter("images", {"bufferView": self.vue(octets), "mimeType": "image/png", "name": Path(chemin).stem})
         return {"index": self.ajouter("textures", {"source": image, "sampler": 0})}
 
     def modele(self, m):

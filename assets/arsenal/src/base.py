@@ -25,6 +25,16 @@ PALETTE = {
     "jade": "#2f8f6b", "jade_c": "#4fc08e", "jade_s": "#1f6350",
     "champi": "#e23b3b", "champi_c": "#fff1dc", "champi_s": "#a82430", "miel": "#ffb01f", "miel_s": "#d97d12",
     "peau": "#ffcf9e", "haut": "#7a4fd0", "bas": "#3b2a6b",
+    # Matières des tourelles améliorées
+    "encre": "#1f1933", "encre_c": "#372c57", "encre_s": "#130f22",
+    "laque": "#b8222e", "laque_c": "#dd4a43", "laque_s": "#7f1627",
+    "braise": "#f2702a", "braise_c": "#ffb24a", "braise_s": "#c23f1c",
+    "cyan": "#62d4e8", "cyan_c": "#c2f3fb", "cyan_s": "#3096c4",
+    "venin": "#93d63d", "venin_c": "#cdf27c", "venin_s": "#579424",
+    "nuit": "#332b7d", "nuit_c": "#5a4fb8", "nuit_s": "#1f1955",
+    "neige": "#efe9f7", "neige_c": "#ffffff", "neige_s": "#c9c0e0",
+    "acier": "#7f8aac", "acier_c": "#bac4e0", "acier_s": "#505a7a",
+    "lilas": "#b98ae8", "lilas_c": "#dcc0fa", "lilas_s": "#8a5bc4",
     # Les noms en "lueur" brillent la nuit.
     "lueur_rose": "#ff8cf0", "lueur_rose_c": "#ffd2fb", "lueur_or": "#ffd84a", "lueur_cyan": "#6ff2ff",
     "lueur_vert": "#a8ff4a", "lueur_violet": "#c07bff", "lueur_braise": "#ff7a2a",

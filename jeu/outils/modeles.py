@@ -178,7 +178,7 @@ def exporter(nom):
         os_lua.append('{"%s",%d,%s}' % (os, rang[parent] if parent else 0, ",".join(f"{v:.3f}" for v in d)))
     boites, comptes = [], {}
     for t, x in modeles:
-        s, comptes[t] = lua_boites(x, rang, famille == "insectes", 1100 if t.startswith("Tableau") else 560 if famille == "compagnons" else 260)
+        s, comptes[t] = lua_boites(x, rang, famille == "insectes", 1100 if t.startswith("Tableau") else 900 if x.taille < .2 and famille == "tourelles" else 560 if famille == "compagnons" else 260)
         taille = fiche["modeles"][t]["taille_studs"]
         boites.append(f"\t\t{t}={{taille=Vector3.new({taille[0]},{taille[2]},{taille[1]}),{s[1:]},")
     lignes = ["-- Généré par jeu/outils/modeles.py : ne pas modifier à la main.", "return {",

@@ -78,28 +78,52 @@ D.familles = {
 	{ id = "tourelles", nom = "Tourelles", icone = "ars_Tournesol", liste = {
 		r("Baliste", "Baliste", "Un carreau énorme vers le ciel.", { planche = 12, corde = 9 }),
 		r("BalisteRoyale", "Baliste royale", "Traverse tout un vol d'insectes.", { planche = 18, dard = 8 }),
+		r("BalisteFaucon", "Baliste du faucon", "Ses ailes portent le carreau plus loin.", { planche = 26, dard = 12, essence = 4 }),
+		r("BalisteDragon", "Baliste dragon", "Un carreau de feu à travers tout le vol.", { planche = 36, carapace = 16, essence = 10 }),
 		r("Catapulte", "Catapulte", "Des rochers sur les groupes.", { planche = 12, pierre = 18 }),
 		r("CatapulteBraise", "Catapulte braise", "Des rochers en feu.", { planche = 15, lueur = 9 }),
+		r("CatapulteOni", "Catapulte de l'oni", "Un démon jette des boulets à pointes.", { planche = 24, lueur = 14, essence = 3 }),
+		r("CatapulteVolcan", "Catapulte volcan", "Un morceau de volcan sur la tête.", { planche = 34, lueur = 22, essence = 9 }),
 		r("Tournesol", "Tournesol", "Un rayon de soleil brûlant.", { feuille = 24, lueur = 3 }),
 		r("TournesolRose", "Tournesol rose", "Son rayon touche aussi la nuit.", { feuille = 30, essence = 3 }),
+		r("TournesolImperial", "Tournesol impérial", "Une couronne d'or qui brûle plus fort.", { feuille = 44, lueur = 10, essence = 5 }),
+		r("TournesolLevant", "Soleil levant", "Le soleil lui-même garde le chemin.", { feuille = 60, lueur = 18, essence = 11 }),
 		r("MortierChampignon", "Mortier champignon", "Des spores qui explosent.", { bois = 15, feuille = 18 }),
 		r("MortierLunaire", "Mortier lunaire", "Des spores qui ralentissent.", { planche = 12, essence = 3 }),
+		r("MortierRoyal", "Mortier royal", "Deux chapeaux, deux fois plus de spores.", { planche = 20, pierretaillee = 12, essence = 5 }),
+		r("MortierCeleste", "Mortier céleste", "Il fait tomber la nuit sur les insectes.", { planche = 28, pierretaillee = 20, essence = 11 }),
 		r("CracheGraines", "Crache-graines", "Trois graines à la suite.", { feuille = 21, corde = 5 }),
 		r("CracheOrchidee", "Crache-orchidée", "Trois graines empoisonnées.", { feuille = 27, dard = 6 }),
+		r("CracheTriple", "Trio doré", "Trois bouches, trois fois plus de venin.", { feuille = 42, dard = 10, essence = 3 }),
+		r("CracheHydre", "Hydre en fleurs", "Coupe une tête, il en reste trois.", { feuille = 58, dard = 16, essence = 9 }),
 		r("TotemLucioles", "Totem lucioles", "Ses lucioles chassent les volants.", { planche = 6, lueur = 6 }),
 		r("TotemToxique", "Totem toxique", "Ses lucioles empoisonnent.", { planche = 8, lueur = 9 }),
+		r("TotemHibou", "Totem hibou", "Il voit tout, surtout la nuit.", { planche = 14, lueur = 15, aile = 6 }),
+		r("TotemPhenix", "Totem phénix", "Ses lucioles sont des flammes.", { planche = 22, lueur = 24, essence = 9 }),
 		r("Ruche", "Ruche", "Ses abeilles chassent dans le ciel.", { bois = 18, feuille = 15 }),
 		r("RucheRoyale", "Ruche royale", "Toute une armée d'abeilles.", { planche = 12, dard = 9 }),
+		r("RucheFrelon", "Ruche du frelon", "Des gardes en armure noire.", { planche = 20, dard = 14, essence = 3 }),
+		r("RucheImperiale", "Palais des abeilles", "Trois étages de colère.", { planche = 30, dard = 20, essence = 9 }),
 		r("CristalSakura", "Cristal sakura", "Un éclair qui saute de vol en vol.", { pierretaillee = 9, essence = 3 }),
 		r("CristalGivre", "Cristal givre", "Gèle les insectes en plein vol.", { pierretaillee = 12, essence = 5 }),
+		r("CristalOrage", "Cristal d'orage", "L'éclair saute encore plus loin.", { pierretaillee = 20, lueur = 10, essence = 8 }),
+		r("CristalCeleste", "Cristal céleste", "Personne ne reste en vol.", { pierretaillee = 30, aile = 12, essence = 14 }),
 		r("Dionee", "Dionée", "Elle croque ce qui passe.", { feuille = 30, carapace = 3 }),
 		r("DioneeVorace", "Dionée vorace", "Elle a encore plus faim.", { feuille = 39, carapace = 8 }),
+		r("DioneeCornue", "Dionée cornue", "Des cornes, et toujours faim.", { feuille = 54, carapace = 14, essence = 3 }),
+		r("DioneeDragon", "Dionée dragon", "Elle ne mâche même plus.", { feuille = 72, carapace = 22, essence = 10 }),
 		r("MoulinPetales", "Moulin à pétales", "Repousse les volants avec le vent.", { planche = 9, toile = 5 }),
 		r("MoulinTempete", "Moulin tempête", "Plus personne ne vole droit.", { planche = 12, toile = 8 }),
+		r("MoulinPagode", "Moulin pagode", "Ses voiles tranchent le vent.", { planche = 20, toile = 12, essence = 3 }),
+		r("MoulinTyphon", "Moulin du typhon", "Le ciel entier recule.", { planche = 30, toile = 18, essence = 9 }),
 		r("LotusSoigneur", "Lotus soigneur", "Soigne l'arbre et les murs.", { toile = 5, essence = 3 }),
 		r("LotusSacre", "Lotus sacré", "Un soin bien plus puissant.", { toile = 8, essence = 8 }),
+		r("LotusKoi", "Lotus de la carpe", "La carpe porte bonheur aux murs.", { toile = 12, feuille = 30, essence = 11 }),
+		r("LotusLune", "Lotus de la lune", "L'arbre guérit au clair de lune.", { toile = 18, feuille = 45, essence = 17 }),
 		r("PommeDePin", "Pomme de pin", "Six écailles en rafale.", { bois = 21, corde = 6 }),
 		r("PommeDeBraise", "Pomme de braise", "Six écailles brûlantes.", { planche = 12, lueur = 8 }),
+		r("PommeSamourai", "Pomme samouraï", "Six écailles en acier.", { planche = 20, lueur = 12, carapace = 8 }),
+		r("PommeTonnerre", "Pomme du tonnerre", "Ses tambours grondent à chaque tir.", { planche = 30, lueur = 20, essence = 9 }),
 	} },
 	{ id = "pieges", nom = "Pièges", icone = "ars_PicsBambou", liste = {
 		r("PicsBambou", "Pics bambou", "Ils sortent sous les pattes.", { bois = 8 }),
@@ -149,14 +173,18 @@ end
 
 -- Les murs, tourelles et pièges se posent en version de base, puis s'améliorent sur place
 D.suite = {} :: { [string]: string } -- version suivante
+D.rang = {} :: { [string]: number } -- les tourelles : 1, 2 ou 3 pour chaque amélioration
 D.construire = {} :: { Famille } -- ce que montre le mode construction
 for n = 3, 5 do
 	local f = D.familles[n]
-	local rangs = if f.id == "murs" then 3 else 2
+	local rangs = if f.id == "murs" then 3 elseif f.id == "tourelles" then 4 else 2
 	local bases: { Recette } = {}
 	for i, x in f.liste do
 		if i % rangs == 1 then
 			table.insert(bases, x)
+		elseif f.id == "tourelles" then
+			D.rang[x.id] = (i - 1) % rangs
+			x.image = bases[#bases].image -- le dessin de secours est celui de la base
 		end
 		if i % rangs ~= 0 then
 			D.suite[x.id] = f.liste[i + 1].id
@@ -167,11 +195,17 @@ end
 
 -- Ce que vise chaque tourelle : les insectes au sol, ou ceux qui volent. Il faut des deux pour tenir la nuit.
 D.vise = {} :: { [string]: string }
+local function viser(id: string?, quoi: string)
+	while id do
+		D.vise[id] = quoi
+		id = D.suite[id]
+	end
+end
 for _, id in { "CracheGraines", "PommeDePin", "Catapulte", "MortierChampignon", "Tournesol", "Dionee" } do
-	D.vise[id], D.vise[D.suite[id]] = "sol", "sol"
+	viser(id, "sol")
 end
 for _, id in { "Ruche", "TotemLucioles", "Baliste", "CristalSakura", "MoulinPetales" } do
-	D.vise[id], D.vise[D.suite[id]] = "air", "air"
+	viser(id, "air")
 end
 
 -- Améliorer coûte moins cher que la recette complète : la version de base est déjà payée

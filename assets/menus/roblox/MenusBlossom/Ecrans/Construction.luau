@@ -124,6 +124,9 @@ return function(parent: Frame, menus: any)
 		local suite = if cible then Donnees.suite[cible] else nil
 		if suite then
 			nom.poser(Donnees.recettes[suite].nom)
+			if Donnees.rang[suite] then
+				consigne.poser(`Amélioration {Donnees.rang[suite]} sur 3`)
+			end
 			prix(Donnees.coutAmelioration(suite))
 		else
 			nom.poser(if cible then "Déjà au maximum" else "Améliorer")
