@@ -3,7 +3,7 @@
 Armes, murs, tourelles et pièges en blocs, dans le même style et à la même échelle que les insectes
 et la map : 1 unité Blender = 1 stud, l'avant vers +Y (-Z dans Roblox), le sol à 0.
 
-43 objets, 95 modèles, 149 animations d'objets et 15 gestes de personnage.
+43 objets, 119 modèles, 149 animations d'objets et 15 gestes de personnage.
 Les niveaux d'un même objet ont le même squelette : les animations servent à tous.
 
 ### Armes
@@ -43,20 +43,23 @@ Les niveaux d'un même objet ont le même squelette : les animations servent à 
 
 ### Tourelles
 
-| Objet | Version améliorée | Triangles | Largeur × profondeur × hauteur (studs) | Impact |
-|---|---|---|---|---|
-| Baliste | BalisteRoyale | 2038 / 2038 | 9,0 × 11,7 × 5,7 | 0,196 s |
-| Catapulte | CatapulteBraise | 2052 / 2052 | 5,7 × 10,2 × 7,2 | 0,416 s |
-| Tournesol | TournesolRose | 2022 / 2154 | 7,8 × 5,7 × 11,1 | 0,64 s |
-| MortierChampignon | MortierLunaire | 2866 / 2866 | 7,2 × 7,2 × 6,9 | 0,408 s |
-| CracheGraines | CracheOrchidee | 4020 / 4020 | 6,6 × 8,1 × 8,7 | 0,2 s, 0,45 s, 0,7 s |
-| TotemLucioles | TotemToxique | 1144 / 1144 | 6,6 × 6,0 × 9,6 | 0,504 s |
-| Ruche | RucheRoyale | 3876 / 3876 | 8,7 × 7,5 × 10,8 | 0,48 s |
-| CristalSakura | CristalGivre | 3100 / 3100 | 7,2 × 7,2 × 10,8 | 0,6 s |
-| Dionee | DioneeVorace | 4068 / 4068 | 7,5 × 11,4 × 9,9 | 0,42 s |
-| MoulinPetales | MoulinTempete | 1626 / 1660 | 7,8 × 5,7 × 11,7 | 0,533 s |
-| LotusSoigneur | LotusSacre | 2516 / 2516 | 7,2 × 7,2 × 8,7 | 0,9 s |
-| PommeDePin | PommeDeBraise | 2538 / 2538 | 6,6 × 9,9 × 6,3 | 0,213 s, 0,341 s, 0,469 s, 0,597 s, 0,725 s, 0,853 s |
+Chaque tourelle a trois améliorations (`src/ameliorees.py`), deux fois plus fines que la base (blocs de 0,15 stud, formes dans `src/formes.py`)
+et posées sur le même squelette. Entre parenthèses : les triangles (20 000 au plus par maillage dans Roblox).
+
+| Base | Amélioration 1 | Amélioration 2 | Amélioration 3 |
+|---|---|---|---|
+| Baliste (2038) | BalisteRoyale (4946) | BalisteFaucon (6738) | BalisteDragon (9712) |
+| Catapulte (2052) | CatapulteBraise (7864) | CatapulteOni (9532) | CatapulteVolcan (11526) |
+| Tournesol (2022) | TournesolRose (8278) | TournesolImperial (10962) | TournesolLevant (12496) |
+| MortierChampignon (2866) | MortierLunaire (10100) | MortierRoyal (11328) | MortierCeleste (12222) |
+| CracheGraines (4020) | CracheOrchidee (13186) | CracheTriple (16004) | CracheHydre (19450) |
+| TotemLucioles (1144) | TotemToxique (5624) | TotemHibou (7350) | TotemPhenix (10558) |
+| Ruche (3876) | RucheRoyale (12614) | RucheFrelon (12748) | RucheImperiale (12682) |
+| CristalSakura (3100) | CristalGivre (8938) | CristalOrage (10754) | CristalCeleste (18514) |
+| Dionee (4068) | DioneeVorace (17344) | DioneeCornue (17504) | DioneeDragon (19734) |
+| MoulinPetales (1626) | MoulinTempete (9422) | MoulinPagode (8644) | MoulinTyphon (11006) |
+| LotusSoigneur (2516) | LotusSacre (14684) | LotusKoi (15954) | LotusLune (17240) |
+| PommeDePin (2538) | PommeDeBraise (8688) | PommeSamourai (8842) | PommeTonnerre (11012) |
 
 ### Pièges
 
