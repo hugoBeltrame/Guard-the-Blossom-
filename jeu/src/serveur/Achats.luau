@@ -53,6 +53,8 @@ local function donner(j: Player, nom: string, recu: string)
 	end
 end
 
+local ouverte: { [Player]: number } = {} -- fenêtre d'achat déjà à l'écran, jusqu'à quand
+
 function Achats.demander(j: Player, nom: any)
 	local p = if type(nom) == "string" then Produits[nom] else nil
 	if not p or not Memoire.sur(j) then
@@ -79,11 +81,20 @@ function Achats.demander(j: Player, nom: any)
 		return
 	end
 	if p.id ~= 0 then
+		-- deux fenêtres ouvertes de suite feraient payer deux fois un article unique
+		if os.clock() < (ouverte[j] or 0) then
+			return
+		end
+		ouverte[j] = os.clock() + 3
 		MarketplaceService:PromptProductPurchase(j, p.id)
 	elseif RunService:IsStudio() then
 		donner(j, nom, "essai" .. HttpService:GenerateGUID(false))
 	end
 end
+
+Players.PlayerRemoving:Connect(function(j)
+	ouverte[j] = nil
+end)
 
 MarketplaceService.ProcessReceipt = function(info: any): Enum.ProductPurchaseDecision
 	local j = Players:GetPlayerByUserId(info.PlayerId)

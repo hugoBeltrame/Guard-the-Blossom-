@@ -69,6 +69,9 @@ PAS = {
 }
 
 
+SOUPLES = ("Antenne", "Tete", "Abdomen", "Queue", "Trompe", "Palpe", "Moustache", "Etendard", "Drapeau", "Lanterne", "Petale", "Anneau")
+
+
 def echantillonner(ins, espece, anim):
     """Renvoie [(image, {os: (décalage, quaternion)})], de l'image 1 à la fin."""
     n = DUREES[espece][anim]
@@ -84,4 +87,5 @@ def echantillonner(ins, espece, anim):
                 r[os] = (l, q)
             avant[os] = Quaternion(q)
         res.append((i + 1, r))
-    return res
+    # antennes, tête, abdomen et queue suivent le corps avec un temps de retard ; les pattes restent exactes
+    return animations.elan(ins, res, lambda os: os.startswith(SOUPLES), anim in ("Repos", "Marche"))

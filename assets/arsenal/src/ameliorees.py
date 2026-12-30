@@ -617,8 +617,8 @@ def dionee(m, n):
             x, y = 14.4 * math.cos(t), 31 + 18.4 * math.sin(t)
             g = 1.5 if k % 2 else 2.2
             m.branche(o, [(x, y, 52 + s), (x * 1.03, 31 + (y - 31) * 1.03, 52 - s * (4 if k % 2 else 7))], [g, .3], "ivoire" if n < 3 else "or_c")
-        for k in range(7 if n < 3 else 5):       # cils
-            t = math.radians(-10 + k * 200 / (6 if n < 3 else 4))
+        for k in range(7 if n < 3 else 4):       # cils
+            t = math.radians(-10 + k * 200 / (6 if n < 3 else 3))
             x, y = 15.6 * math.cos(t), 31 + 19.6 * math.sin(t)
             m.branche(o, [(x, y, 52 + s * 2), (x * 1.32, 31 + (y - 31) * 1.3, 52 + s * 7)], [1.2, .4], (f2, "or", "braise_c")[n - 1])
     H = "Machoire_Haut"
@@ -634,7 +634,7 @@ def dionee(m, n):
             m.branche(H, [(s * 7, 17, 63), (s * 12, 6, 71), (s * 11, -4, 74), (s * 15, -10, 81)], [3, 2.4, 1.8, .4], ton("or"))
             m.branche(H, [(s * 11, 2, 72), (s * 18, 3, 79)], [1.8, .4], "or_c")
             m.branche(H, [(s * 10, 46, 57), (s * 20, 50, 58), (s * 24, 40, 62), (s * 28, 34, 60)], [1.4, 1.1, .9, .4], "or_c")
-            for k in (0, 3):
+            for k in (0,):
                 m.lame(H, [(s * 10, 15 - k, 60 - k * 2), (s * 17, 6, 61 - k * 3), (s * 20, -3, 65 - k * 5)], [2.4, 2.8, .4], (0, .4, 1), "braise" if k % 2 else "braise_c")
     if n == 3:
         for s in (-1, 1):

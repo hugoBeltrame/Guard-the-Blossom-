@@ -599,3 +599,54 @@ def phalene_apparition(p, t):
     machoires(p, cles(t, (.5, 0), (.62, 36), (.85, 30), (1, 6)))
     p.deux("Antenne_*1", x=cles(t, (0, -40), (.45, -36), (.65, 16), (1, 0)))
     pattes_vol(p, t, cles(t, (0, 40), (.6, -10), (1, 0)))
+
+
+# -- élan ------------------------------------------------------------------
+def elan(m, poses, suit, boucle, raideur=26.0, amorti=.5, ips=30):
+    """Donne du poids : les pièces choisies par `suit` partent un peu en retard, dépassent, puis se calent.
+
+    Chaque rotation est tirée par un ressort vers la pose écrite. Une boucle est jouée trois fois pour rester une
+    boucle ; une action finit exactement sur sa dernière pose."""
+    from mathutils import Quaternion, Vector
+    n = len(poses) - 1
+    dt = 1 / ips
+    sous = 6
+    res = [(i, dict(r)) for i, r in poses]
+    for os in m.os:
+        if os not in poses[0][1] or not suit(os):
+            continue
+        buts = [r[os][1] for _, r in poses]
+        if all(abs(abs(b.dot(buts[0])) - 1) < 1e-7 for b in buts):
+            continue
+        q, v = Quaternion(buts[0]), Vector((0, 0, 0))
+        tours = 3 if boucle else 1
+        sortie = [Quaternion(buts[0])]
+        for tour in range(tours):
+            for i in range(1, n + 1):
+                a, b = buts[i - 1], buts[i]
+                for k in range(1, sous + 1):
+                    but = a.slerp(b, k / sous)
+                    e = but @ q.inverted()
+                    if e.w < 0:
+                        e.negate()
+                    ecart = e.to_exponential_map()
+                    v += (ecart * raideur * raideur - v * 2 * amorti * raideur) * dt / sous
+                    pas = v * dt / sous
+                    if pas.length > 1e-9:
+                        q = Quaternion(pas.normalized(), pas.length) @ q
+                        q.normalize()
+                if tour == tours - 1:
+                    sortie.append(Quaternion(q))
+        if boucle:
+            sortie[0] = Quaternion(sortie[-1])
+        avant = None
+        for i in range(n + 1):
+            r = sortie[i]
+            if not boucle:                       # retour exact à la fin
+                f = max(0, (i / n - .8) / .2)
+                r = r.slerp(buts[i], f * f * (3 - 2 * f))
+            if avant is not None and avant.dot(r) < 0:
+                r.negate()
+            avant = r
+            res[i][1][os] = (poses[i][1][os][0], r)
+    return res

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import base  # noqa: F401
 from base import bruit
-from animations import Pose, cles, sin
+from animations import Pose, cles, elan, sin
 
 SOUS_SOL = 6            # marge sous le sol pour cacher une pièce
 
@@ -31,6 +31,7 @@ IMPACTS = {"Epee": [.44], "Recolte": [.5], "Lourd": [.5], "Estoc": [.42], "Faux"
            "PommeDePin": [.2, .32, .44, .56, .68, .8],
            "PicsBambou": [.14], "MachoireVerte": [.16], "Ronces": [.3], "TroncBalancier": [.22, .55], "ChampignonRebond": [.16], "FlaqueMiel": [.2]}
 BOUCLES = {"Repos"}
+SOUPLES = ("Petale", "Feuille", "Cou", "Petit")      # pièces qui gardent leur élan
 
 
 def hasard(nom, graine=0):
@@ -603,7 +604,13 @@ def animations_de(nom, fiche, modele):
              "Construction": tourelle_construction, "Destruction": tourelle_destruction}
     else:
         a = {"Repos": piege_repos, "Declenche": piege_declenche, "Construction": piege_construction, "Destruction": piege_destruction}
-    return {k: (d[k], lambda p, t, f=f: f(p, t, nom)) for k, f in a.items()}
+    res = {}
+    for k, f in a.items():
+        def jouer(p, t, f=f):
+            f(p, t, nom)
+        jouer.souple = k if fam == "tourelles" and k in ("Repos", "Tir", "Touche") else None
+        res[k] = (d[k], jouer)
+    return res
 
 
 def echantillonner(modele, images, fonction):
@@ -618,4 +625,6 @@ def echantillonner(modele, images, fonction):
                 q.negate()
             avant[os] = q
         res.append((i + 1, pose))
-    return res
+    # pétales, feuilles et longs cous suivent avec un temps de retard
+    souple = getattr(fonction, "souple", None)
+    return elan(modele, res, lambda os: os.startswith(SOUPLES), souple == "Repos") if souple else res
