@@ -215,6 +215,7 @@ export type Vue = typeof(setmetatable({} :: {
 	fondu: number,
 	suite: string?,
 	fini: boolean,
+	echelle: number,
 }, Vue))
 
 function Modeles.creer(id: string, parent: Instance, teinte: Teinte?, theme: string?): Vue
@@ -225,7 +226,7 @@ function Modeles.creer(id: string, parent: Instance, teinte: Teinte?, theme: str
 	local self: Vue = setmetatable({
 		id = id, source = s, dossier = dossier, pieces = {}, os = {}, decale = {}, peau = nil, bones = {}, tours = {}, peauDecale = CFrame.identity,
 		racine = CFrame.identity, locaux = table.create(#s.os, CFrame.identity), monde = table.create(#s.os, CFrame.identity),
-		force = {}, anim = nil, nom = "", t = 0, vitesse = 1, fondu = 1, suite = nil, fini = false,
+		force = {}, anim = nil, nom = "", t = 0, vitesse = 1, fondu = 1, suite = nil, fini = false, echelle = 1,
 	}, Vue) :: any
 	local skin = if theme then skinDe(f.objet, theme) else nil
 	local maillages = RS:FindFirstChild("Maillages")
@@ -265,6 +266,12 @@ function Modeles.creer(id: string, parent: Instance, teinte: Teinte?, theme: str
 	end
 	dossier.Parent = parent
 	return self
+end
+
+-- Agrandit tout le modèle, os compris. Une seule fois, juste après l'avoir créé.
+function Vue.grandir(self: Vue, k: number)
+	self.echelle = k
+	self.dossier:ScaleTo(k)
 end
 
 function Vue.placer(self: Vue, cf: CFrame)
@@ -352,7 +359,7 @@ function Vue.avancer(self: Vue, dt: number, lot: { pieces: { BasePart }, cadres:
 			end
 		end
 	end
-	local peau = self.peau
+	local peau, k = self.peau, self.echelle
 	local monde, parent, repos, locaux, force = self.monde, s.parent, s.repos, self.locaux, self.force
 	for i = 1, #parent do
 		local l = locaux[i]
@@ -362,17 +369,23 @@ function Vue.avancer(self: Vue, dt: number, lot: { pieces: { BasePart }, cadres:
 		monde[i] = (if parent[i] > 0 then monde[parent[i]] else self.racine) * repos[i] * l
 		if peau and self.bones[i] then
 			local q = self.tours[i]
-			self.bones[i].Transform = q:Inverse() * l * q
+			local tour = q:Inverse() * l * q
+			self.bones[i].Transform = if k == 1 then tour else tour.Rotation + tour.Position * k
 		end
 	end
 	if peau then
 		table.insert(lotPieces, peau)
-		table.insert(lotCadres, self.racine * self.peauDecale)
+		table.insert(lotCadres, self.racine * (self.peauDecale.Rotation + self.peauDecale.Position * k))
 	else
 		local os, decale = self.os, self.decale
 		for i, piece in self.pieces do
 			table.insert(lotPieces, piece)
-			table.insert(lotCadres, monde[os[i]] * decale[i])
+			local cf = monde[os[i]] * decale[i]
+			if k ~= 1 then
+				local l = self.racine:ToObjectSpace(cf)
+				cf = self.racine * (l.Rotation + l.Position * k)
+			end
+			table.insert(lotCadres, cf)
 		end
 	end
 end

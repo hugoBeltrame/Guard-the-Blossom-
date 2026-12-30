@@ -22,9 +22,10 @@ export type Options = {
 	-- Avec `plan`, tous ceux de cette page sont dessinés ensemble dans une seule grande image, posée par-dessus.
 	plan: GuiObject?,
 }
+type Contour = { vue: Modeles.Vue, dx: number, dy: number, k: number } -- décalage en pixels ; k : combien de fois plus loin que le modèle
 type Lot = { pieces: { BasePart }, cadres: { CFrame } }
 type Montre = {
-	image: ViewportFrame, monde: WorldModel, camera: Camera, vue: Modeles.Vue, silhouettes: { WorldModel }, vues: { Modeles.Vue }, lot: Lot, options: Options,
+	image: ViewportFrame, monde: WorldModel, camera: Camera, vue: Modeles.Vue, contours: { Contour }, lot: Lot, options: Options,
 	t: number, centre: Vector3, rayon: number, demi: Vector3, etroit: number, prete: boolean,
 }
 local montres: { [ViewportFrame]: Montre } = {}
@@ -68,15 +69,18 @@ local function viser(m: Montre)
 		loin = math.max(loin, cote / (math.tan(math.rad(m.camera.FieldOfView / 2)) * m.etroit) * 1.12)
 	end
 	m.camera.CFrame = CFrame.lookAt(m.centre + d * loin, m.centre)
+	-- plus loin et plus grand d'autant : vu d'ici, le contour a exactement la taille du modèle
+	local pixel = 2 * loin * math.tan(math.rad(m.camera.FieldOfView / 2)) / math.max(1, m.image.AbsoluteSize.Y)
+	for _, c in m.contours do
+		local ecart = (m.camera.CFrame.RightVector * c.dx - m.camera.CFrame.UpVector * c.dy) * pixel
+		c.vue:placer(CFrame.new(m.camera.CFrame.Position:Lerp(ecart, c.k)))
+	end
 	m.image.LightDirection = -d - Vector3.yAxis + m.camera.CFrame.RightVector * 0.5 -- la lumière suit le regard
 end
 
 local function poser(m: Montre, dt: number)
-	for i, v in m.vues do
-		v:avancer(dt, m.lot)
-		m.silhouettes[i]:BulkMoveTo(m.lot.pieces, m.lot.cadres, Enum.BulkMoveMode.FireCFrameChanged)
-		table.clear(m.lot.pieces)
-		table.clear(m.lot.cadres)
+	for _, c in m.contours do
+		c.vue:avancer(dt, m.lot)
 	end
 	m.vue:avancer(dt, m.lot)
 	m.monde:BulkMoveTo(m.lot.pieces, m.lot.cadres, Enum.BulkMoveMode.FireCFrameChanged)
@@ -207,29 +211,23 @@ local function creerDansPlan(cadre: GuiObject, id: string, o: Options): { jouer:
 	}
 end
 
--- Le même modèle d'une seule couleur, un peu décalé : plusieurs côte à côte dessinent un contour
-local function silhouette(cadre: GuiObject, camera: Camera, id: string, dx: number, dy: number, couleur: Color3, z: number): (WorldModel, Modeles.Vue)
-	local image = Instance.new("ViewportFrame")
-	image.BackgroundTransparency, image.BorderSizePixel = 1, 0
-	image.Size, image.Position, image.ZIndex = UDim2.fromScale(1, 1), UDim2.fromOffset(dx, dy), z
-	image.Ambient, image.LightColor, image.ImageColor3 = Color3.new(1, 1, 1), Color3.new(1, 1, 1), couleur
-	local monde = Instance.new("WorldModel")
-	monde.Parent = image
+-- Le même modèle d'une seule couleur, un peu décalé et caché derrière le vrai : plusieurs dessinent un contour.
+-- Tous sont dans la même image. Dans des images séparées, Roblox les redessinait à tour de rôle : le contour
+-- noir prenait du retard et passait devant le modèle animé.
+local function silhouette(monde: WorldModel, id: string, couleur: Color3, dx: number, dy: number, k: number): Contour
 	local vue = Modeles.creer(id, monde)
-	vue:placer(CFrame.identity)
-	for _, p in monde:GetDescendants() do
+	vue:grandir(k)
+	for _, p in vue.dossier:GetDescendants() do
 		if p:IsA("SurfaceAppearance") then
 			p:Destroy()
 		elseif p:IsA("BasePart") then
-			p.Color, p.Material = Color3.new(1, 1, 1), Enum.Material.SmoothPlastic
+			p.Color, p.Material = couleur, Enum.Material.SmoothPlastic
 			if p:IsA("MeshPart") then
 				p.TextureID = ""
 			end
 		end
 	end
-	image.CurrentCamera = camera
-	image.Parent = cadre
-	return monde, vue
+	return { vue = vue, dx = dx, dy = dy, k = k }
 end
 
 -- Remplit `cadre`. Renvoie de quoi jouer une autre animation, ou le faire tourner.
@@ -252,18 +250,8 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 	camera.Parent = image
 	image.CurrentCamera = camera
 	local vue = Modeles.creer(id, monde, o.teinte, o.theme)
-	local silhouettes: { WorldModel }, vues: { Modeles.Vue } = {}, {}
-	for i = 1, o.contours or 0 do
-		local blanc = i <= (o.contours or 0) / 2
-		local a, r = math.rad(45 + (i - 1) * (if o.contours == 4 then 180 else 90)), if blanc then 5 else 2.6
-		local w, v = silhouette(cadre, camera, id, math.cos(a) * r, math.sin(a) * r, if blanc then Color3.fromHex("#fff4ff") else Color3.fromHex("#1a0f2e"), if blanc then 2 else 3)
-		silhouettes[i], vues[i] = w, v
-		if o.anim then
-			v:jouer(o.anim)
-		end
-	end
 	local m: Montre = {
-		image = image, monde = monde, camera = camera, vue = vue, silhouettes = silhouettes, vues = vues, lot = { pieces = {}, cadres = {} }, options = o,
+		image = image, monde = monde, camera = camera, vue = vue, contours = {}, lot = { pieces = {}, cadres = {} }, options = o,
 		t = 0, centre = Vector3.zero, rayon = 1, demi = Vector3.one, etroit = 1, prete = false,
 	}
 	vue:placer(CFrame.identity)
@@ -275,8 +263,23 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 	m.rayon = m.demi.Magnitude
 	local taille = cadre.AbsoluteSize
 	m.etroit = if taille.X > 0 and taille.Y > 0 then math.min(1, taille.X / taille.Y) else 1
-	viser(m)
 	image.Parent = cadre
+	for i = 1, o.contours or 0 do
+		local n = o.contours :: number
+		local blanc = i <= n / 2
+		local a, r = math.rad(45 + (i - 1) * (if n == 4 then 180 else 90)), if blanc then 5 else 2.6
+		local e = 5 / (o.zoom or 1) -- distance de la caméra, en rayons du modèle
+		local k = (e + 1) / (e - 1) -- assez loin pour que rien du contour ne traverse le modèle
+		local c = silhouette(monde, id, if blanc then Color3.fromHex("#fff4ff") else Color3.fromHex("#1a0f2e"), math.cos(a) * r, math.sin(a) * r, if blanc then k * k else k)
+		if o.anim then
+			c.vue:jouer(o.anim)
+		end
+		m.contours[i] = c
+	end
+	viser(m)
+	if #m.contours > 0 then
+		poser(m, 0)
+	end
 	montres[image] = m
 	image.Destroying:Once(function()
 		montres[image] = nil
@@ -285,8 +288,8 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 		jouer = function(nom: string, suite: string?)
 			o.anim = nom
 			vue:jouer(nom, 1, suite)
-			for _, v in vues do
-				v:jouer(nom, 1, suite)
+			for _, c in m.contours do
+				c.vue:jouer(nom, 1, suite)
 			end
 		end,
 		tourner = function(tours: number?)
