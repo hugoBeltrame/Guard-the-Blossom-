@@ -20,6 +20,7 @@ local Progres = require(script.Parent.Progres)
 
 local Classement = require(script.Parent.Classement)
 local Donnees: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Donnees)
+local O: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Offres)
 
 local Partie = { active = false, finie = false, tuto = false, mode = "facile" } -- mode : voir Equilibrage.modes
 local numero = 0 -- change à chaque partie, pour arrêter l'ancienne
@@ -30,6 +31,8 @@ local saute = false
 local speciales: { string } = {} -- l'ordre des nuits spéciales de cette partie
 local prochaine: string? = nil -- pour les essais : impose la nuit spéciale
 local premiere = 1 -- pour les essais : première nuit
+local sursis: number? = nil -- l'arbre est tombé : tout s'arrête jusqu'à cet instant, le temps d'une seconde chance
+local chanceUsee = false -- une seule par partie, pour toute l'équipe
 
 local butins = Instance.new("Folder")
 butins.Name = "Butin"
@@ -172,7 +175,7 @@ local function finir(gagne: boolean)
 	for _, j in Players:GetPlayers() do
 		local bilan: { [string]: number } = table.clone(Inventaire.bilan) :: any
 		local mode = E.modes[Partie.mode]
-		bilan.pieces = Progres.payer(j, Inventaire.bilan.nuits, gagne, mode.rang)
+		bilan.pieces = Progres.payer(j, Inventaire.bilan.nuits, gagne, mode.rang, Partie.mode)
 		if gagne and Memoire.sur(j) and Memoire.profil(j).fini < mode.rang then
 			-- la difficulté suivante s'ouvre
 			bilan.debloque = mode.rang + 1
@@ -326,7 +329,7 @@ local function nuit(moi: number, n: number, imposee: E.Plan?): boolean
 	task.wait(4)
 	local pause = plan.duree / #ordre
 	for _, id in ordre do
-		while #Insectes.vivants >= E.MAX_INSECTES do
+		while #Insectes.vivants >= E.MAX_INSECTES or sursis do
 			task.wait(0.5)
 			if moi ~= numero then
 				return false
@@ -342,7 +345,7 @@ local function nuit(moi: number, n: number, imposee: E.Plan?): boolean
 		task.wait(pause)
 	end
 	-- la nuit ne finit que quand tous les insectes sont morts
-	while #Insectes.vivants > 0 do
+	while #Insectes.vivants > 0 or sursis do
 		task.wait(0.5)
 		if moi ~= numero then
 			return false
@@ -362,6 +365,8 @@ function Partie.lancer(guide: ((number) -> ())?, mode: string?)
 	local moi = numero
 	Partie.active, Partie.finie, Partie.tuto, Partie.mode = true, false, guide ~= nil, mode or "facile"
 	speciales = E.ordreSpecial()
+	sursis, chanceUsee = nil, false
+	dire("chance", nil)
 	v.special = nil
 	Insectes.special = nil
 	workspace:SetAttribute("Special", nil)
@@ -391,6 +396,7 @@ function Partie.lancer(guide: ((number) -> ())?, mode: string?)
 			if moi ~= numero or not jour(moi, n) or not nuit(moi, n) then
 				return
 			end
+			Progres.nuitFinie(n, Partie.mode)
 			task.wait(2)
 			if moi ~= numero then
 				return
@@ -419,6 +425,8 @@ function Partie.arreter()
 	end
 	numero += 1
 	Partie.active, Partie.finie, Partie.tuto = false, false, false
+	sursis = nil
+	dire("chance", nil)
 	Monde.ouvrir(false)
 	Marchand.vider()
 	dire("tuto", nil)
@@ -493,9 +501,52 @@ Arbre.mort = function()
 	if Partie.tuto then
 		Arbre.neuf() -- on ne perd pas pendant le tuto
 	elseif Partie.active and not Partie.finie then
-		finir(false)
+		if chanceUsee then
+			finir(false)
+			return
+		end
+		-- tout se fige quelques secondes : l'équipe peut encore sauver le sakura
+		local moi = numero
+		sursis = os.clock() + O.CHANCE.attente
+		dire("chance", { s = O.CHANCE.attente })
+		task.spawn(function()
+			while os.clock() < (sursis or 0) do
+				task.wait(0.1)
+			end
+			if moi == numero and sursis then
+				sursis = nil
+				dire("chance", nil)
+				finir(false)
+			end
+		end)
 	end
 end
+Partie.chance = { -- Achats s'en sert (voir init)
+	ouverte = function(): boolean
+		return sursis ~= nil
+	end,
+	-- quelqu'un est en train de payer : on lui laisse le temps, une seule fois
+	attendre = function(j: Player)
+		if sursis and not (v.chance and v.chance.par) then
+			sursis = os.clock() + O.CHANCE.achat
+			dire("chance", { s = O.CHANCE.achat, par = j.DisplayName })
+		end
+	end,
+	utiliser = function(j: Player): boolean
+		if not sursis or not Progres.possede(j, "SecondeChance") then
+			return false
+		end
+		Memoire.changer(j, { credits = { SecondeChance = -1 } })
+		sursis, chanceUsee = nil, true
+		dire("chance", nil)
+		-- le sakura refleurit et souffle les insectes ; seuls les boss tiennent debout
+		Arbre.ranimer(O.CHANCE.vie)
+		Insectes.souffler()
+		Reseau.tous("Renaissance", j.DisplayName)
+		Progres.envoyer(j)
+		return true
+	end,
+}
 
 function Partie.boucle()
 	local n = 0
@@ -503,6 +554,14 @@ function Partie.boucle()
 		local dt = task.wait(0.1)
 		if Partie.active then
 			n += 1
+			if n % 100 == 0 and not Partie.finie and not Partie.tuto then
+				for _, j in Players:GetPlayers() do
+					Progres.user(j, 10)
+				end
+			end
+			if sursis then
+				continue
+			end
 			Insectes.tic(math.min(dt, 0.25))
 			Construction.tic(v.nuit)
 			if Insectes.special == "petales" then

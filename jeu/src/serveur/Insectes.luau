@@ -210,6 +210,17 @@ function Insectes.zone(centre: Vector3, rayon: number, degats: number, effet: st
 	end
 end
 
+-- La seconde chance du sakura : tout ce qui est petit s'envole, les boss perdent un quart de leur vie
+function Insectes.souffler()
+	for _, v in table.clone(Insectes.vivants) do
+		if v.fiche.boss then
+			Insectes.blesser(v, v.max * 0.25)
+		else
+			Insectes.mourir(v)
+		end
+	end
+end
+
 function Insectes.proche(p: Vector3, portee: number, vise: string?, sauf: { [Vivant]: boolean }?): Vivant?
 	local choix, mieux = nil, portee
 	for _, v in Insectes.vivants do

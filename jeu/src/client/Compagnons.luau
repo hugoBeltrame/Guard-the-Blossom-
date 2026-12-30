@@ -26,19 +26,20 @@ type Animal = {
 	course: { but: Vector3, genre: string, fin: number }?, -- une sortie demandée par le serveur
 	joue: number, -- ne change pas d'animation avant cet instant
 }
-local animaux: { [Player]: Animal } = {}
+local PLACES = { "compagnon", "compagnon2" } -- le deuxième animal s'achète : il marche de l'autre côté
+local animaux: { [string]: { [Player]: Animal } } = { compagnon = {}, compagnon2 = {} }
 local horloge = 0
 
-local function enlever(j: Player)
-	local a = animaux[j]
+local function enlever(place: string, j: Player)
+	local a = animaux[place][j]
 	if a then
 		a.vue:detruire()
-		animaux[j] = nil
+		animaux[place][j] = nil
 	end
 end
 
-Reseau.quand("Compagnon", function(j: Player, genre: string, ou: Vector3)
-	local a = animaux[j]
+Reseau.quand("Compagnon", function(j: Player, genre: string, ou: Vector3, place: string?)
+	local a = animaux[place or "compagnon"][j]
 	if a then
 		a.course = { but = ou, genre = genre, fin = horloge + 0.9 }
 	end
@@ -50,17 +51,17 @@ local function jouer(a: Animal, nom: string)
 	end
 end
 
-function Compagnons.avancer(dt: number, camera: CFrame)
-	horloge += dt
+local function avancer(place: string, dt: number, camera: CFrame)
+	local cote = if place == "compagnon" then 3.5 else -3.5
 	for _, j in Players:GetPlayers() do
-		local s = S.porte(j, "compagnon")
+		local s = S.porte(j, place)
 		local corps = j.Character
 		local r = corps and corps:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local h = corps and corps:FindFirstChildOfClass("Humanoid")
 		local visible = s and r and h and h.Health > 0 and not (corps :: Model):GetAttribute("Cache") and (r.Position - camera.Position).Magnitude < LOIN
-		local a = animaux[j]
+		local a = animaux[place][j]
 		if a and (not visible or a.id ~= s.id) then
-			enlever(j)
+			enlever(place, j)
 			a = nil :: any
 		end
 		if not visible or not r then
@@ -68,19 +69,19 @@ function Compagnons.avancer(dt: number, camera: CFrame)
 		end
 		local dos = r.CFrame
 		if not a then
-			local p = dos * Vector3.new(3.5, 0, 3)
+			local p = dos * Vector3.new(cote, 0, 3)
 			local neuf: Animal = {
 				id = s.id, modele = s.modele, vue = Modeles.creer(s.modele, dossier), vole = Catalogue[s.modele].vole,
 				pos = p, dir = dos.LookVector, sol = r.Position.Y - 3, regard = 0, course = nil, joue = 0,
 			}
 			a = neuf
-			animaux[j] = neuf
+			animaux[place][j] = neuf
 			a.vue:jouer("Joie", 1, "Repos")
 			a.joue = horloge + 1.2
 		end
 
 		-- sa place : derrière l'épaule droite ; en course : le butin ou l'insecte
-		local but = dos * Vector3.new(3.5, 0, 3.5)
+		local but = dos * Vector3.new(cote, 0, 3.5)
 		local c = a.course
 		if c then
 			but = c.but
@@ -127,10 +128,16 @@ function Compagnons.avancer(dt: number, camera: CFrame)
 		a.vue:placer(CFrame.lookAlong(a.pos, a.dir * PLAT))
 		a.vue:avancer(dt)
 	end
-	for j in animaux do
+	for j in animaux[place] do
 		if not j.Parent then
-			enlever(j)
+			enlever(place, j)
 		end
+	end
+end
+function Compagnons.avancer(dt: number, camera: CFrame)
+	horloge += dt
+	for _, place in PLACES do
+		avancer(place, dt, camera)
 	end
 end
 

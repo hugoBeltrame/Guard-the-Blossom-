@@ -5,7 +5,7 @@ local Styles = require(script.Parent.Styles)
 
 local K = {}
 
-export type Theme = { id: string, nom: string, rang: number }
+export type Theme = { id: string, nom: string, rang: number, lie: string? } -- lie : ne s'échange pas et ne se recycle pas ; d'où il vient
 export type Box = {
 	id: string, nom: string, texte: string,
 	prix: number?, -- en pièces
@@ -19,13 +19,14 @@ K.rangs = {
 	{ nom = "RARE", couleur = "#6fb4ff", double = 120 },
 	{ nom = "ÉPIQUE", couleur = "#c98aff", double = 250 },
 	{ nom = "LÉGENDAIRE", couleur = "#ffc33a", double = 500 },
-} -- double : pièces données quand on a déjà le skin ou le compagnon
+} -- double : pièces rendues quand on recycle un skin ou un compagnon
 
 K.themes = {
 	{ id = "Erable", nom = "Érable", rang = 1 }, { id = "Ocean", nom = "Océan", rang = 1 }, { id = "Miel", nom = "Miel", rang = 1 },
 	{ id = "Givre", nom = "Givre", rang = 2 }, { id = "Etoile", nom = "Nuit étoilée", rang = 2 },
 	{ id = "Lave", nom = "Lave", rang = 3 }, { id = "Cristal", nom = "Améthyste", rang = 3 },
 	{ id = "Dragon", nom = "Dragon", rang = 4 }, { id = "Celeste", nom = "Céleste", rang = 4 }, { id = "Spectre", nom = "Spectre", rang = 4 },
+	{ id = "Royal", nom = "Royal", rang = 4, lie = "VIP" }, { id = "Floraison", nom = "Floraison", rang = 4, lie = "PASSE" },
 } :: { Theme }
 K.theme = {} :: { [string]: Theme }
 for _, t in K.themes do
@@ -78,12 +79,12 @@ function K.lot(id: string): { nom: string, rang: number }
 end
 
 -- Tout ce qui s'échange entre joueurs : un skin d'arme, un compagnon ou une fleur
-export type Objet = { id: string, nom: string, rang: number, genre: string, theme: string?, arme: string?, style: any }
+export type Objet = { id: string, nom: string, rang: number, genre: string, theme: string?, arme: string?, style: any, lie: string? }
 function K.objet(id: string): Objet?
 	local theme, arme = string.match(id, "^skin_(%a+)_(%a+)$")
 	if theme and arme then
 		local t = K.theme[theme]
-		return if t and K.arme[arme] then { id = id, nom = `{K.arme[arme]} {t.nom}`, rang = t.rang, genre = "skin", theme = theme, arme = arme } else nil
+		return if t and K.arme[arme] then { id = id, nom = `{K.arme[arme]} {t.nom}`, rang = t.rang, genre = "skin", theme = theme, arme = arme, lie = t.lie } else nil
 	end
 	local s = Styles.par[id]
 	return if s then { id = id, nom = s.nom, rang = s.rang or (if (s.prix or 0) >= 600 then 3 else 2), genre = s.famille, style = s } else nil
@@ -106,6 +107,14 @@ do
 	table.sort(K.objets, function(a: Objet, b: Objet)
 		return if a.rang ~= b.rang then a.rang > b.rang else place[a.id] < place[b.id]
 	end)
+end
+
+-- Pièces rendues par un objet recyclé ; rien pour ceux du VIP et de la passe
+function K.valeur(o: Objet): number?
+	if o.lie then
+		return nil
+	end
+	return if o.style and o.style.prix then math.floor(o.style.prix * 0.3) else K.rangs[o.rang].double
 end
 
 -- Un tirage. Le thème (ou le compagnon) suit les chances affichées, puis chaque arme a la même chance.

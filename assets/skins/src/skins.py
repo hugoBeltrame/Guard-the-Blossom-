@@ -39,6 +39,11 @@ THEMES = {
                     metal=("#c79a3a", "#efc862", "#fff0b8"), feuille=("#cfe0f7", "#f4f8ff", "#ffffff"), eclat=("#8fd4ff", "#e4f6ff")),
     "Spectre": dict(nom="Spectre", rang=4, lame=("#0f2b33", "#1c4a52", "#3fa39a"), manche=("#15161f", "#262836", "#3a3d50"),
                     metal=("#a9a48c", "#e0dcc4", "#fffbe6"), feuille=("#1f8f83", "#3fd6bd", "#a8ffe9"), eclat=("#3fd6bd", "#c9fff2")),
+    # ceux qui ne sortent d'aucune box : le VIP et la passe de saison
+    "Royal": dict(nom="Royal", rang=4, lame=("#1d1238", "#33205c", "#f0c04a"), manche=("#4a0f22", "#7a1a30", "#a82c40"),
+                  metal=("#b57a1c", "#f2bd3c", "#ffeaa0"), feuille=("#7a1a30", "#c0283c", "#f06a6a"), eclat=("#f2bd3c", "#ffeaa0")),
+    "Floraison": dict(nom="Floraison", rang=4, lame=("#e88ab8", "#fbd3e6", "#ffffff"), manche=("#4a2a38", "#6e3f50", "#965a6a"),
+                      metal=("#c98a2e", "#f3c55a", "#fff0b0"), feuille=("#d9508f", "#f78fbf", "#ffd6ea"), eclat=("#f78fbf", "#ffe6f2")),
 }
 for _t, _d in THEMES.items():
     for _r in ("lame", "manche", "metal", "feuille", "eclat"):
@@ -85,6 +90,10 @@ def dessin(theme, r, x, y, z, bord):
             return "lame", 3
         if theme == "Ocean" and (z + round(1.6 * math.sin(y * .9))) % 7 == 0:
             return "lame", 3                                        # vagues
+        if theme == "Royal" and ((z + abs(y)) % 9 == 0 or (z - abs(y)) % 9 == 0):
+            return "metal", 2                                       # losanges d'or sur la laque
+        if theme == "Floraison" and (z // 6 * 7 + (y + 60) // 5 * 3) % 5 == 0 and (z % 6, y % 5) in ((2, 1), (1, 2), (2, 2), (3, 2), (2, 3)):
+            return "feuille", 3 if (z % 6, y % 5) == (2, 2) else 1  # petites fleurs peintes
         if theme == "Erable" and (y == 0 or (z - abs(y)) % 7 == 0):
             return "lame", 1                                        # nervures
         return "lame", 2
@@ -182,6 +191,26 @@ def ornement(m, theme, os, p, d, u, k):
                 a = plus(p, (u, s * .8), (d, 1.5 - n * .9))
                 m.tige(os, [a, plus(a, (v, (9 - 1.7 * n) * k))], [1.2, .6], c("lame", 3 if n % 2 else 2))
         m.bulle(os, p, (1.7 * k,) * 3, c("metal", 2))
+    elif theme == "Royal":                                      # une couronne à cinq pointes et son rubis
+        for s in range(-2, 3):
+            q = plus(p, (u, s * 1.9 * k), (d, .6 * k))
+            pointe(m, os, q, unite(plus(d, (u, s * .16))), (6.4 - abs(s) * 1.1) * k, 1.25 * k, c("metal", 2), c("metal", 3))
+        m.tige(os, [plus(p, (u, -4.6 * k)), plus(p, (u, 4.6 * k))], [1.5 * k, 1.5 * k], c("metal", 1))
+        m.bulle(os, plus(p, (d, 1.4 * k)), (1.7 * k,) * 3, c("feuille", 2))
+        for s in (-1, 1):
+            m.bulle(os, plus(p, (u, s * 3.4 * k), (d, .4 * k)), (1 * k,) * 3, c("feuille", 3))
+    elif theme == "Floraison":                                  # une fleur de cerisier ouverte et deux boutons
+        q = plus(p, (d, 3.2 * k))
+        for a in range(5):
+            r = math.radians(a * 72)
+            v = plus((0, 0, 0), (d, math.cos(r)), (u, math.sin(r)))
+            m.tige(os, [plus(q, (v, .8 * k)), plus(q, (v, 3.6 * k))], [1.1 * k, 1.9 * k], c("feuille", 2))
+            m.tige(os, [plus(q, (v, 3.4 * k)), plus(q, (v, 4.6 * k))], [1.7 * k, .8], c("feuille", 3))
+        m.bulle(os, q, (1.5 * k,) * 3, c("metal", 2))
+        for s in (-1, 1):
+            b = plus(p, (u, s * 5.4 * k), (d, 1.5 * k))
+            m.tige(os, [p, b], [.8, .7], c("manche", 2))
+            m.bulle(os, b, (1.5 * k,) * 3, c("feuille", 1))
     elif theme == "Spectre":                                    # flammes froides et os
         for a, l in ((0, 8), (30, 5.6), (-30, 6), (62, 3.4)):
             r = math.radians(a)
@@ -219,6 +248,7 @@ VOL = {
     "Ocean": [((0, 0, 0), 2), ((0, 1, 0), 1), ((0, 0, 1), 1), ((0, 1, 1), 1)],
     "Miel": [((0, 0, 0), 1), ((0, 1, 0), 1), ((0, 0, -1), 1), ((0, 0, 1), 2)],
     "Etoile": [((0, 0, 0), 2), ((0, 1, 0), 1), ((0, -1, 0), 1), ((0, 0, 1), 1), ((0, 0, -1), 1)],
+    "Floraison": [((0, 0, 0), 2), ((0, 1, 0), 1), ((0, -1, 0), 1), ((0, 0, 1), 1), ((0, 0, -1), 1)],
     "Celeste": [((0, 0, 0), 2), ((0, 1, 1), 2), ((0, -1, -1), 1), ((0, 0, 1), 2)],
 }
 CLOU = [((0, 0, 0), 1), ((0, 0, 1), 2), ((0, 0, -1), 1), ((0, 1, 0), 1)]

@@ -2,10 +2,10 @@
 -- Les échanges entre deux joueurs du lobby : skins, compagnons, fleurs et pièces.
 -- Le serveur garde les deux offres. Rien ne change de main avant que les deux aient dit PRÊT, et toucher à une offre annule les deux PRÊT.
 local Players = game:GetService("Players")
-local PolicyService = game:GetService("PolicyService")
 local RS = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local Reseau = require(RS.Jeu.Reseau)
+local Droits = require(script.Parent.Droits)
 local Memoire = require(script.Parent.Memoire)
 local Progres = require(script.Parent.Progres)
 local K: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Skins)
@@ -33,7 +33,7 @@ local function dire(j: Player)
 	local t = trocs[j]
 	if t then
 		local lui = autre(t, j)
-		-- ce que l'autre a déjà ne peut pas lui être donné
+		-- pour dire ce que l'autre a déjà : on peut quand même le lui donner, il l'aura en double
 		local deja = {}
 		for id in Memoire.profil(lui).styles do
 			if K.objet(id) then
@@ -54,19 +54,15 @@ local function direAuxDeux(t: Echange)
 	end
 end
 
--- Roblox interdit l'échange d'objets payants à certains joueurs. Sans réponse, on refuse.
-local permis: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local function peut(j: Player): boolean
-	if permis[j] == nil then
-		local ok, res = pcall(function()
-			return PolicyService:GetPolicyInfoForPlayerAsync(j)
-		end)
-		if not ok then
-			return false
-		end
-		permis[j] = (res :: any).IsPaidItemTradingAllowed == true
+-- Roblox interdit l'échange d'objets payants à certains joueurs
+local peut = Droits.echange
+
+local function combien(o: Offre, id: string): number
+	local n = 0
+	for _, x in o.objets do
+		n += if x == id then 1 else 0
 	end
-	return permis[j]
+	return n
 end
 
 local function libre(j: Player): boolean
@@ -179,12 +175,12 @@ local function changer(t: Echange)
 end
 
 -- Peut-il vraiment donner tout ça à l'autre, maintenant ?
-local function valable(j: Player, lui: Player, o: Offre): boolean
+local function valable(j: Player, o: Offre): boolean
 	if not Memoire.sur(j) or Memoire.profil(j).pieces < o.pieces then
 		return false
 	end
 	for _, id in o.objets do
-		if not Memoire.profil(j).styles[id] or Memoire.profil(lui).styles[id] then
+		if Progres.nombre(j, id) < combien(o, id) then
 			return false
 		end
 	end
@@ -195,7 +191,7 @@ local function conclure(t: Echange)
 	local a, b = t.joueurs[1], t.joueurs[2]
 	local oa, ob = t.offres[a], t.offres[b]
 	trocs[a], trocs[b] = nil, nil
-	if not a.Parent or not b.Parent or not valable(a, b, oa) or not valable(b, a, ob) then
+	if not a.Parent or not b.Parent or not valable(a, oa) or not valable(b, ob) then
 		for _, j in t.joueurs do
 			dire(j)
 			Reseau.a(j, "Message", "L'échange a été annulé")
@@ -204,20 +200,9 @@ local function conclure(t: Echange)
 	end
 	for _, j in t.joueurs do
 		local donne, recoit = t.offres[j], t.offres[autre(t, j)]
-		local styles: { [string]: boolean }, porte: { [string]: string } = {}, {}
-		for _, id in donne.objets do
-			styles[id] = false
-			-- on ne porte plus ce qu'on vient de donner
-			local o = K.objet(id)
-			local cle = if o.genre == "skin" then "skin_" .. o.arme else o.genre
-			if Memoire.profil(j).porte[cle] == (if o.genre == "skin" then o.theme else id) then
-				porte[cle] = ""
-			end
-		end
-		for _, id in recoit.objets do
-			styles[id] = true
-		end
-		Memoire.changer(j, { pieces = recoit.pieces - donne.pieces, styles = styles, porte = porte })
+		local change = Progres.mouvement(j, donne.objets, recoit.objets)
+		change.pieces = recoit.pieces - donne.pieces
+		Memoire.changer(j, change)
 	end
 	for _, j in t.joueurs do
 		local recoit = t.offres[autre(t, j)]
@@ -270,7 +255,6 @@ function Troc.demander(j: Player, quoi: any, arg: any, oui: any)
 	elseif not t then
 		return
 	elseif quoi == "objet" and type(arg) == "string" and K.objet(arg) then
-		local lui = autre(t, j)
 		local o = t.offres[j]
 		local i = table.find(o.objets, arg)
 		if oui ~= true then
@@ -278,10 +262,10 @@ function Troc.demander(j: Player, quoi: any, arg: any, oui: any)
 				table.remove(o.objets, i)
 				changer(t)
 			end
-		elseif i or not Memoire.profil(j).styles[arg] then
+		elseif K.objet(arg).lie then
+			Reseau.a(j, "Message", "Cet objet ne s'échange pas : il est lié à toi")
+		elseif Progres.nombre(j, arg) <= combien(o, arg) then
 			return
-		elseif Memoire.profil(lui).styles[arg] then
-			Reseau.a(j, "Message", `{lui.DisplayName} l'a déjà`)
 		elseif #o.objets >= Troc.MAX then
 			Reseau.a(j, "Message", `{Troc.MAX} objets au plus`)
 		else

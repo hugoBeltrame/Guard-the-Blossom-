@@ -12,25 +12,25 @@ Compagnon.PORTEE = 16 -- il attaque ce qui s'approche à cette distance du joueu
 local TRAJET = 0.5 -- le temps d'aller jusqu'au butin
 
 type Etat = { butin: number, coup: number } -- prochains instants où il peut agir
-local etats: { [Player]: Etat } = setmetatable({}, { __mode = "k" }) :: any
+local etats: { [string]: { [Player]: Etat } } = { compagnon = setmetatable({}, { __mode = "k" }) :: any, compagnon2 = setmetatable({}, { __mode = "k" }) :: any }
 
--- `loin` : le butin le plus proche hors de portée du joueur, à `distance` ; `prendre` le met dans son sac
-function Compagnon.tic(j: Player, pos: Vector3, loin: BasePart?, distance: number, prendre: (Player, BasePart) -> ())
-	local s = S.porte(j, "compagnon")
+-- Un joueur peut en avoir deux (`place` : compagnon ou compagnon2)
+local function agir(place: string, j: Player, pos: Vector3, loin: BasePart?, distance: number, prendre: (Player, BasePart) -> ())
+	local s = S.porte(j, place)
 	local h = j.Character and j.Character:FindFirstChildOfClass("Humanoid")
 	if not s or not h or h.Health <= 0 then
 		return
 	end
 	local t = os.clock()
-	local e = etats[j]
+	local e = etats[place][j]
 	if not e then
 		e = { butin = 0, coup = 0 }
-		etats[j] = e
+		etats[place][j] = e
 	end
-	if loin and distance < s.flair and t >= e.butin then
+	if loin and not loin:GetAttribute("Pris") and distance < s.flair and t >= e.butin then
 		e.butin = t + 1
 		loin:SetAttribute("Pris", true) -- un seul compagnon par butin
-		Reseau.effet("Compagnon", j, "ramasse", loin.Position)
+		Reseau.effet("Compagnon", j, "ramasse", loin.Position, place)
 		task.delay(TRAJET, function()
 			if loin.Parent and j.Parent then
 				prendre(j, loin)
@@ -42,9 +42,16 @@ function Compagnon.tic(j: Player, pos: Vector3, loin: BasePart?, distance: numbe
 		local v = Insectes.proche(pos, Compagnon.PORTEE)
 		if v then
 			e.coup = t + s.pause
-			Reseau.effet("Compagnon", j, "attaque", v.pos)
+			Reseau.effet("Compagnon", j, "attaque", v.pos, place)
 			task.delay(0.4, Insectes.blesser, v, s.griffe)
 		end
+	end
+end
+
+-- `loin` : le butin le plus proche hors de portée du joueur, à `distance` ; `prendre` le met dans son sac
+function Compagnon.tic(j: Player, pos: Vector3, loin: BasePart?, distance: number, prendre: (Player, BasePart) -> ())
+	for place in etats do
+		agir(place, j, pos, loin, distance, prendre)
 	end
 end
 

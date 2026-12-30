@@ -12,6 +12,7 @@ local Achats = require(script.Achats)
 local Chute = require(script.Chute)
 local Combat = require(script.Combat)
 local Construction = require(script.Construction)
+local Droits = require(script.Droits)
 local Inventaire = require(script.Inventaire)
 local Lobby = require(script.Lobby)
 local Marchand = require(script.Marchand)
@@ -24,6 +25,7 @@ local Troc = require(script.Troc)
 local Tuto = require(script.Tuto)
 local Voyage = require(script.Voyage)
 
+Achats.chance = Partie.chance
 local prive = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 local prets: { [Player]: boolean } = {}
 
@@ -151,6 +153,9 @@ Reseau.quand("Pret", limiter(2, function(j)
 	end
 	Progres.envoyer(j)
 	Reseau.a(j, "Etat", "reglages", Memoire.profil(j).reglages)
+	task.spawn(function()
+		Reseau.a(j, "Etat", "hasard", Droits.hasard(j))
+	end)
 	prets[j] = true
 	if Partie.active then
 		Partie.accueillir(j)
@@ -180,6 +185,9 @@ Reseau.quand("OuvrirBox", limiter(2, Progres.box))
 Reseau.quand("Skin", limiter(6, Progres.skin))
 Reseau.quand("AcheterRobux", limiter(2, Achats.demander))
 Reseau.quand("PrendreCadeau", limiter(2, Progres.prendre))
+Reseau.quand("PrendreTemps", limiter(2, Progres.prendreTemps))
+Reseau.quand("PrendrePasse", limiter(5, Progres.prendrePasse))
+Reseau.quand("Recycler", limiter(5, Progres.recycler))
 Reseau.quand("Troc", limiter(12, Troc.demander))
 Reseau.quand("QuitterGroupe", limiter(4, Lobby.quitter))
 Reseau.quand("Frapper", limiter(12, enJeu(Combat.frapper)))
@@ -390,6 +398,17 @@ if RunService:IsStudio() then
 		elseif code == "tableaux" then
 			-- (combien de faux noms, de 0 à 10)
 			Tableaux.essai(...)
+		elseif code == "temps" then
+			-- (joueur, minutes) : comme s'il jouait depuis plus longtemps aujourd'hui
+			local j, m = ...
+			local p = Memoire.profil(j).presence
+			p.depart -= m * 60
+			Progres.envoyer(j)
+		elseif code == "saison" then
+			-- (joueur, points)
+			local j, n = ...
+			Progres.saison(j, n)
+			Progres.envoyer(j)
 		elseif code == "pieces" then
 			local j, n = ...
 			Memoire.changer(j, { pieces = n })

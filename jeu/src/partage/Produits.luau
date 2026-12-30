@@ -8,4 +8,15 @@ return {
 	BoxDragon = { id = 3753446096, prix = 49 },
 	BoxCeleste = { id = 3753446167, prix = 99 },
 	BoxPremium = { id = 3753687552, prix = 99 },
+	-- à créer : ce sont tous des produits développeur ; le serveur retient ceux qui ne s'achètent qu'une fois
+	VIP = { id = 0, prix = 249 },
+	PackDepart = { id = 0, prix = 79 },
+	PiecesDouble = { id = 0, prix = 349 },
+	Compagnon2 = { id = 0, prix = 199 },
+	Pieces500 = { id = 0, prix = 49 },
+	Pieces1500 = { id = 0, prix = 129 },
+	Pieces4000 = { id = 0, prix = 299 },
+	Boost = { id = 0, prix = 39 },
+	SecondeChance = { id = 0, prix = 49 },
+	Passe1 = { id = 0, prix = 199 },
 } :: { [string]: Produit }

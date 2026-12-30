@@ -36,6 +36,12 @@ function Arbre.soigner(n: number)
 	end
 end
 
+-- La seconde chance : il repart avec cette part de sa vie
+function Arbre.ranimer(k: number)
+	Arbre.pv = Arbre.max * k
+	dire()
+end
+
 function Arbre.neuf()
 	Arbre.pv = Arbre.max
 	dire()

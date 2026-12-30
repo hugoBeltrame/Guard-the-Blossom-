@@ -10,6 +10,8 @@ local Memoire = {}
 
 export type Profil = {
 	pieces: number, niveaux: { [string]: number }, insectes: { [string]: boolean }, tuto: boolean,
+	doubles: { [string]: number }, -- skins et compagnons en plus du premier
+	presence: { jour: number, depart: number, pris: number }, -- cadeaux de temps de jeu : le jour, le temps total à son début, et ceux déjà pris
 	styles: { [string]: boolean }, -- achetés ou gagnés ; dans `reste`, false : donné à un autre joueur
 	porte: { [string]: string }, -- famille -> style porté, "" pour rien
 	cadeau: { n: number, date: number }, -- cadeaux du jour déjà pris, et jour du dernier
@@ -32,7 +34,7 @@ type Fiche = {
 local fiches: { [Player]: Fiche } = {}
 
 local function vide(): Profil
-	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, temps = 0, fini = 0, credits = {}, achats = {}, reglages = {} }
+	return { pieces = 0, niveaux = {}, insectes = {}, tuto = false, styles = {}, doubles = {}, presence = { jour = 0, depart = 0, pris = 0 }, porte = {}, cadeau = { n = 0, date = 0 }, record = 0, temps = 0, fini = 0, credits = {}, achats = {}, reglages = {} }
 end
 
 local function coffre(): DataStore?
@@ -59,6 +61,17 @@ local function ajouter(p: Profil, plus: Profil, reste: boolean?)
 	p.tuto = p.tuto or plus.tuto
 	for id, a in plus.styles do
 		p.styles[id] = if a then true elseif reste then false else nil :: any
+	end
+	for id, n in plus.doubles do
+		p.doubles[id] = (p.doubles[id] or 0) + n
+		if p.doubles[id] == 0 then
+			p.doubles[id] = nil
+		end
+	end
+	if plus.presence.jour > p.presence.jour then
+		p.presence = table.clone(plus.presence)
+	elseif plus.presence.jour == p.presence.jour and plus.presence.jour > 0 then
+		p.presence = { jour = p.presence.jour, depart = math.min(p.presence.depart, plus.presence.depart), pris = math.max(p.presence.pris, plus.presence.pris) }
 	end
 	for famille, id in plus.porte do
 		p.porte[famille] = id
@@ -99,6 +112,15 @@ local function relire(brut: any): Profil
 			for id in brut.styles do
 				p.styles[id] = true
 			end
+		end
+		if type(brut.doubles) == "table" then
+			for id, n in brut.doubles do
+				p.doubles[id] = n
+			end
+		end
+		local pr = brut.presence
+		if type(pr) == "table" and type(pr.jour) == "number" and type(pr.depart) == "number" and type(pr.pris) == "number" then
+			p.presence = { jour = pr.jour, depart = pr.depart, pris = pr.pris }
 		end
 		if type(brut.porte) == "table" then
 			for famille, id in brut.porte do
@@ -178,7 +200,7 @@ end
 
 type Ajout = {
 	pieces: number?, niveaux: { [string]: number }?, insectes: { [string]: boolean }?, tuto: boolean?,
-	styles: { [string]: boolean }?, porte: { [string]: string }?, cadeau: { n: number, date: number }?, record: number?, fini: number?,
+	styles: { [string]: boolean }?, doubles: { [string]: number }?, presence: { jour: number, depart: number, pris: number }?, porte: { [string]: string }?, cadeau: { n: number, date: number }?, record: number?, fini: number?,
 	credits: { [string]: number }?, achats: { [string]: boolean }?, reglages: { [string]: any }?,
 }
 function Memoire.changer(j: Player, plus: Ajout)
@@ -186,7 +208,7 @@ function Memoire.changer(j: Player, plus: Ajout)
 	if f then
 		local p: Profil = {
 			pieces = plus.pieces or 0, niveaux = plus.niveaux or {}, insectes = plus.insectes or {}, tuto = plus.tuto == true,
-			styles = plus.styles or {}, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0, temps = 0, fini = plus.fini or 0,
+			styles = plus.styles or {}, doubles = plus.doubles or {}, presence = plus.presence or { jour = 0, depart = 0, pris = 0 }, porte = plus.porte or {}, cadeau = plus.cadeau or { n = 0, date = 0 }, record = plus.record or 0, temps = 0, fini = plus.fini or 0,
 			credits = plus.credits or {}, achats = plus.achats or {}, reglages = plus.reglages or {},
 		}
 		ajouter(f.vu, p)
@@ -209,7 +231,7 @@ end
 -- Secondes de jeu, à l'instant
 function Memoire.temps(j: Player): number
 	local f = fiches[j]
-	return if f and f.lu then f.vu.temps + math.floor(os.clock() - f.depuis) else 0
+	return if f and Memoire.sur(j) then f.vu.temps + math.floor(os.clock() - f.depuis) else 0
 end
 
 -- Garde ce qui a changé ; attend que ce soit fait

@@ -4,31 +4,20 @@
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
-local PolicyService = game:GetService("PolicyService")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 local Produits = require(RS.Jeu.Produits)
 local Reseau = require(RS.Jeu.Reseau)
 local Chute = require(script.Parent.Chute)
+local Droits = require(script.Parent.Droits)
 local Memoire = require(script.Parent.Memoire)
 local Progres = require(script.Parent.Progres)
 local K: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Skins)
 
-local Achats = {}
+local O: any = require(StarterPlayer.StarterPlayerScripts.MenusBlossom.Offres)
 
--- Certains pays interdisent les box au hasard payantes. Sans réponse de Roblox, on ne vend pas.
-local droits: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local function hasardPermis(j: Player): boolean
-	if droits[j] == nil then
-		local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, j)
-		if not ok then
-			return false
-		end
-		droits[j] = info.ArePaidRandomItemsRestricted == false
-	end
-	return droits[j]
-end
+local Achats = { chance = nil :: { ouverte: () -> boolean, attendre: (Player) -> (), utiliser: (Player) -> boolean }? } -- chance : posé par Partie
 
 local function utiliser(j: Player): boolean
 	if (Memoire.profil(j).credits.Respawn or 0) < 1 or not Chute.aTerre(j) then
@@ -49,6 +38,14 @@ local function donner(j: Player, nom: string, recu: string)
 			Progres.envoyer(j)
 			Reseau.a(j, "Message", "Ton respawn est gardé pour la prochaine fois")
 		end
+	elseif nom == "SecondeChance" then
+		Memoire.changer(j, { credits = { SecondeChance = 1 }, achats = achats })
+		if not (Achats.chance and Achats.chance.utiliser(j)) then
+			Reseau.a(j, "Message", "Ta seconde chance est gardée pour une prochaine partie")
+		end
+		Progres.envoyer(j)
+	elseif not K.parBox[nom] then
+		Progres.article(j, nom, achats)
 	else
 		local theme, arme, double = Progres.tirer(j, K.parBox[nom], { achats = achats })
 		Reseau.a(j, "Box", nom, theme, arme, double)
@@ -65,7 +62,19 @@ function Achats.demander(j: Player, nom: any)
 		if not Chute.aTerre(j) or utiliser(j) then
 			return
 		end
-	elseif not hasardPermis(j) then
+	elseif nom == "SecondeChance" then
+		local c = Achats.chance
+		if not c or not c.ouverte() or c.utiliser(j) then
+			return
+		end
+		c.attendre(j) -- le temps de payer
+	elseif not K.parBox[nom] then
+		-- déjà à lui : on ne le revend pas
+		if Progres.possede(j, nom) and (nom == O.saison.passe or O.article[nom] and O.article[nom].unique) then
+			Reseau.a(j, "Message", "Tu l'as déjà !")
+			return
+		end
+	elseif not Droits.hasard(j) then
 		Reseau.a(j, "Message", "Cette box n'est pas disponible dans ton pays")
 		return
 	end
