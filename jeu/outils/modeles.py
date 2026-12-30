@@ -44,6 +44,7 @@ import box as B  # noqa: E402
 import joueur as J  # noqa: E402
 import mouvements as M  # noqa: E402
 import skins as SK  # noqa: E402
+from animations import elan  # noqa: E402
 
 
 def rbx(v):
@@ -151,7 +152,8 @@ def exporter(nom):
         fabrique, anims = COM.CATALOGUE[nom]
         m = fabrique()
         modeles = [(nom, m)]
-        poses = {a: COM.echantillonner(m, n, fn) for a, (n, fn, _) in anims.items()}
+        # oreilles et queue suivent la tête et le corps avec un temps de retard
+        poses = {a: elan(m, COM.echantillonner(m, n, fn), lambda os: os.startswith(("Oreille", "Queue", "Eventail", "Sac")), b) for a, (n, fn, b) in anims.items()}
         extra = f"vole={str(nom in COM.G.VOLANTS).lower()},"
         fiche = {"modeles": {nom: {"taille_studs": mesurer(m), "bas_du_corps_studs": round(min(p[2] for p in m.blocs) * m.taille, 1)}},
                  "animations": {a: {"duree_s": round(n / IPS, 3), "boucle": b} for a, (n, _, b) in anims.items()}}
