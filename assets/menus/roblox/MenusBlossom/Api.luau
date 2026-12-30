@@ -85,6 +85,22 @@ end
 Api.insecte = function(_id: string): { [string]: number }
 	return { vie = 0.4, degats = 0.3, allure = 0.6 }
 end
+-- À remplacer par le jeu : les chiffres d'une arme, d'une tourelle, d'un piège ou d'un mur (voir client/Fiches)
+Api.arsenal = function(id: string): any
+	local M = script.Parent
+	for _, f in (require(M.Donnees) :: any).familles do
+		for _, r in f.liste do
+			if r.id == id then
+				return if f.id == "materiaux" then { genre = "materiau", mots = {}, stats = {} }
+					else { genre = ({ armes = "melee", tourelles = "sol", pieges = "piege", murs = "mur" } :: any)[f.id], mots = { { "POISON", "#4a8a2a" } }, court = "42", stats = {
+						{ nom = "DÉGÂTS", texte = "42", part = 0.7, couleur = "#ff6a7a" }, { nom = "VITESSE", texte = "1,8/s", part = 0.9, couleur = "#ffc53a" },
+						{ nom = "PORTÉE", texte = "12", part = 0.3, couleur = "#6ad0ff" }, { nom = "TOUCHE", texte = "4", part = 0.5, couleur = "#8fdc5a" },
+					} }
+			end
+		end
+	end
+	return { genre = "materiau", mots = {}, stats = {} }
+end
 -- À remplacer par le jeu : dit si un panneau peut s'ouvrir maintenant
 Api.peutOuvrir = function(_nom: string): boolean return true end
 

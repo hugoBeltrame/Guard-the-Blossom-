@@ -1,6 +1,6 @@
 --!strict
 -- Le lobby : quatre cercles sur l'île volante, et un cinquième pour le tuto. On entre dans un cercle pour créer un groupe ou le rejoindre,
--- et la partie part sur un serveur privé dès que le groupe est complet.
+-- et la partie part sur un serveur privé cinq secondes après que le groupe est complet.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -20,11 +20,14 @@ local Lobby = { ouvert = false, surPlace = nil :: ((string) -> ())? }
 type Place = { cadre: Frame, ombre: Frame, photo: ImageLabel }
 type Zone = { pos: Vector3, taille: number?, amis: boolean, -- amis : réservé aux amis du premier joueur
 	mode: string, -- la difficulté choisie (voir Donnees.modes)
-	joueurs: { Player }, depart: boolean, texte: TextLabel, places: { Place }, colorer: (boolean) -> (), tuto: boolean }
+	joueurs: { Player }, depart: boolean,
+	compte: number?, tour: number, -- secondes avant le départ, quand le groupe est complet ; numéro de ce compte à rebours
+	 texte: TextLabel, places: { Place }, colorer: (boolean) -> (), tuto: boolean }
 local zones: { Zone } = {}
 local dans: { [Player]: Zone } = {}
 local dossier: Folder? = nil
 local RAYON = 8.5
+local ATTENTE = 5 -- secondes entre le groupe complet et le départ
 
 local function dire(z: Zone)
 	if z.tuto then
@@ -40,11 +43,15 @@ local function dire(z: Zone)
 	end
 	for j, autre in dans do
 		if autre == z then
-			Reseau.a(j, "Etat", "groupe", if table.find(z.joueurs, j) then etat else nil)
+			local dedans = table.find(z.joueurs, j) ~= nil
+			Reseau.a(j, "Etat", "groupe", if dedans then etat else nil)
+			Reseau.a(j, "Etat", "depart", if dedans then z.compte else nil)
 		end
 	end
 	if z.depart then
 		z.texte.Text = "C'EST PARTI !"
+	elseif z.compte then
+		z.texte.Text = `DÉPART DANS\n{z.compte}`
 	elseif z.taille then
 		local n = #z.joueurs
 		z.texte.Text = `{n} {if n > 1 then "JOUEURS" else "JOUEUR"} SUR {z.taille}\n{Donnees.mode[z.mode].nom}{if z.amis then " - AMIS" else ""}`
@@ -98,6 +105,22 @@ local function partir(z: Zone)
 	dire(z)
 end
 
+-- Le groupe est complet : cinq secondes pour se préparer. Si quelqu'un sort du cercle, tout s'arrête.
+local function compter(z: Zone)
+	z.tour += 1
+	local tour = z.tour
+	for n = ATTENTE, 1, -1 do
+		z.compte = n
+		dire(z)
+		task.wait(1)
+		if z.tour ~= tour or z.compte ~= n then
+			return
+		end
+	end
+	z.compte = nil
+	partir(z)
+end
+
 local function sortir(j: Player)
 	local z = dans[j]
 	if not z then
@@ -107,6 +130,12 @@ local function sortir(j: Player)
 	local i = table.find(z.joueurs, j)
 	if i then
 		table.remove(z.joueurs, i)
+		if z.compte then
+			z.compte = nil
+			for _, autre in z.joueurs do
+				Reseau.a(autre, "Message", `{j.DisplayName} est sorti : le départ est annulé`)
+			end
+		end
 		if #z.joueurs == 0 then
 			z.taille, z.amis, z.mode = nil, false, "facile"
 		end
@@ -138,7 +167,7 @@ local function rejoindre(j: Player, z: Zone)
 		table.insert(z.joueurs, j)
 		dire(z)
 		if #z.joueurs == z.taille then
-			task.spawn(partir, z)
+			task.spawn(compter, z)
 		end
 	end
 end
@@ -248,7 +277,7 @@ local function construire()
 		for n = 1, if tuto then 0 else 6 do
 			places[n] = place(gui)
 		end
-		zones[i] = { pos = pos, taille = nil, amis = false, mode = "facile", joueurs = {}, depart = false, texte = texte, places = places, colorer = colorer, tuto = tuto }
+		zones[i] = { pos = pos, taille = nil, amis = false, mode = "facile", joueurs = {}, depart = false, tour = 0, texte = texte, places = places, colorer = colorer, tuto = tuto }
 		dire(zones[i])
 	end
 	Tableaux.poser(d)

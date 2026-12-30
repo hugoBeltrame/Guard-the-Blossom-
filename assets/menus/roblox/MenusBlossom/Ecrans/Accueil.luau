@@ -21,6 +21,26 @@ return function(parent: Frame, menus: any)
 		Anim.pulser(bourse, 0.2)
 	end)
 
+	-- le groupe est complet : les cinq secondes avant le départ, en grand
+	local compte = UI.cadre(cadre, vl / 2, menus.marges.h + 40, 150, 58, nil, 8)
+	compte.AnchorPoint = Vector2.new(0.5, 0.5)
+	UI.encart(compte, 0, 0, 150, 58, 1)
+	UI.texte(compte, "LA PARTIE COMMENCE", 75, 8, C.rosePale, 6, "milieu", 6)
+	local chiffre = UI.texte(compte, "5", 75, 19, C.or_, 24, "milieu", 6)
+	local reste = UI.cadre(compte, 8, 49, 134, 3, C.or_, 6)
+	local function departChange(n: number?)
+		compte.Visible = n ~= nil
+		if n then
+			chiffre.poser(tostring(n))
+			Anim.pulser(compte, 0.18)
+			UI.son("clic")
+			reste.Size = UDim2.fromOffset(134 * n / 5, 3)
+			Anim.vers(reste, 1, { Size = UDim2.fromOffset(134 * (n - 1) / 5, 3) }, Anim.lineaire)
+		end
+	end
+	Etat.quand(cadre, "depart", departChange)
+	departChange(Etat.v.depart)
+
 	-- de petites images et leur nom : on voit le lobby, pas les boutons
 	local cote = if menus.tactile then 25 else 18
 	local liste = {

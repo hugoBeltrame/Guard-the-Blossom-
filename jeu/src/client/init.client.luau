@@ -32,6 +32,7 @@ local Mort = require(script.Mort)
 local Sol = require(script.Sol)
 local Sons = require(script.Sons)
 local Tableaux = require(script.Tableaux)
+local Fiches = require(script.Fiches)
 local Vitrine = require(script.Vitrine)
 local Skins: any = require(Menus:WaitForChild("Skins"))
 require(script.Effets)
@@ -383,6 +384,7 @@ Insectes.phase = function(objet: string)
 	Api.annoncer("phase", objet)
 end
 Api.modele3d = Vitrine.creer
+Api.arsenal = Fiches
 -- les barres de l'index : un boss a mille fois la vie d'une fourmi, on compare donc les ordres de grandeur
 Api.insecte = function(id: string): { [string]: number }
 	local f = Catalogue[id]

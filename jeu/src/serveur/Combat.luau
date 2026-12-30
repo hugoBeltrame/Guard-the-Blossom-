@@ -29,17 +29,25 @@ local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, di
 		if a.genre == "vent" then
 			Reseau.effet("Vent", origine, plat, a.portee)
 		end
-		local touche = false
+		local pris: { { v: Insectes.Vivant, d: number } } = {}
 		for _, v in table.clone(Insectes.vivants) do
 			local e = (v.pos - origine) * PLAT
 			local d = e.Magnitude - v.rayon
 			local haut = math.abs(v.pos.Y + v.fiche.taille.Y / 2 - origine.Y) - v.fiche.taille.Y / 2
 			if d < a.portee and haut < 9 and (d < 1.5 or e.Unit:Dot(plat) > cosinus) then
-				touche = true
-				Insectes.blesser(v, degats * (if v.fiche.vole then a.anti_air or 1 else 1), a.effet, recul)
+				table.insert(pris, { v = v, d = d })
 			end
 		end
-		if not touche and a.genre == "coup" then
+		-- les plus proches prennent tout le coup, la foule derrière beaucoup moins
+		table.sort(pris, function(x: { d: number }, y: { d: number })
+			return x.d < y.d
+		end)
+		for i, p in pris do
+			local plein = i <= (a.cibles or math.huge)
+			local k = (if p.v.fiche.vole then a.anti_air or 1 else 1) * (if plein then 1 else E.COUP_LARGE)
+			Insectes.blesser(p.v, degats * k, if plein then a.effet else nil, if plein then recul else nil)
+		end
+		if #pris == 0 and a.genre == "coup" then
 			-- la pioche ne sert qu'aux rochers, et il n'y a qu'elle pour les casser
 			local n = Monde.viser(origine, plat, a.portee, function(tag)
 				return (tag == "Pierre") == (a.pierre ~= nil)

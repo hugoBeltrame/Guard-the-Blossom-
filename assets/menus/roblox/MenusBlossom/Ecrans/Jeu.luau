@@ -321,7 +321,7 @@ return function(parent: Frame, menus: any)
 
 	------------------------------------------------------------ boutons
 	local liste = {
-		{ "ic_sac", "sac", "violet" }, { "ic_marteau", "lieu", "violet" },
+		{ "ic_sac", "sac", "violet" }, -- la table et le trou ont leur bouton au milieu, quand on est à côté
 		{ "ic_mur", "construction", "rose" }, { "ic_couronne", "boutique", "or_" }, { "ic_rouage", "pause", "violet" },
 	}
 	for i, b in liste do
@@ -331,14 +331,10 @@ return function(parent: Frame, menus: any)
 			x, y = mg + 6 + (i - 1) * 31, mh + 52
 		end
 		local bt = UI.bouton(cadre, "", -40, y, if doigt then 28 else 22, if doigt then 26 else 20, function()
-			if b[2] == "lieu" then
-				menus.lieu()
-			else
-				menus.ouvrir(b[2])
-			end
+			menus.ouvrir(b[2])
 		end, { style = b[3], icone = b[1], z = 4 })
 		Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(x, y) }, Anim.elan, 0.3 + i * 0.07)
-		UI.repere(if b[2] == "lieu" then "boutonLieu" else b[2], bt.cadre)
+		UI.repere(b[2], bt.cadre)
 		local touche = menus.touche(b[2])
 		if touche then
 			UI.texte(bt.cadre, touche, 28, 7, C.blanc, 6, "gauche", 6)

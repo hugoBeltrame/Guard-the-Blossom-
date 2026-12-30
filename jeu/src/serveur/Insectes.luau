@@ -31,6 +31,8 @@ export type Vivant = {
 	transforme: number, -- pendant sa transformation, un boss encaisse presque tout
 	effets: { [string]: { fin: number, tic: number, force: number } },
 	recul: Vector3,
+	ancre: number, -- résistance au recul, de 0 à 0,85 ; elle s'en va en quelques secondes
+	pousse: number, -- dernière fois qu'on l'a repoussé
 	butin: number,
 }
 Insectes.vivants = {} :: { Vivant }
@@ -96,7 +98,7 @@ function Insectes.creer(id: string, chemin: { Vector3 }, force: number): Vivant
 		allure = s.allure * (if elite then E.ELITE.allure else 1) * (0.92 + math.random() * 0.16)
 			* (if Insectes.special == "lune" then 1.2 elseif Insectes.special == "pluie" and fiche.vole then 0.7 else 1),
 		chemin = chemin, etape = 2, decale = Vector3.new(cote, 0, cote), rayon = rayon,
-		occupe = 0, coups = 0, etat = "", mort = false, furie = false, transforme = 0, effets = {}, recul = Vector3.zero,
+		occupe = 0, coups = 0, etat = "", mort = false, furie = false, transforme = 0, effets = {}, recul = Vector3.zero, ancre = 0, pousse = 0,
 		butin = (if elite then E.ELITE.butin else 1) * (if Insectes.special == "lune" then 2 elseif Insectes.special == "brume" then 1.5 else 1),
 	}
 	v.pos += Vector3.new(0, altitude(v), 0)
@@ -153,7 +155,12 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 	v.piece:SetAttribute("Pv", math.max(0, v.pv / v.max))
 	Reseau.effet("Degats", v.pos + Vector3.new(0, v.fiche.taille.Y, 0), math.ceil(n))
 	if recul then
-		v.recul += recul * (if v.fiche.boss then 0.08 else 4 / (2 + v.rayon))
+		-- repoussé plusieurs fois de suite, il s'accroche au sol : on ne peut plus tenir une vague à distance sans fin
+		local t = os.clock()
+		v.ancre = math.max(0, v.ancre - (t - v.pousse) * 0.22)
+		v.pousse = t
+		v.recul += recul * (if v.fiche.boss then 0.08 else 4 / (2 + v.rayon)) * (1 - v.ancre)
+		v.ancre = math.min(0.85, v.ancre + 0.4)
 	end
 	if effet == "feu" and Insectes.special == "pluie" then
 		effet = nil -- la pluie éteint le feu

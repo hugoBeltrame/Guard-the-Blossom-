@@ -175,7 +175,7 @@ function Demo.lancer()
 				return
 			end
 		end
-		for n = 3, 1, -1 do
+		for n = 5, 1, -1 do
 			Etat.changer("depart", n)
 			task.wait(1)
 			if moi ~= groupe then
