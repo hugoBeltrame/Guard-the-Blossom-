@@ -62,7 +62,7 @@ Reseau.quand("Etat", function(cle: string, valeur: any)
 	if cle == "troc" and valeur and Api.base() == nil and Api.calque() ~= "echange" then
 		-- une demande arrive, ou la nôtre est acceptée : l'écran s'ouvre, sauf si on fait autre chose
 		if valeur.etat == "invite" and Api.calque() ~= nil then
-			Message(`{valeur.nom} veut échanger : ouvre ÉCHANGER`, 5)
+			Message(`{valeur.nom} veut échanger : ouvre ton INVENTAIRE`, 5)
 		else
 			Api.ouvrir("echange")
 		end

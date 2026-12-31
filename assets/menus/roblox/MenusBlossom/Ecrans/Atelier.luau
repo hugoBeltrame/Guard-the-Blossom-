@@ -7,6 +7,7 @@ local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
+local SousMenu = require(M.SousMenu)
 local UI = require(M.UI)
 local C = UI.C
 local hex = Color3.fromHex
@@ -53,9 +54,12 @@ end
 
 return function(parent: Frame, menus: any, arg: any)
 	local voir = arg == "voir" or Api.base() ~= "jeu"
-	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if voir then "L'ARSENAL" else "TABLE D'ASSEMBLAGE")
+	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if voir then "INDEX" else "TABLE D'ASSEMBLAGE")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
+	if voir then
+		SousMenu.poser(c, menus, "index", "atelier")
+	end
 	local doigt = menus.tactile
 
 	local familles: { Donnees.Famille } = {}

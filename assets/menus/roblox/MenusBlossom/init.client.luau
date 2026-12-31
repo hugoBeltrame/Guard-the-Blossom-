@@ -18,6 +18,7 @@ local Etat = require(script.Etat)
 local Guidage = require(script.Guidage)
 local Offres = require(script.Offres)
 local Retour = require(script.Retour)
+local SousMenu = require(script.SousMenu)
 local Transition = require(script.Transition)
 local UI = require(script.UI)
 
@@ -393,10 +394,10 @@ UserInputService.InputBegan:Connect(function(input, pris)
 			for nom, touche in Config.touchesLobby do
 				if input.KeyCode ~= touche then
 					continue
-				elseif calque and calque.nom == nom then
+				elseif calque and SousMenu.contient(nom, calque.nom) then
 					menus.fermer()
 				else
-					menus.ouvrir(nom)
+					menus.ouvrir(SousMenu.page(nom))
 				end
 			end
 		end
@@ -560,13 +561,9 @@ UserInputService.InputBegan:Connect(function(input)
 		return
 	end
 	if base.nom == nil then
-		if k == K.boutique then
-			menus.ouvrir("boutique")
-		else
-			for _, nom in { "carnet", "styles", "cadeau", "echange", "inventaire", "passe", "atelier" } do
-				if k == K[nom] then
-					menus.ouvrir(nom)
-				end
+		for _, nom in { "index", "styles", "cadeau", "inventaire", "passe" } do
+			if k == K[nom] then
+				menus.ouvrir(SousMenu.page(nom))
 			end
 		end
 		return

@@ -41,6 +41,7 @@ Etat.v = {
 	chance = nil :: { s: number, par: string? }?, -- l'arbre est tombé : secondes pour lui offrir une seconde chance
 	porte = {} :: { [string]: string }, -- famille -> style porté ; "skin_<arme>" -> thème
 	familleStyle = "box", -- dernier onglet ouvert dans la boutique
+	index = "atelier", -- dernière page ouverte dans l'index : "atelier" (l'arsenal) ou "carnet" (les créatures)
 	familleInventaire = "tout", -- dernier onglet ouvert dans l'inventaire
 	robux = {} :: { [string]: number }, -- produit -> prix ; 0 : pas encore en vente ; absent : interdit ici
 	credits = {} :: { [string]: number }, -- déjà payés, pas encore utilisés

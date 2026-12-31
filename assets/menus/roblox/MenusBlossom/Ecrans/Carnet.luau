@@ -7,6 +7,7 @@ local Api = require(M.Api)
 local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
+local SousMenu = require(M.SousMenu)
 local UI = require(M.UI)
 local C = UI.C
 local hex = Color3.fromHex
@@ -44,15 +45,21 @@ local function decor(ou: Instance, l: number, h: number, quel: string, sol: numb
 end
 
 return function(parent: Frame, menus: any)
-	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, "INDEX DES INSECTES")
+	-- pendant la partie, il s'ouvre tout seul depuis la pause ; ailleurs, c'est une page de l'index
+	local seul = Api.base() == "jeu"
+	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if seul then "CRÉATURES" else "INDEX")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
 	local doigt = menus.tactile
 
 	-- combien on en a découvert
-	local compte = UI.texte(c, "", 14, 13, C.or_, 8)
-	UI.cadre(c, 13, 23, 74, 5, C.encre, 2)
-	local jauge = UI.cadre(c, 14, 24, 0, 3, C.vert, 3)
+	local xc = if seul then 14 else 300
+	local compte = UI.texte(c, "", xc, 13, C.or_, 8)
+	UI.cadre(c, xc - 1, 23, 74, 5, C.encre, 2)
+	local jauge = UI.cadre(c, xc, 24, 0, 3, C.vert, 3)
+	if not seul then
+		SousMenu.poser(c, menus, "index", "carnet")
+	end
 
 	local LC, HC, PAR = 66, 60, 3
 	local yl = if doigt then 53 else 49

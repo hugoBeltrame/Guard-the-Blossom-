@@ -7,6 +7,7 @@ local Etat = require(M.Etat)
 local Api = require(M.Api)
 local Particules = require(M.Particules)
 local Skins = require(M.Skins)
+local SousMenu = require(M.SousMenu)
 local UI = require(M.UI)
 local Vignette = require(M.Vignette)
 local C = UI.C
@@ -30,8 +31,9 @@ return function(parent: Frame, menus: any)
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
 	local doigt = menus.tactile
-	UI.piece(c, 20, 17, 4)
-	local solde = UI.texte(c, "", 28, 13, C.or_, 8)
+	SousMenu.poser(c, menus, "inventaire", "inventaire")
+	UI.piece(c, 312, 17, 4)
+	local solde = UI.texte(c, "", 320, 13, C.or_, 8)
 
 	local LC, HC, PAR = 66, 60, 3
 	local yl = if doigt then 53 else 49

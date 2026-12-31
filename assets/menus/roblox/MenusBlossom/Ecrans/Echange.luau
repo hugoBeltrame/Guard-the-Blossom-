@@ -8,6 +8,7 @@ local Api = require(M.Api)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local Skins = require(M.Skins)
+local SousMenu = require(M.SousMenu)
 local UI = require(M.UI)
 local Vignette = require(M.Vignette)
 local C = UI.C
@@ -29,7 +30,7 @@ local function modele(place: Frame, page: Frame, o: Skins.Objet)
 end
 
 return function(parent: Frame, menus: any)
-	local p = UI.panneau(parent, menus.vl, menus.vh, 436, 214, "ÉCHANGER")
+	local p = UI.panneau(parent, menus.vl, menus.vh, 436, 214, "ÉCHANGE")
 	local c = p.contenu
 	local page: Frame
 	local etat = "" -- ce qui est dessiné en ce moment
@@ -48,6 +49,7 @@ return function(parent: Frame, menus: any)
 	local presents = ""
 	local function liste()
 		neuve()
+		SousMenu.poser(page, menus, "inventaire", "echange")
 		local autres = {}
 		for _, j in Players:GetPlayers() do
 			if j ~= Players.LocalPlayer then

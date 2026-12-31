@@ -8,6 +8,7 @@ local Donnees = require(M.Donnees)
 local Etat = require(M.Etat)
 local Equipe = require(M.Equipe)
 local Particules = require(M.Particules)
+local SousMenu = require(M.SousMenu)
 local UI = require(M.UI)
 local UserInputService = game:GetService("UserInputService")
 local C = UI.C
@@ -18,6 +19,15 @@ return function(parent: Frame, menus: any)
 	local doigt = menus.tactile -- sur téléphone : gros boutons, et un bouton pour frapper
 	local mg, mh, md, mb = menus.marges.g, menus.marges.h, menus.marges.d, menus.marges.b
 	local cadre = UI.cadre(parent, 0, 0, vl, vh)
+
+	-- sur téléphone, les compteurs sont plus petits : l'écran est au jeu
+	local function petit(f: Instance, k: number)
+		if doigt then
+			local e = Instance.new("UIScale")
+			e.Scale = k
+			e.Parent = f
+		end
+	end
 
 	-- bord rouge quand l'arbre est touché
 	local alerte = UI.cadre(cadre, 0, 0, vl, vh, nil, 1)
@@ -43,6 +53,7 @@ return function(parent: Frame, menus: any)
 
 	------------------------------------------------------------ vie du sakura
 	local vie = UI.cadre(cadre, mg + 5, -60, 170, 44, nil, 3)
+	petit(vie, 0.75)
 	Anim.vers(vie, 0.6, { Position = UDim2.fromOffset(mg + 5, mh + 4) }, Anim.elan, 0.1)
 	local med = UI.cadre(vie, 20, 21, 40, 40, nil, 4)
 	med.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -117,6 +128,7 @@ return function(parent: Frame, menus: any)
 	local lc = 132
 	local cad = UI.cadre(cadre, vl / 2, -50, lc, 46, nil, 3)
 	cad.AnchorPoint = Vector2.new(0.5, 0)
+	petit(cad, 0.8)
 	Anim.vers(cad, 0.6, { Position = UDim2.fromOffset(vl / 2, 4) }, Anim.elan, 0.2)
 	local piste = UI.encart(cad, 0, 0, lc, 30, 2)
 	local ciel = UI.cadre(piste, 3, 3, lc - 6, 24, nil, 1)
@@ -233,11 +245,12 @@ return function(parent: Frame, menus: any)
 	------------------------------------------------------------ joueurs et ressources
 	-- les têtes et leur vie, juste au-dessus des ressources
 	Equipe(cadre, vl - md - 5, mh + 4)
-	local yr = mh + 38
+	local yr, pas = mh + 38, if doigt then 14 else 19
 	local puces: { [string]: any } = {}
 	for i, id in Donnees.base do
-		local p = UI.cadre(cadre, vl + 70, yr + (i - 1) * 19, 58, 16, nil, 3)
-		Anim.vers(p, 0.5, { Position = UDim2.fromOffset(vl - md - 63, yr + (i - 1) * 19) }, Anim.elan, 0.25 + i * 0.07)
+		local p = UI.cadre(cadre, vl + 70, yr + (i - 1) * pas, 58, 16, nil, 3)
+		petit(p, 0.75)
+		Anim.vers(p, 0.5, { Position = UDim2.fromOffset(vl - md - (if doigt then 48 else 63), yr + (i - 1) * pas) }, Anim.elan, 0.25 + i * 0.07)
 		UI.encart(p, 6, 1, 52, 14, 1)
 		local ic = UI.imageC(p, "obj_" .. id, 7, 8, 6)
 		local tx = UI.texte(p, "0", 53, 4, C.blanc, 8, "droite", 6)
@@ -320,32 +333,50 @@ return function(parent: Frame, menus: any)
 	choixChange(Etat.v.choix)
 
 	------------------------------------------------------------ boutons
-	local liste = {
+	local liste: { { string } } = {
 		{ "ic_sac", "sac", "violet" }, -- la table et le trou ont leur bouton au milieu, quand on est à côté
 		{ "ic_mur", "construction", "rose" }, { "ic_couronne", "boutique", "or_" }, { "ic_coeur", "temps", "rose" }, { "ic_rouage", "pause", "violet" },
 	}
+	-- au doigt, deux boutons seulement : construire, et un rouage qui déplie les autres
+	local plies: { UI.Bouton } = {}
+	local ouvert = false
+	local function deplier(oui: boolean)
+		ouvert = oui
+		for i, bt in plies do
+			bt.cadre.Visible = oui
+			if oui then
+				Anim.surgir(bt.cadre, 0.03 * i)
+			end
+		end
+	end
+	local yb = mh + 42
+	if doigt then
+		liste = { liste[2], liste[1], liste[3], liste[4], { "ic_porte", "pause", "violet" } }
+		local rouage = UI.bouton(cadre, "", mg + 6 + 31, yb, 28, 26, function()
+			deplier(not ouvert)
+		end, { style = "violet", icone = "ic_rouage", z = 4, petales = false })
+		SousMenu.pastille(rouage.cadre, 21, function()
+			return not ouvert and menus.tempsPret()
+		end)
+	end
 	for i, b in liste do
-		-- au doigt, une ligne sous la vie : le bas à gauche est au pouce qui fait marcher
 		local x, y = mg + 6, mh + 56 + (i - 1) * 27
 		if doigt then
-			x, y = mg + 6 + (i - 1) * 31, mh + 52
+			x, y = mg + 6 + (if i == 1 then 0 else i * 31), yb
 		end
-		local bt = UI.bouton(cadre, "", -40, y, if doigt then 28 else 22, if doigt then 26 else 20, function()
+		local bt = UI.bouton(cadre, "", if doigt then x else -40, y, if doigt then 28 else 22, if doigt then 26 else 20, function()
+			deplier(false)
 			menus.ouvrir(b[2])
-		end, { style = b[3], icone = b[1], z = 4 })
-		Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(x, y) }, Anim.elan, 0.3 + i * 0.07)
+		end, { style = b[3], icone = b[1], z = 4 } :: any)
+		if doigt and i > 1 then
+			bt.cadre.Visible = false
+			table.insert(plies, bt)
+		elseif not doigt then
+			Anim.vers(bt.cadre, 0.5, { Position = UDim2.fromOffset(x, y) }, Anim.elan, 0.3 + i * 0.07)
+		end
 		UI.repere(b[2], bt.cadre)
 		if b[2] == "temps" then
-			-- la pastille rouge saute quand un cadeau de temps de jeu attend
-			local point = UI.cadre(bt.cadre, 16, -4, 9, 9, nil, 12)
-			UI.bloc(point, 0, 0, 9, 9, C.encre, 1)
-			UI.bloc(point, 1, 1, 7, 7, C.rouge, 2)
-			UI.texte(point, "!", 5, 2, C.blanc, 6, "milieu", 3)
-			Anim.boucle(point, function(t)
-				point.Visible = menus.tempsPret()
-				point.Position = UDim2.fromOffset(16, -4 - math.abs(math.sin(t * 4)) * 3)
-				return false
-			end)
+			SousMenu.pastille(bt.cadre, if doigt then 21 else 16, menus.tempsPret)
 		end
 		local touche = menus.touche(b[2])
 		if touche then
@@ -356,11 +387,12 @@ return function(parent: Frame, menus: any)
 	-- à côté de la table ou du trou, une seule touche pour les deux
 	local toucheLieu = menus.touche("lieu")
 	local invite: UI.Bouton
-	invite = UI.bouton(cadre, "", vl / 2 - 80, vh - mb - (if doigt then 82 else 74), 160, if doigt then 26 else 18, function()
+	local li = if doigt then 124 else 160
+	invite = UI.bouton(cadre, "", vl / 2 - li / 2, vh - mb - 74, li, if doigt then 22 else 18, function()
 		menus.lieu()
 	end, { style = "or_", z = 4, petales = false })
 	UI.repere("lieu", invite.cadre)
-	local texteInvite = UI.texte(invite.corps, "", 80, if doigt then 9 else 5, C.blanc, 8, "milieu", 8)
+	local texteInvite = UI.texte(invite.corps, "", li / 2, if doigt then 7 else 5, C.blanc, 8, "milieu", 8)
 	local function lieuChange()
 		local l = Etat.v.lieu
 		invite.cadre.Visible = l ~= nil

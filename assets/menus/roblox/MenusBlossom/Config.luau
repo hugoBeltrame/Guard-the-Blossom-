@@ -38,12 +38,9 @@ return {
 	touchesLobby = {
 		cadeau = Enum.KeyCode.C,
 		styles = Enum.KeyCode.B, -- la boutique
-		boutique = Enum.KeyCode.U,
-		carnet = Enum.KeyCode.N, -- pas I : Roblox s'en sert pour le zoom
-		echange = Enum.KeyCode.G,
+		index = Enum.KeyCode.N, -- pas I : Roblox s'en sert pour le zoom
 		inventaire = Enum.KeyCode.E,
 		passe = Enum.KeyCode.P,
-		atelier = Enum.KeyCode.J, -- l'arsenal
 	} :: { [string]: Enum.KeyCode },
 
 	-- À la manette. Le coup part avec la gâchette droite (RT), RB et LB changent d'outil ou de pièce.
@@ -55,13 +52,11 @@ return {
 		pause = Enum.KeyCode.DPadRight,
 		nuit = Enum.KeyCode.DPadDown,
 		-- dans le lobby
-		carnet = Enum.KeyCode.DPadRight,
+		index = Enum.KeyCode.DPadRight,
 		styles = Enum.KeyCode.DPadUp,
 		cadeau = Enum.KeyCode.DPadDown,
-		echange = Enum.KeyCode.ButtonX,
 		inventaire = Enum.KeyCode.ButtonY,
 		passe = Enum.KeyCode.ButtonR1,
-		atelier = Enum.KeyCode.ButtonL1,
 		fermer = Enum.KeyCode.ButtonB,
 		valider = Enum.KeyCode.ButtonA,
 		frapper = Enum.KeyCode.ButtonR2,
