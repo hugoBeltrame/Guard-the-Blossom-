@@ -204,7 +204,7 @@ return function(parent: Frame, menus: any)
 	end
 	passerChange()
 	-- la nuit spéciale, annoncée dès le matin
-	local ls = 150
+	local ls = if doigt then 176 else 150
 	local badge = UI.cadre(cad, lc / 2, 0, ls, 13, nil, 1)
 	badge.AnchorPoint = Vector2.new(0.5, 0)
 	UI.encart(badge, 0, 0, ls, 13, 1)
