@@ -95,6 +95,7 @@ return function(parent: Frame, menus: any, arg: any)
 		{ "JOUER", "rose", "ic_fleche", menus.lobby },
 		{ "BOUTIQUE", "or_", "ic_couronne", function() menus.ouvrir("styles") end },
 		{ "ARSENAL", "violet", "ic_epee", function() menus.ouvrir("atelier", "voir") end },
+		{ "CRÉATURES", "violet", "ic_insecte", function() menus.ouvrir("carnet") end },
 		{ "RÉGLAGES", "violet", "ic_rouage", function() menus.ouvrir("reglages") end },
 	} :: { { any } }
 	local y = 120 + dy

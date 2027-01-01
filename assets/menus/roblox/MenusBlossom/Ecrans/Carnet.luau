@@ -45,7 +45,9 @@ local function decor(ou: Instance, l: number, h: number, quel: string, sol: numb
 end
 
 return function(parent: Frame, menus: any)
-	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, "INDEX")
+	-- dans le lobby, c'est une page de l'index, à côté de l'arsenal ; depuis l'écran titre, il s'ouvre seul
+	local lobby = Api.base() == nil
+	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if lobby then "INDEX" else "CRÉATURES")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
 	local doigt = menus.tactile
@@ -55,7 +57,9 @@ return function(parent: Frame, menus: any)
 	local compte = UI.texte(c, "", xc, 13, C.or_, 8)
 	UI.cadre(c, xc - 1, 23, 74, 5, C.encre, 2)
 	local jauge = UI.cadre(c, xc, 24, 0, 3, C.vert, 3)
-	SousMenu.poser(c, menus, "index", "carnet")
+	if lobby then
+		SousMenu.poser(c, menus, "index", "carnet")
+	end
 
 	local LC, HC, PAR = 64, 60, 3
 	local yl = if doigt then 53 else 49
@@ -142,9 +146,9 @@ return function(parent: Frame, menus: any)
 
 		if not connu then
 			UI.paragraphe(fiche, if d.mode then `Tue-le une première fois : il arrive en difficulté {string.lower(Donnees.mode[d.mode].nom)}.` else "Tue cet insecte une première fois pour le découvrir.", 92, 128, 172, C.blanc, 6, "milieu")
-			UI.texte(fiche, "Récompense", 46, 160, C.mauve, 6)
-			UI.piece(fiche, 116, 163, 4)
-			UI.texte(fiche, "+" .. A.decouverte(d), 124, 159, C.or_, 8)
+			UI.texte(fiche, "Récompense", if doigt then 36 else 46, if doigt then 163 else 160, C.mauve, 6)
+			UI.piece(fiche, 116, if doigt then 166 else 163, 4)
+			UI.texte(fiche, "+" .. A.decouverte(d), 124, if doigt then 162 else 159, C.or_, 8)
 			return
 		end
 		-- vie, force et vitesse, sur huit crans
