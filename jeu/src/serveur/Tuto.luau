@@ -218,6 +218,9 @@ local function vague(moi: number): boolean
 	Partie.dire("terriers", { long })
 	task.wait(3)
 	for i, id in VAGUE do
+		if sautee == #ETAPES + 1 or not Partie.encore(moi) then
+			break
+		end
 		-- les derniers sont plus solides : la tourelle ne fait pas tout, le joueur donne des coups d'épée
 		Insectes.creer(id, chemin, if i > 3 then 1.5 else 0.7)
 		task.wait(1.2)
