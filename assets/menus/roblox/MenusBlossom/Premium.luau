@@ -60,10 +60,10 @@ return function(page: Frame, menus: any): () -> ()
 		Anim.apres(vue, 0.04 * i, function()
 			image(vue, page, a.id, L - 8, 33)
 		end)
-		UI.texte(carte, a.nom, L / 2, 36, C.or_, UI.tient(a.nom, L - 4), "milieu", 6)
+		UI.texte(carte, a.nom, L / 2, 34, C.or_, UI.tient(a.nom, L - 4), "milieu", 6)
 		for k = 1, 2 do
 			if a.lignes[k] then
-				UI.texte(carte, a.lignes[k], L / 2, 35 + k * 8, C.blanc, UI.tient(a.lignes[k], L - 4), "milieu", 6)
+				UI.texte(carte, a.lignes[k], L / 2, 34 + k * 8, C.blanc, UI.tient(a.lignes[k], L - 4), "milieu", 6)
 			end
 		end
 		local h = if menus.tactile then 17 else 15

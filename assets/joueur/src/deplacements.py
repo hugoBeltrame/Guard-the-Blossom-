@@ -213,15 +213,19 @@ def tous():
     return {"Marche": (m, bm), "Course": (c, bc), "Repos": repos(), "Saut": en_l_air(False), "SautCourse": en_l_air(True)}, {"Marche": lm, "Course": lc}
 
 
+APPUIS = {"Marche": MARCHE["appui"], "Course": COURSE["appui"]}
+
+
 def ecrire():
     clips, longueurs = tous()
     t = ["--!strict", "-- Généré par assets/joueur/src/deplacements.py : ne pas modifier à la main.",
          "-- Par articulation, les angles x, y, z de chaque image, en millièmes de radian. « Bassin » : son décalage, en millièmes de jambe.",
          "-- `pas` : ce que parcourt un pas complet, en jambes.",
+         "-- `appui` : la part du pas où le pied reste au sol.",
          "return {"]
     for nom, (r, b) in clips.items():
         t.append(f"\t{nom} = {{")
-        t.append(f"\t\timages = {len(b)}, pas = {longueurs.get(nom, 0) / JAMBE:.3f},")
+        t.append(f"\t\timages = {len(b)}, pas = {longueurs.get(nom, 0) / JAMBE:.3f}, appui = {APPUIS.get(nom, 1)},")
         t.append("\t\tBassin = { " + ", ".join(str(round(v * 1000)) for p in b for v in p) + " },")
         for os in OS:
             t.append(f"\t\t{os} = {{ " + ", ".join(str(round(math.radians(v) * 1000)) for p in r[os] for v in p) + " },")
