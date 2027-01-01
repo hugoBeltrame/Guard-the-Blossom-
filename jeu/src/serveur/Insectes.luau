@@ -526,11 +526,30 @@ function Insectes.tic(dt: number)
 	end
 end
 
+-- Un boss est trop gros pour son terrier : il sort de terre devant l'entrée, là où on le voit
+local function devant(chemin: { Vector3 }, loin: number): { Vector3 }
+	for i = 1, #chemin - 1 do
+		local pas = chemin[i + 1] - chemin[i]
+		local d = (pas * PLAT).Magnitude
+		if d > loin then
+			local p = chemin[i] + pas * (loin / d)
+			local res = { Vector3.new(p.X, Navigation.pont(p.X, p.Z) or Grille.sol(p.X, p.Z) or p.Y, p.Z) }
+			table.move(chemin, i + 1, #chemin, 2, res)
+			return res
+		end
+		loin -= d
+	end
+	return chemin
+end
+
 -- Un terrier éloigné et ouvert cette nuit
 function Insectes.sortir(id: string, terriers: { number }, force: number)
 	local fiche = Catalogue[id]
 	local large = not fiche.vole and math.min(fiche.taille.X, fiche.taille.Z) / 2 >= Navigation.LARGE
 	local chemin = (if large then Monde.gros else Monde.chemins)[terriers[math.random(#terriers)]]
+	if fiche.boss then
+		chemin = devant(chemin, 20 + fiche.taille.Z / 2)
+	end
 	return Insectes.creer(id, chemin, force)
 end
 

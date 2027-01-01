@@ -224,15 +224,21 @@ function Cinema.boss(piece: BasePart, fiche: Catalogue.Fiche): boolean
 		return Vector3.new(p.X, math.max(sol + haut, ici + 2.5), p.Z)
 	end
 	-- de face si possible : on prend le premier côté d'où rien ne le cache
-	local choix, mieux = 0.5, 0
-	for _, a in { 0.5, -0.5, 0.9, -0.9, 0.1, 1.4, -1.4, 2.2, -2.2 } do
-		local sens = if a < 0 then 1 else -1
-		local c = coeur()
-		local note = math.min(libre(c, place(a, loin, t.Y * 0.16) - c), libre(c, place(a + sens * 0.5, loin * 0.8, t.Y * 0.55) - c))
-		if note > mieux + 0.02 then
-			choix, mieux = a, note
+	-- au ras du sol d'abord ; s'il y a des arbres ou des rochers partout, on regarde d'au-dessus
+	local choix, mieux, sur = 0.5, 0, 0
+	for _, plus in { 0, 0.9 } do
+		for _, a in { 0.5, -0.5, 0.9, -0.9, 0.1, 1.4, -1.4, 2.2, -2.2 } do
+			local sens = if a < 0 then 1 else -1
+			local c = coeur() + Vector3.new(0, t.Y * 0.4, 0)
+			local note = math.min(libre(c, place(a, loin, t.Y * (0.16 + plus)) - c), libre(c, place(a + sens * 0.5, loin * 0.8, t.Y * (0.55 + plus)) - c))
+			if note > mieux + 0.02 then
+				choix, mieux, sur = a, note, plus
+			end
+			if note >= 1 then
+				break
+			end
 		end
-		if note >= 1 then
+		if mieux > 0.75 then
 			break
 		end
 	end
@@ -248,7 +254,7 @@ function Cinema.boss(piece: BasePart, fiche: Catalogue.Fiche): boolean
 	lancer(duree, true, function(temps: number, dt: number): CFrame
 		-- au ras du sol pendant qu'il sort de terre, puis on monte et on s'approche de sa tête
 		local k = doux((temps - 0.4) / (duree - 1))
-		local p = place(choix + sens * 0.5 * k, loin * (1 - 0.2 * k), t.Y * (0.16 + 0.39 * k))
+		local p = place(choix + sens * 0.5 * k, loin * (1 - 0.2 * k), t.Y * (0.16 + sur + 0.39 * k))
 		local but = if piece.Parent then coeur() + Vector3.new(0, t.Y * (0.12 * k - 0.1), 0) else vise
 		vise = vise:Lerp(but, math.min(1, dt * 6))
 		for _, c in coups do
