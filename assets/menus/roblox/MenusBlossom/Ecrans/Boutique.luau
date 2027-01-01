@@ -15,7 +15,7 @@ return function(parent: Frame, menus: any)
 	UI.piece(c, 22, 19, 4)
 	local solde = UI.texte(c, "", 30, 15, C.or_, 8)
 
-	local page, hauteur = UI.liste(c, 10, 54, 400, 155)
+	local page, hauteur = UI.liste(c, 8, 54, 392, 155)
 	local onglets: { [string]: UI.Bouton } = {}
 	local lignes: { () -> () } = {}
 
@@ -29,9 +29,9 @@ return function(parent: Frame, menus: any)
 		local i = 0
 		for _, a in A.liste do
 			if a.famille == famille then
-				local ligne = UI.cadre(page, 0, i * 31, 400, 29, nil, 2)
+				local ligne = UI.cadre(page, 0, i * 31, 392, 29, nil, 2)
 				i += 1
-				UI.encart(ligne, 0, 0, 400, 29, 1)
+				UI.encart(ligne, 0, 0, 392, 29, 1)
 				UI.texte(ligne, a.nom, 9, 5, C.or_, 8, "gauche", 6)
 				UI.texte(ligne, a.texte, 9, 17, C.blanc, 6, "gauche", 6)
 				-- un petit carré par niveau
@@ -39,8 +39,8 @@ return function(parent: Frame, menus: any)
 				for n = 1, a.max do
 					crans[n] = UI.cadre(ligne, 144 + (n - 1) * 8, 6, 6, 6, C.nuit2, 6)
 				end
-				local effet = UI.texte(ligne, "", 322, 6, C.rosePale, 6, "droite", 6)
-				local achat = UI.bouton(ligne, "0", 328, if menus.tactile then 3 else 5, 64, if menus.tactile then 20 else 16, function()
+				local effet = UI.texte(ligne, "", 314, 6, C.rosePale, 6, "droite", 6)
+				local achat = UI.bouton(ligne, "0", 321, if menus.tactile then 3 else 5, 64, if menus.tactile then 20 else 16, function()
 					Api.actions.Acheter:emettre(a.id)
 				end, { style = "rose", z = 6 })
 				local piece = UI.piece(achat.corps, 10, if menus.tactile then 10 else 8, 8)

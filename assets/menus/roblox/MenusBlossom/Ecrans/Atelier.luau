@@ -54,10 +54,12 @@ end
 
 return function(parent: Frame, menus: any, arg: any)
 	local voir = arg == "voir" or Api.base() ~= "jeu"
-	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if voir then "INDEX" else "TABLE D'ASSEMBLAGE")
+	-- dans le lobby, c'est une page de l'index, à côté des créatures
+	local lobby = Api.base() == nil
+	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if lobby then "INDEX" elseif voir then "L'ARSENAL" else "TABLE D'ASSEMBLAGE")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
-	if voir then
+	if lobby then
 		SousMenu.poser(c, menus, "index", "atelier")
 	end
 	local doigt = menus.tactile
@@ -72,7 +74,7 @@ return function(parent: Frame, menus: any, arg: any)
 		end
 	end
 
-	local LC, HC, PAR = 66, 60, 3
+	local LC, HC, PAR = 64, 60, 3
 	local yl = if doigt then 53 else 49
 	local liste, hauteur = UI.liste(c, 12, yl, PAR * (LC + 3), 212 - yl)
 	local fiche = UI.encart(c, 228, 33, 184, 179, 3)

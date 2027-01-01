@@ -15,6 +15,7 @@ export type Options = {
 	face: number?, -- angle en degrés, depuis l'avant du modèle
 	contours: number?, -- un trait sombre puis un trait blanc autour : 4 ou 8 images de plus
 	haut: number?, -- hauteur du regard quand `face` est donné
+	fige: { any }?, -- { animation, seconde } : arrêté sur cet instant, par exemple une fleur grande ouverte
 	teinte: any?, -- les couleurs d'une fleur de la boutique
 	-- plusieurs modèles qui se suivent en boucle : { modèle, animation, secondes }. Le premier donne `id`, le plus grand le cadrage.
 	suite: { { any } }?,
@@ -176,7 +177,9 @@ local function creerDansPlan(cadre: GuiObject, id: string, o: Options): { jouer:
 			local atelier = Instance.new("WorldModel")
 			local vue = Modeles.creer(s[1], atelier, o.teinte, o.theme)
 			vue:placer(CFrame.identity)
-			if s[2] then
+			if o.fige then
+				vue:regler(o.fige[1], o.fige[2])
+			elseif s[2] then
 				vue:jouer(s[2])
 			end
 			local lot: Lot = { pieces = {}, cadres = {} }
@@ -255,7 +258,9 @@ function Vitrine.creer(cadre: GuiObject, id: string, options: Options?): { jouer
 		t = 0, centre = Vector3.zero, rayon = 1, demi = Vector3.one, etroit = 1, prete = false,
 	}
 	vue:placer(CFrame.identity)
-	if o.anim then
+	if o.fige then
+		vue:regler(o.fige[1], o.fige[2])
+	elseif o.anim then
 		vue:jouer(o.anim)
 	end
 	poser(m, 1)

@@ -46,6 +46,7 @@ Api.actions = {
 	Echanger = Signal.nouveau(), -- (numéro de l'offre du marchand)
 	Troc = Signal.nouveau(), -- ("inviter", joueur), ("accepter"), ("annuler"), ("objet", identifiant, oui), ("pieces", nombre) ou ("pret", oui)
 	PasserJour = Signal.nouveau(),
+	PasserEtape = Signal.nouveau(), -- (numéro de l'étape du tuto à sauter)
 	FaireTuto = Signal.nouveau(),
 	QuitterConstruction = Signal.nouveau(),
 	Rejouer = Signal.nouveau(),

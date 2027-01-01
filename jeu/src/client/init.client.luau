@@ -244,7 +244,7 @@ end)
 
 ------------------------------------------------------------ menus -> serveur
 local a = Api.actions
-for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "PrendreTemps", "PrendrePasse", "Recycler", "OuvrirBox", "Skin", "AcheterRobux", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "Lacher", "PasserJour", "FaireTuto", "Echanger", "Rejouer", "RetourLobby", "Reglage", "Troc" } do
+for _, nom in { "CreerGroupe", "QuitterGroupe", "Acheter", "Style", "PrendreCadeau", "PrendreTemps", "PrendrePasse", "Recycler", "OuvrirBox", "Skin", "AcheterRobux", "ChoisirCase", "Fabriquer", "Jeter", "ToutJeter", "Lacher", "PasserJour", "PasserEtape", "FaireTuto", "Echanger", "Rejouer", "RetourLobby", "Reglage", "Troc" } do
 	a[nom]:quand(function(...)
 		Reseau.demander(nom, ...)
 	end)

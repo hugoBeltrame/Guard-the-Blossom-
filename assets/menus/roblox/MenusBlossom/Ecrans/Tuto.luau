@@ -11,7 +11,7 @@ return function(parent: Frame, menus: any)
 	local p = UI.panneau(parent, menus.vl, menus.vh, 300, 178, "APPRENDRE À JOUER")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
-	UI.paragraphe(c, "Une petite partie guidée, en accéléré : récolte, fabrique, construis, améliore, puis survis à une première nuit.", 150, 40, 250, C.blanc, 8, "milieu")
+	UI.paragraphe(c, "Une petite partie guidée, en accéléré : fabrique une épée, pose un mur et une tourelle, puis survis à une première nuit.", 150, 40, 250, C.blanc, 8, "milieu")
 	for i, nom in { "obj_bois", "ic_marteau", "ic_trou", "ic_mur", "ic_insecte" } do
 		local im = UI.objet(c, nom, 150 + (i - 3) * 40, 100, 24, 4)
 		Anim.boucle(im, function(t)

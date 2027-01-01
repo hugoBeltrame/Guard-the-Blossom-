@@ -5,10 +5,9 @@ local Api = require(M.Api)
 local UI = require(M.UI)
 
 return function(parent: Frame, menus: any)
-	local p = UI.panneau(parent, menus.vl, menus.vh, 220, 186, "PAUSE")
+	local p = UI.panneau(parent, menus.vl, menus.vh, 220, 151, "PAUSE")
 	local choix = {
 		{ "REPRENDRE", "rose", "ic_fleche", menus.fermer },
-		{ "CRÉATURES", "violet", "ic_insecte", function() menus.ouvrir("carnet") end },
 		{ "RÉGLAGES", "violet", "ic_rouage", function() menus.ouvrir("reglages") end },
 		{ "QUITTER", "rouge", "ic_porte", function()
 			Api.actions.RetourLobby:emettre()

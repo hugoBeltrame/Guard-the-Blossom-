@@ -1,8 +1,10 @@
 --!strict
--- La partie guidée, lancée d'office la première fois : une étape à la fois, puis une toute petite nuit. Le temps ne presse pas et on ne peut pas perdre.
+-- La partie guidée, lancée d'office la première fois : une étape à la fois, puis une toute petite nuit.
+-- Rien ne peut la bloquer : on ne demande que ce qui sert, ce qui manque arrive tout seul, et PASSER saute l'étape.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Reseau = require(RS.Jeu.Reseau)
+local Donnees: any = require(game:GetService("StarterPlayer").StarterPlayerScripts.MenusBlossom.Donnees)
 local Construction = require(script.Parent.Construction)
 local Insectes = require(script.Parent.Insectes)
 local Inventaire = require(script.Parent.Inventaire)
@@ -19,7 +21,8 @@ type Etape = {
 	guide: { string }, -- ce que l'écran éclaire (voir MenusBlossom/Guidage)
 	but: ((Player) -> Vector3?)?, -- là où pointe la flèche
 	compte: (Player) -> (number, number), -- fait, à faire
-	avant: (() -> ())?,
+	aide: ((Player) -> ())?, -- appelée sans arrêt : donne ce qui manque pour finir l'étape
+	passer: ((Player) -> ())?, -- ce qu'on reçoit quand on saute l'étape
 	nuit: boolean?, -- montre le bouton « NUIT »
 }
 
@@ -40,9 +43,44 @@ local function proche(tag: string): (Player) -> Vector3?
 		return choix
 	end
 end
-local function sac(id: string, n: number): (Player) -> (number, number)
+-- Ce que coûte l'épée, du bois brut aux planches : on ne fait jamais récolter plus
+local EPEE = Donnees.recettes.EpeePetale.cout
+local PLANCHE = Donnees.recettes.planche
+local BOIS = math.ceil(EPEE.planche / PLANCHE.donne) * PLANCHE.cout.bois
+local PIERRE = EPEE.pierre
+
+local function dispo(j: Player, id: string): number
+	return Inventaire.compte(j, id) + (Inventaire.trou[id] or 0)
+end
+local function epee(j: Player): boolean
+	return Inventaire.compte(j, "EpeePetale") > 0
+end
+-- Complète le sac du joueur jusqu'à `n`
+local function completer(j: Player, id: string, n: number)
+	local manque = n - dispo(j, id)
+	if manque > 0 then
+		Inventaire.ajouter(j, id, manque)
+	end
+end
+-- Le trou a toujours de quoi payer cette construction
+local function payer(id: string): (Player) -> ()
+	return function(_)
+		local don: { [string]: number } = {}
+		for m, n in Donnees.recettes[id].cout do
+			local manque = n - (Inventaire.trou[m] or 0)
+			if manque > 0 then
+				don[m] = manque
+			end
+		end
+		if next(don) then
+			Inventaire.offrir(don)
+		end
+	end
+end
+-- Une ressource à récolter ; l'avoir déjà transformée compte aussi
+local function recolte(id: string, n: number): (Player) -> (number, number)
 	return function(j)
-		return Inventaire.compte(j, id), n
+		return if epee(j) or dispo(j, "planche") >= EPEE.planche and id == "bois" then n else dispo(j, id), n
 	end
 end
 
@@ -61,98 +99,95 @@ local function surChemin(distance: number): Vector3
 	end
 	return choix
 end
-local vue = false -- le joueur est allé voir d'où vient la vague
 
 local VAGUE = { "Fourmi", "Fourmi", "Fourmi", "Chenille", "Fourmi", "Fourmi" }
+local VAGUE_MAX = 75 -- secondes : ensuite, les derniers insectes s'en vont
 
 local ETAPES: { Etape } = {
 	{
 		titre = "COUPE DU BOIS", texte = "@frapper", icone = "obj_bois", guide = { "outil", "HachePierre" },
-		but = proche("Bois"), compte = sac("bois", 12),
+		but = proche("Bois"), compte = recolte("bois", BOIS),
 	},
 	{
 		titre = "CASSE DE LA PIERRE", texte = "@frapper", icone = "obj_pierre", guide = { "outil", "PiochePierre" },
-		but = proche("Pierre"), compte = sac("pierre", 6),
-	},
-	{
-		titre = "COUPE UN BUISSON", texte = "@frapper", icone = "obj_feuille", guide = { "outil", "HachePierre" },
-		but = proche("Feuille"), compte = sac("feuille", 8),
-	},
-	{
-		titre = "COUPE DU CHANVRE", texte = "@frapper", icone = "obj_corde", guide = { "outil", "HachePierre" },
-		but = proche("Corde"), compte = sac("corde", 4),
+		but = proche("Pierre"), compte = recolte("pierre", PIERRE),
 	},
 	{
 		titre = "FAIS DES PLANCHES", texte = "VA À LA TABLE", icone = "obj_planche", guide = { "fabriquer", "planche", "materiaux" },
-		but = laTable, compte = sac("planche", 2),
+		but = laTable,
+		compte = function(j)
+			return if epee(j) then EPEE.planche else dispo(j, "planche"), EPEE.planche
+		end,
+		aide = function(j)
+			completer(j, "bois", math.ceil((EPEE.planche - dispo(j, "planche")) / PLANCHE.donne) * PLANCHE.cout.bois)
+		end,
 	},
 	{
 		titre = "FAIS UNE ÉPÉE", texte = "VA À LA TABLE", icone = "ars_EpeePetale", guide = { "fabriquer", "EpeePetale", "armes" },
-		but = laTable, compte = sac("EpeePetale", 1),
+		but = laTable,
+		compte = function(j)
+			return Inventaire.compte(j, "EpeePetale"), 1
+		end,
+		aide = function(j)
+			if not epee(j) then
+				for m, n in EPEE do
+					completer(j, m, n)
+				end
+			end
+		end,
+		passer = function(j)
+			Inventaire.ajouter(j, "EpeePetale", 1)
+		end,
 	},
 	{
 		titre = "REMPLIS LE TROU", texte = "VA AU TROU", icone = "ic_trou", guide = { "trou" },
 		but = function()
 			return Monde.trou
 		end,
-		compte = function()
+		compte = function(j)
 			local n = 0
 			for _, k in Inventaire.trou do
 				n += k
 			end
 			return math.min(n, 1), 1
 		end,
-	},
-	{
-		titre = "D'OÙ VIENT LA VAGUE ?", texte = "SUIS LA FLÈCHE", icone = "ic_insecte", guide = { "regarder" },
-		avant = function()
-			vue = false
-			Partie.dire("terriers", { Monde.chemins[1] })
-			Reseau.tous("Message", "La colonne rouge :\nle terrier des insectes.\nLes flèches rouges : leur chemin.", 9)
-		end,
-		but = function()
-			return surChemin(105)
-		end,
-		compte = function(j)
-			local c = j.Character
-			local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if r and ((r.Position - surChemin(105)) * Vector3.new(1, 0, 1)).Magnitude < 22 then
-				vue = true
-			end
-			return if vue then 1 else 0, 1
+		aide = function(j)
+			-- toujours quelque chose à y jeter
+			completer(j, "bois", 10)
 		end,
 	},
 	{
-		titre = "POSE TROIS MURS", icone = "ars_MurBois", guide = { "construire", "MurBois", "murs" },
+		titre = "POSE UN MUR", icone = "ars_MurBois", guide = { "construire", "MurBois", "murs" },
 		but = function()
-			return surChemin(85) -- en travers de leur chemin
+			return surChemin(70) -- en travers de leur chemin
 		end,
-		avant = function()
-			Inventaire.offrir({ bois = 40, feuille = 40, corde = 12, pierretaillee = 10 })
-		end,
+		aide = payer("MurBois"),
 		compte = function()
-			return Construction.faits.murs, 3
+			return Construction.faits.murs, 1
 		end,
 	},
 	{
-		titre = "POSE UNE TOURELLE", texte = "VISE LE SOL OU L'AIR", icone = "ars_CracheGraines", guide = { "construire", "CracheGraines", "tourelles" },
+		titre = "POSE UNE TOURELLE", icone = "ars_CracheGraines", guide = { "construire", "CracheGraines", "tourelles" },
+		aide = payer("CracheGraines"),
 		compte = function()
 			return Construction.faits.tourelles, 1
 		end,
 	},
 	{
-		titre = "AMÉLIORE UN MUR", icone = "ic_marteau", guide = { "ameliorer" },
-		compte = function()
-			return Construction.faits.ameliorations, 1
-		end,
-	},
-	{
-		titre = "PASSE LE JOUR", icone = "lune", guide = { "nuit" }, nuit = true,
+		titre = "LANCE LA NUIT", icone = "lune", guide = { "nuit" }, nuit = true,
 		compte = function()
 			return if nuitDemandee then 1 else 0, 1
 		end,
 	},
 }
+
+-- Le bouton PASSER : l'étape `n` est sautée (le numéro évite de sauter la suivante avec un clic en retard)
+local sautee = 0
+function Tuto.passer(n: any)
+	if type(n) == "number" then
+		sautee = n
+	end
+end
 
 function Tuto.demanderNuit()
 	nuitDemandee = true
@@ -178,31 +213,41 @@ local function vague(moi: number): boolean
 		Insectes.creer(id, chemin, 0.7)
 		task.wait(1.2)
 	end
-	while #Insectes.vivants > 0 do
+	local debut = os.clock()
+	while #Insectes.vivants > 0 and os.clock() - debut < VAGUE_MAX and sautee ~= #ETAPES + 1 do
 		task.wait(0.3)
 		if not Partie.encore(moi) then
 			return false
 		end
 	end
+	Insectes.vider()
 	return true
 end
 
 function Tuto.derouler(moi: number)
-	nuitDemandee = false
+	nuitDemandee, sautee = false, 0
 	Partie.dire("jour", 1)
 	task.wait(1)
 	for i, e in ETAPES do
-		if e.avant then
-			e.avant()
-		end
-		local vu = ""
+		local vu, mieux = "", 0
 		while Partie.encore(moi) do
 			local j = Players:GetPlayers()[1]
 			if not j then
 				return
 			end
+			if sautee == i then
+				if e.passer then
+					e.passer(j)
+				end
+				break
+			end
+			if e.aide then
+				e.aide(j)
+			end
+			-- ce qui a été fait reste fait, même dépensé entre-temps
 			local fait, total = e.compte(j)
-			fait = math.min(fait, total)
+			mieux = math.max(mieux, math.min(fait, total))
+			fait = mieux
 			local but = if e.but then e.but(j) else nil
 			local cle = `{fait} {but}`
 			if cle ~= vu then
@@ -211,7 +256,7 @@ function Tuto.derouler(moi: number)
 			end
 			if fait >= total then
 				Reseau.tous("Bravo")
-				task.wait(0.8)
+				task.wait(0.5)
 				break
 			end
 			task.wait(0.3)

@@ -135,10 +135,10 @@ function Grille.hauteur(id: string, i: number, j: number, tour: number): (number
 	if bas < -0.5 then
 		return nil, if haut < -0.5 then "Impossible de construire dans l'eau" else "Ça dépasserait dans le vide"
 	elseif haut - bas > (if Grille.genre(id) == "case" then 1.1 else CASE + 0.1) then
-		-- un mur peut suivre une marche : il part du bas et s'enfonce dans le bloc du haut
 		return nil, "Le sol n'est pas plat"
 	end
-	return bas, nil
+	-- au bord d'un bloc, la pièce se pose dessus, jamais en bas
+	return haut, nil
 end
 
 -- Ce qu'on ne détruit jamais en construisant : l'arbre, les ressources, le trou, la table, les terriers et le pont

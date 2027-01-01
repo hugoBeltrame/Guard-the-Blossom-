@@ -244,6 +244,11 @@ Reseau.quand("PasserJour", limiter(3, enJeu(function(j)
 		Partie.passerJour(j)
 	end
 end)))
+Reseau.quand("PasserEtape", limiter(3, enJeu(function(_, n)
+	if Partie.tuto then
+		Tuto.passer(n)
+	end
+end)))
 -- « Je sais jouer » : on ne propose plus le tuto
 Reseau.quand("TutoVu", limiter(1, function(j)
 	Memoire.finirTuto(j)

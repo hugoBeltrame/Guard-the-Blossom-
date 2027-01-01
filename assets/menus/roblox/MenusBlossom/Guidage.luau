@@ -1,5 +1,6 @@
 --!strict
--- Le tuto à l'écran : une consigne très courte, et tout devient gris sauf l'endroit où il faut cliquer.
+-- Le tuto à l'écran : une consigne très courte, et l'écran s'assombrit un peu autour de l'endroit où il faut cliquer.
+-- Rien n'est jamais bloqué : on peut cliquer ailleurs, et PASSER saute l'étape.
 local GuiService = game:GetService("GuiService")
 local M = script.Parent
 local Anim = require(M.Anim)
@@ -106,13 +107,6 @@ local GUIDES = {
 		end
 		return nil, dehors("CLIQUE SUR TON MUR", "TOUCHE TON MUR")
 	end,
-	-- marcher jusqu'à la flèche
-	regarder = function(): (string?, string?)
-		if Api.calque() then
-			return fermer()
-		end
-		return nil, nil
-	end,
 	nuit = function(): (string?, string?)
 		if Api.calque() then
 			return fermer()
@@ -126,12 +120,12 @@ return function(parent: Instance, menus: any)
 	local cadre = UI.cadre(parent, 0, 0, vl, vh, nil, 50)
 	cadre.Name = "Guidage"
 
-	-- quatre volets gris autour du trou de lumière ; ils arrêtent les clics
+	-- quatre volets gris autour du trou de lumière ; les clics passent à travers
 	local volets: { Frame } = {}
 	for i = 1, 4 do
 		volets[i] = UI.cadre(cadre, 0, 0, 0, 0, C.noir, 1)
-		volets[i].BackgroundTransparency = 0.3
-		volets[i].Active = true
+		volets[i].BackgroundTransparency = 0.5
+		volets[i].Active = false
 	end
 	local bords: { Frame } = {}
 	for i = 1, 4 do
@@ -176,6 +170,13 @@ return function(parent: Instance, menus: any)
 	local fond = UI.cadre(panneau, 0, 0, L, H, nil, 1)
 	local compte: UI.Texte?, jauge: Frame?, aide: UI.Texte?
 	local etape = -1
+	local lp, hp = if menus.tactile then 70 else 58, if menus.tactile then 20 else 14
+	UI.bouton(panneau, "PASSER", if menus.tactile then 0 else L - lp, H + 3, lp, hp, function()
+		local e = v.tuto
+		if e then
+			Api.actions.PasserEtape:emettre(e.n)
+		end
+	end, { style = "violet", taille = 6, z = 8, petales = false }).cadre.Selectable = false
 
 	local function dessiner()
 		local e = v.tuto

@@ -37,9 +37,10 @@ function V.modele(place: Frame, page: Instance, o: Skins.Objet, options: any?)
 		r.anim, r.face, r.zoom = "Repos", -26, r.zoom or 1.2
 		return Api.modele3d(place, o.style.modele, r)
 	end
-	r.anim, r.face, r.haut = "Repos", -24, 0.22
+	-- la grande fleur, ouverte et vue d'un peu haut : c'est d'elle qu'on ressort
+	r.fige, r.tourne, r.face, r.haut, r.zoom = { "Eclosion", 2.2 }, 0.05, -24, 0.9, 1.45
 	r.teinte = { id = o.id, tons = o.style.tons, selon = { ["#d768c4"] = 1, ["#ff9fe0"] = 2, ["#ffd0f3"] = 3 } }
-	return Api.modele3d(place, "Bouton", r)
+	return Api.modele3d(place, "Fleur", r)
 end
 
 function V.pastille(ou: Instance, s: string, x: number, y: number, couleur: string, z: number): number

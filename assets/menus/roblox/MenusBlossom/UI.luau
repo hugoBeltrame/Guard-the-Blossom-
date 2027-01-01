@@ -527,7 +527,82 @@ function UI.robux(parent: Instance, x: number, y: number, taille: number, z: num
 	return t
 end
 
--- Barre de défilement verticale : renvoie le cadre à remplir et la fonction qui fixe sa hauteur
+-- Une grosse barre de défilement qu'on attrape à la souris ou au doigt. `large` : elle est couchée.
+-- Renvoie la fonction à appeler quand la taille du contenu change.
+local GlisseUIS = game:GetService("UserInputService")
+function UI.glissiere(s: ScrollingFrame, parent: Instance, x: number, y: number, l: number, h: number, large: boolean): () -> ()
+	local rail = Instance.new("TextButton")
+	rail.Name, rail.Text, rail.AutoButtonColor, rail.Selectable = "Glissiere", "", false, false
+	rail.BackgroundColor3, rail.BorderSizePixel = C.encre, 0
+	rail.Position, rail.Size, rail.ZIndex = xy(x, y), xy(l, h), 6
+	rail.Parent = parent
+	UI.cadre(rail, 1, 1, l - 2, h - 2, C.nuit2, 1)
+	local curseur = UI.cadre(rail, 1, 1, l - 2, h - 2, hex("#c9781f"), 2)
+	local clair = UI.cadre(curseur, 0, 0, l - 2, h - 3, C.or_, 1)
+	local crans: { Frame } = {}
+	for i = 1, 3 do
+		crans[i] = UI.cadre(curseur, 0, 0, if large then 1 else l - 6, if large then h - 6 else 1, hex("#c9781f"), 2)
+	end
+	local long = (if large then l else h) - 2
+	local lc = long -- longueur du curseur
+	-- CanvasPosition est en vrais pixels : on compare des proportions
+	local function reste(): number
+		local d = s.AbsoluteCanvasSize - s.AbsoluteSize
+		return math.max(0, if large then d.X else d.Y)
+	end
+	local function suivre()
+		local max = reste()
+		local tout = if large then s.AbsoluteCanvasSize.X else s.AbsoluteCanvasSize.Y
+		local vu = if large then s.AbsoluteSize.X else s.AbsoluteSize.Y
+		rail.Visible = max > 1
+		lc = math.clamp(long * vu / math.max(1, tout), 22, long)
+		local f = if max > 0 then math.clamp((if large then s.CanvasPosition.X else s.CanvasPosition.Y) / max, 0, 1) else 0
+		local d = 1 + (long - lc) * f
+		if large then
+			curseur.Position, curseur.Size, clair.Size = xy(d, 1), xy(lc, h - 2), xy(lc, h - 3)
+		else
+			curseur.Position, curseur.Size, clair.Size = xy(1, d), xy(l - 2, lc), xy(l - 2, lc - 1)
+		end
+		for i, t in crans do
+			t.Position = if large then xy(lc / 2 + (i - 2) * 3, 2) else xy(2, lc / 2 + (i - 2) * 3)
+		end
+	end
+	-- on l'attrape n'importe où : le curseur vient sous le doigt
+	local tenu: InputObject? = nil
+	local function aller(p: Vector3)
+		local k = if large then rail.AbsoluteSize.X / l else rail.AbsoluteSize.Y / h
+		local ou = (if large then p.X - rail.AbsolutePosition.X else p.Y - rail.AbsolutePosition.Y) / k
+		local f = math.clamp((ou - 1 - lc / 2) / math.max(1, long - lc), 0, 1)
+		s.CanvasPosition = if large then Vector2.new(f * reste(), 0) else Vector2.new(0, f * reste())
+	end
+	rail.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			tenu = i
+			aller(i.Position)
+		end
+	end)
+	local bouge = GlisseUIS.InputChanged:Connect(function(i)
+		local t = tenu
+		if t and (i == t or i.UserInputType == Enum.UserInputType.MouseMovement) then
+			aller(i.Position)
+		end
+	end)
+	local lache = GlisseUIS.InputEnded:Connect(function(i)
+		if i == tenu or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			tenu = nil
+		end
+	end)
+	rail.Destroying:Once(function()
+		bouge:Disconnect()
+		lache:Disconnect()
+	end)
+	s:GetPropertyChangedSignal("CanvasPosition"):Connect(suivre)
+	s:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(suivre)
+	suivre()
+	return suivre
+end
+
+-- Liste qui défile, avec sa barre à droite (11 de large) : renvoie le cadre à remplir et la fonction qui fixe sa hauteur
 function UI.liste(parent: Instance, x: number, y: number, l: number, h: number): (ScrollingFrame, (number) -> ())
 	local s = Instance.new("ScrollingFrame")
 	s.BackgroundTransparency = 1
@@ -540,23 +615,10 @@ function UI.liste(parent: Instance, x: number, y: number, l: number, h: number):
 	s.Selectable = false
 	s.CanvasSize = xy(0, h)
 	s.Parent = parent
-	local rail = UI.cadre(parent, x + l + 1, y, 4, h, C.encre, 3)
-	local curseur = UI.cadre(rail, 1, 0, 2, h, C.or_)
-	local total = h
-	-- CanvasPosition est en vrais pixels : on compare des proportions
-	local function suivre()
-		local max = s.AbsoluteCanvasSize.Y - s.AbsoluteSize.Y
-		local f = if max > 0 then math.clamp(s.CanvasPosition.Y / max, 0, 1) else 0
-		local hc = math.max(8, h * h / total)
-		curseur.Size = xy(2, hc)
-		curseur.Position = xy(1, (h - hc) * f)
-	end
-	s:GetPropertyChangedSignal("CanvasPosition"):Connect(suivre)
+	local suivre = UI.glissiere(s, parent, x + l + 1, y, 11, h, false)
 	return s, function(ht: number)
-		total = math.max(h, ht)
-		s.CanvasSize = xy(0, total)
+		s.CanvasSize = xy(0, math.max(h, ht))
 		s.CanvasPosition = Vector2.zero
-		rail.Visible = total > h
 		suivre()
 	end
 end

@@ -7,12 +7,11 @@ local Boites = require(M.Boites)
 local Etat = require(M.Etat)
 local Particules = require(M.Particules)
 local Premium = require(M.Premium)
+local Skins = require(M.Skins)
 local Styles = require(M.Styles)
 local UI = require(M.UI)
+local Vignette = require(M.Vignette)
 local C = UI.C
-
--- Ce qu'on voit quand on tombe puis qu'on revient : le bouton pousse, éclot, et la grande fleur s'ouvre
-local RETOUR = { { "Bouton", "Pousse", 1.2 }, { "Bouton", "Repos", 1.2 }, { "Bouton", "Eclot", 0.7 }, { "Fleur", "Eclosion", 2.8 } }
 
 local ONGLETS = {
 	{ id = "box", nom = "BOX DE SKINS", l = 104 }, { id = "animaux", nom = "BOX ANIMAUX", l = 104 }, { id = "fleur", nom = "FLEURS", l = 72 }, { id = "premium", nom = "ROBUX", l = 72 },
@@ -52,16 +51,14 @@ return function(parent: Frame, menus: any)
 				for _, r in { { 1, 0, l - 2, 2 }, { 1, haut - 2, l - 2, 2 }, { 0, 1, 2, haut - 2 }, { l - 2, 1, 2, haut - 2 } } do
 					UI.cadre(tour, r[1], r[2], r[3], r[4], C.or_)
 				end
-				-- les mêmes fleurs que dans la partie, avec leurs couleurs et leur vraie animation
-				UI.cadre(carte, 2, 2, l - 4, 114, Color3.fromHex("#2a1c55"), 4)
-				UI.cadre(carte, 2, 102, l - 4, 14, Color3.fromHex("#3f9a2a"), 4)
-				UI.cadre(carte, 2, 102, l - 4, 2, Color3.fromHex("#8be04a"), 5)
-				local place = UI.cadre(carte, 3, 4, l - 6, 108, nil, 5)
+				-- la même grande fleur que dans la partie, avec ses couleurs, grande ouverte
+				local o = Skins.objet(s.id) :: Skins.Objet
+				local fond = UI.cadre(carte, 2, 2, l - 4, 114, nil, 4)
+				Vignette.decor(fond, l - 4, 114, o.rang)
+				UI.imageC(fond, "halo", (l - 4) / 2, 57, 2, 1.5)
+				local place = UI.cadre(carte, 4, 8, l - 8, 102, nil, 5)
 				Anim.apres(place, 0.12 * i, function()
-					Api.modele3d(place, "Bouton", {
-						suite = RETOUR, face = -24, haut = 0.22, zoom = 1.15, plan = page,
-						teinte = { id = s.id, tons = s.tons, selon = { ["#d768c4"] = 1, ["#ff9fe0"] = 2, ["#ffd0f3"] = 3 } },
-					})
+					Vignette.modele(place, page, o)
 				end)
 				local h = if menus.tactile then 17 else 15
 				UI.texte(carte, s.nom, l / 2, 122, C.blanc, 6, "milieu", 6)

@@ -45,23 +45,19 @@ local function decor(ou: Instance, l: number, h: number, quel: string, sol: numb
 end
 
 return function(parent: Frame, menus: any)
-	-- pendant la partie, il s'ouvre tout seul depuis la pause ; ailleurs, c'est une page de l'index
-	local seul = Api.base() == "jeu"
-	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, if seul then "CRÉATURES" else "INDEX")
+	local p = UI.panneau(parent, menus.vl, menus.vh, 424, 220, "INDEX")
 	local c = p.contenu
 	UI.boutonFermer(p, menus.fermer)
 	local doigt = menus.tactile
 
 	-- combien on en a découvert
-	local xc = if seul then 14 else 300
+	local xc = 300
 	local compte = UI.texte(c, "", xc, 13, C.or_, 8)
 	UI.cadre(c, xc - 1, 23, 74, 5, C.encre, 2)
 	local jauge = UI.cadre(c, xc, 24, 0, 3, C.vert, 3)
-	if not seul then
-		SousMenu.poser(c, menus, "index", "carnet")
-	end
+	SousMenu.poser(c, menus, "index", "carnet")
 
-	local LC, HC, PAR = 66, 60, 3
+	local LC, HC, PAR = 64, 60, 3
 	local yl = if doigt then 53 else 49
 	local liste, hauteur = UI.liste(c, 12, yl, PAR * (LC + 3), 212 - yl)
 	local fiche = UI.encart(c, 228, 33, 184, 179, 3)

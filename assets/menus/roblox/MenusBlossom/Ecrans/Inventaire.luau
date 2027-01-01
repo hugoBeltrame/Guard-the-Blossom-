@@ -35,7 +35,7 @@ return function(parent: Frame, menus: any)
 	UI.piece(c, 312, 17, 4)
 	local solde = UI.texte(c, "", 320, 13, C.or_, 8)
 
-	local LC, HC, PAR = 66, 60, 3
+	local LC, HC, PAR = 64, 60, 3
 	local yl = if doigt then 53 else 49
 	local liste, hauteur = UI.liste(c, 12, yl, PAR * (LC + 3), 212 - yl)
 	local fiche = UI.encart(c, 228, 33, 184, 179, 3)

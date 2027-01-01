@@ -24,7 +24,7 @@ return function(parent: Frame, menus: any)
 	local consigne = UI.texte(bandeau, "", LB / 2, 6, C.or_, 6, "milieu", 6)
 	Anim.vers(bandeau, 0.45, { Position = UDim2.fromOffset(vl / 2, 52) }, Anim.elan)
 
-	local HB = 74
+	local HB = 84
 	local bas = UI.cadre(cadre, 0, vh + 10, vl, HB + mb, nil, 4)
 	bas.Active = true
 	Anim.vers(bas, 0.45, { Position = UDim2.fromOffset(0, vh - HB - mb) }, Anim.elan)
@@ -48,6 +48,7 @@ return function(parent: Frame, menus: any)
 	fen.ZIndex = 5
 	fen.Selectable = false
 	fen.Parent = bas
+	local suivre = UI.glissiere(fen, bas, mg + 92, 68, lg, if doigt then 13 else 11, true)
 	local nom = UI.texte(bas, "", mg + 94, 10, C.blanc, 8, "gauche", 6)
 	-- ce que vise la tourelle montrée : SOL ou AIR
 	local VISE = { sol = { "SOL", "#7a4a1e" }, air = { "AIR", "#2a64b8" } } :: { [string]: { string } }
@@ -203,6 +204,7 @@ return function(parent: Frame, menus: any)
 		end
 		fen.CanvasSize = UDim2.fromOffset(#liste * (COTE + 2), 0)
 		fen.CanvasPosition = Vector2.zero
+		suivre()
 		if not cases[Etat.v.piece] then
 			Etat.changer("piece", liste[1].id)
 		end
