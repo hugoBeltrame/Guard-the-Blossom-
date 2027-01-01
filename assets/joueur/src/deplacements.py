@@ -66,7 +66,7 @@ def pied_bas(hanche, genou, pied, bassin):
     bas = []
     for av in (-TALON, POINTE):
         bas.append((y - CHEVILLE * math.cos(c) + av * math.sin(c), x + CHEVILLE * math.sin(c) + av * math.cos(c)))
-    return min(bas)
+    return min(bas) + (bas[0][1], bas[1][1])
 
 
 def cycle(c):
@@ -113,16 +113,20 @@ def cycle(c):
     for k in range(N):
         bassin[k] = [c["glisse"][k], ((y[k - 1] + 2 * y[k] + y[(k + 1) % N]) / 4 - JAMBE) / JAMBE, 0]
     # ce que parcourt le pied au sol, et donc la longueur d'un pas complet
-    d = [bas[0][k][1] for k in range(int(appui * N) + 1)]
-    return r, bassin, (max(d) - min(d)) / appui
+    # (on suit le talon ou la pointe, celui des deux qui touche : rouler sur le pied n'est pas glisser)
+    fin, d = int(appui * N), 0
+    for k in range(fin):
+        x = 2 if bas[0][k][1] == bas[0][k][2] else 3
+        d += bas[0][k][x] - bas[0][k + 1][x]
+    return r, bassin, d / (fin / N)
 
 
 # Phase 0 : le talon droit touche le sol. Hanche : + devant. Genou : - plié. Pied : + pointe levée.
 MARCHE = dict(
     appui=.6, vol=0, pieds=2.5, main=6,
-    hanche=courbe([(0, 28), (.12, 21), (.3, 2), (.5, -19), (.6, -10), (.72, 14), (.85, 30), (.94, 30)]),
-    genou=courbe([(0, -5), (.13, -17), (.34, -7), (.48, -14), (.6, -38), (.72, -60), (.86, -28), (.96, -5)]),
-    pied=courbe([(0, 6), (.08, -5), (.3, 7), (.47, 12), (.61, -20), (.75, -2), (.88, 6)]),
+    hanche=courbe([(0, 28), (.12, 21), (.3, 2), (.5, -19), (.59, -10), (.7, 18), (.84, 34), (.94, 31)]),
+    genou=courbe([(0, -5), (.13, -17), (.34, -7), (.48, -14), (.59, -42), (.7, -70), (.84, -42), (.95, -7)]),
+    pied=courbe([(0, 8), (.08, -4), (.3, 7), (.47, 12), (.6, -20), (.71, 2), (.86, 12)]),
     bassin_x=onde(-2, .8, .1, 2), bassin_y=onde(0, 6, .95), bassin_z=onde(0, 2.6, .15),
     buste_x=onde(-2, 1, .2, 2), buste_y=onde(0, -11, .97), buste_z=onde(0, -3.4, .17),
     glisse=onde(0, .045, .25),

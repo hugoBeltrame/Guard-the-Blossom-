@@ -127,8 +127,8 @@ end
 -- Combien de pas complets par seconde : le pied d'appui recule aussi vite que le sol, il ne patine pas.
 -- En courant, le pas s'allonge (on vole d'un pied à l'autre) au lieu de mouliner.
 local function cadence(v: number, course: number): number
-	local pas = (Pas.Marche.pas + (Pas.Course.pas - Pas.Marche.pas) * course) * 2
-	return min(3, v / pas * (1 - 0.06 * course))
+	local pas = (Pas.Marche.pas + (Pas.Course.pas - Pas.Marche.pas) * course ^ 1.25) * 2
+	return min(3, v / pas)
 end
 
 -- Fait avancer l'allure. `v` : la vitesse dans le repère du corps (x à droite, z derrière) ; `taille` : 1 pour une jambe de 2 studs.
@@ -141,7 +141,7 @@ function Demarche.avancer(a: Allure, dt: number, v: Vector3, auSol: boolean, tou
 	local avant = a.vitesse
 	a.vitesse = vers(a.vitesse, plat / taille, 14)
 	a.marche = vers(a.marche, clamp(plat / taille / 4, 0, 1), if plat > 1 then 14 else 9)
-	a.course = vers(a.course, clamp((plat / taille - 8) / 7, 0, 1), 9)
+	a.course = vers(a.course, clamp((plat / taille - 5) / 13, 0, 1), 9)
 	if plat > 1 then
 		local but = math.atan2(v.X, -v.Z)
 		-- plus d'un quart de tour : il recule, et les hanches tournent de l'autre côté
@@ -188,6 +188,40 @@ local ARRET = { -- ici, Roblox garde la main
 local function articulation(corps: Model, piece: string): any
 	local p = corps:FindFirstChild(piece)
 	return if p then p:FindFirstChildOfClass("Motor6D") or p:FindFirstChildOfClass("AnimationConstraint") else nil
+end
+
+-- Où mène une articulation, une fois son angle posé
+local function suite(cf: CFrame, art: any, pose: CFrame): CFrame
+	if art:IsA("Motor6D") then
+		return cf * art.C0 * pose * art.C1:Inverse()
+	end
+	local a, b = art.Attachment0, art.Attachment1
+	return if a and b then cf * a.CFrame * pose * b.CFrame:Inverse() else cf
+end
+
+-- De combien monter le bassin pour que le pied le plus bas de ce corps touche le sol, avec ses vraies jambes.
+local function ajuster(corps: Model, poses: { [string]: CFrame }, sol: number, a: Allure): number
+	local bassin = articulation(corps, "LowerTorso")
+	if not bassin then
+		return 0
+	end
+	local tronc = suite(CFrame.identity, bassin, poses.LowerTorso)
+	local bas = math.huge
+	for _, cote in { "Right", "Left" } do
+		local cf = tronc
+		for _, os in { "UpperLeg", "LowerLeg", "Foot" } do
+			local art = articulation(corps, cote .. os)
+			if not art then
+				return 0
+			end
+			cf = suite(cf, art, poses[cote .. os])
+		end
+		local t = (corps:FindFirstChild(cote .. "Foot") :: BasePart).Size / 2
+		bas = min(bas, cf.Y - abs(cf.RightVector.Y) * t.X - abs(cf.UpVector.Y) * t.Y - abs(cf.LookVector.Y) * t.Z)
+	end
+	local manque = (sol - bas) * (1 - a.air)
+	-- jamais sous le sol ; et au-dessus seulement quand il court, entre deux pas
+	return if manque > 0 then min(manque, 0.6) else max(manque, -0.3) * (1 - a.course * a.marche)
 end
 
 -- Le balancement de l'arme tenue : le bras suit le pas, en plus calme, au lieu de rester figé
@@ -261,13 +295,18 @@ function Demarche.poser(dt: number, frappe: (Model) -> boolean)
 		local v = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
 		Demarche.avancer(s.allure, dt, v, s.sol, r.AssemblyAngularVelocity.Y, jambe / 2, frappe(corps))
 		local pose = Demarche.angles(s.allure)
+		local poses: { [string]: CFrame } = {}
 		for nom, x in pose do
 			if nom ~= "Bassin" then
-				local art = articulation(corps, nom)
-				if art then
-					local cf = CFrame.Angles(x[1], x[2], x[3])
-					art.Transform = if nom == "LowerTorso" then CFrame.new(pose.Bassin[1] * jambe, pose.Bassin[2] * jambe, 0) * cf else cf
-				end
+				poses[nom] = CFrame.Angles(x[1], x[2], x[3])
+			end
+		end
+		poses.LowerTorso = CFrame.new(pose.Bassin[1] * jambe, pose.Bassin[2] * jambe, 0) * poses.LowerTorso
+		poses.LowerTorso = CFrame.new(0, ajuster(corps, poses, -r.Size.Y / 2 - jambe, s.allure), 0) * poses.LowerTorso
+		for nom, cf in poses do
+			local art = articulation(corps, nom)
+			if art then
+				art.Transform = cf
 			end
 		end
 	end

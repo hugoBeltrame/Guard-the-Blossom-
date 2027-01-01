@@ -286,7 +286,7 @@ return function(parent: Frame, menus: any, arg: any)
 	end
 	local xo = 12
 	for i, f in familles do
-		local l = (utf8.len(f.nom) or 0) * 6 + 10
+		local l = (utf8.len(f.nom) or 0) * (if doigt then 7 else 6) + 10
 		onglets[i] = UI.bouton(c, string.upper(f.nom), xo, if doigt then 32 else 33, l, if doigt then 18 else 13, function()
 			ouvrirFamille(i)
 		end, { style = "violet", taille = 6, petales = false })

@@ -132,16 +132,16 @@ return function(parent: Instance, menus: any)
 		bords[i] = UI.cadre(cadre, 0, 0, 0, 0, C.or_, 3)
 	end
 	-- une flèche en gros pixels, et son petit mot
-	local fleche = UI.cadre(cadre, 0, 0, 20, 14, nil, 5)
+	local fleche = UI.cadre(cadre, 0, 0, 20, 14, nil, 15)
 	fleche.AnchorPoint = Vector2.new(0.5, 0.5)
 	for i = 0, 4 do
 		UI.cadre(fleche, i * 2, i * 2 + 2, 20 - i * 4, 3, C.encre, 1)
 		UI.cadre(fleche, i * 2 + 1, i * 2 + 2, 18 - i * 4, 2, C.or_, 2)
 	end
-	local bulle = UI.cadre(cadre, 0, 0, 0, 14, C.encre, 6)
+	local bulle = UI.cadre(cadre, 0, 0, 0, 14, C.encre, 16)
 	bulle.AnchorPoint = Vector2.new(0.5, 0)
 	bulle.BackgroundTransparency = 0.15
-	local mot = UI.texte(cadre, "", 0, 0, C.or_, 8, "milieu", 7)
+	local mot = UI.texte(cadre, "", 0, 0, C.or_, 8, "milieu", 17)
 	local function dire(s: string, x: number, y: number)
 		mot.poser(s)
 		mot.cadre.Position = UDim2.fromOffset(x, y)
@@ -268,6 +268,10 @@ return function(parent: Instance, menus: any)
 			local dessus = y > 46
 			fleche.Rotation = if dessus then 0 else 180
 			fleche.Position = UDim2.fromOffset(cx, if dessus then y - 11 - saut else y2 + 11 + saut)
+			-- au téléphone, la consigne descend pour laisser la place au petit mot
+			if menus.tactile and ouvert == nil and not dessus and x < menus.marges.g + 6 + L then
+				panneau.Position = UDim2.fromOffset(menus.marges.g + 6, math.max(menus.marges.h + 82, y2 + 42))
+			end
 			dire((if Appareil.mode == "manette" then nil else dit) or touche(ou :: string), math.clamp(cx, 60, vl - 60), if dessus then y - 32 - saut else y2 + 23 + saut)
 		else
 			bulle.Visible = false

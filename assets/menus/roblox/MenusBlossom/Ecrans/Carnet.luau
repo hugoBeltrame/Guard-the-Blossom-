@@ -154,7 +154,7 @@ return function(parent: Frame, menus: any)
 			UI.texte(fiche, s[2], 10, y, C.mauve, 6)
 			local plein = math.clamp(math.round((stats[s[1]] or 0) * 8), 1, 8)
 			for k = 1, 8 do
-				local cran = UI.cadre(fiche, 58 + (k - 1) * 7, y, 6, 6, if k <= plein then hex(s[3]) else C.nuit2, 2)
+				local cran = UI.cadre(fiche, (if menus.tactile then 63 else 58) + (k - 1) * 7, y, 6, 6, if k <= plein then hex(s[3]) else C.nuit2, 2)
 				if k <= plein then
 					Anim.surgir(cran, 0.05 * k)
 				end
