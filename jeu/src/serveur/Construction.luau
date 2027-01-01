@@ -345,7 +345,7 @@ function Construction.casser(p: Piece, n: number, par: Insectes.Vivant?)
 	end
 	local epines = if par and p.fiche.famille == "murs" and not par.stats.tir then Progres.valeur(p.niveaux, "epines") else 0
 	if par and epines > 0 then
-		Insectes.blesser(par, epines)
+		Insectes.blesser(par, epines, nil, nil, { de = p.pos, objet = "PicsBambou" })
 	end
 	p.pv -= n
 	p.bloc:SetAttribute("Pv", math.max(0, p.pv / p.max))
@@ -401,6 +401,7 @@ end
 
 local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 	local anim = p.fiche.anims.Tir
+	local coup = { de = p.pos, objet = p.fiche.objet }
 	local bouche = p.pos + Vector3.new(0, p.fiche.taille.Y * 0.75, 0)
 	p.bloc:SetAttribute("Cible", cible.pos + Vector3.new(0, cible.fiche.taille.Y / 2, 0))
 	etat(p, "Tir")
@@ -419,7 +420,7 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 				for _, x in table.clone(Insectes.vivants) do
 					local e = (x.pos - p.pos) * PLAT
 					if e.Magnitude < t.portee and Insectes.convient(x, vise) then
-						Insectes.blesser(x, degats, t.effet, (if e.Magnitude > 0.1 then e.Unit else Vector3.zAxis) * (t.recul or 0))
+						Insectes.blesser(x, degats, t.effet, (if e.Magnitude > 0.1 then e.Unit else Vector3.zAxis) * (t.recul or 0), coup)
 					end
 				end
 				return
@@ -431,11 +432,11 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 			local dist = (ou - bouche).Magnitude
 			if t.genre == "croque" then
 				if dist < t.portee + v.rayon + 8 then
-					Insectes.blesser(v, degats, t.effet)
+					Insectes.blesser(v, degats, t.effet, nil, coup)
 				end
 			elseif t.genre == "rayon" then
 				Reseau.effet("Rayon", bouche, ou, t.couleur, true)
-				Insectes.blesser(v, degats, t.effet)
+				Insectes.blesser(v, degats, t.effet, nil, coup)
 			elseif t.genre == "chaine" then
 				local vus: { [Insectes.Vivant]: boolean } = {}
 				local de, x = bouche, v :: Insectes.Vivant?
@@ -447,7 +448,7 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 					Reseau.effet("Rayon", de, la, t.couleur)
 					vus[x] = true
 					de = la
-					Insectes.blesser(x, degats * 0.85 ^ (saut - 1), t.effet)
+					Insectes.blesser(x, degats * 0.85 ^ (saut - 1), t.effet, nil, coup)
 					x = Insectes.proche(la, 22, vise, vus)
 				end
 			elseif t.genre == "zone" then
@@ -457,12 +458,12 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 				Reseau.effet("Tir", bouche, futur, vol, t.couleur, 2, true)
 				task.wait(vol)
 				Reseau.effet("Explosion", futur, t.zone, t.couleur)
-				Insectes.zone(futur, t.zone or 8, degats, t.effet, vise)
+				Insectes.zone(futur, t.zone or 8, degats, t.effet, vise, coup.objet)
 			else
 				local vol = dist / (t.vitesse or 100)
 				Reseau.effet("Tir", bouche, ou, vol, t.couleur, if (t.perce or 0) > 0 then 1.6 else 1)
 				task.wait(vol)
-				Insectes.blesser(v, degats, t.effet)
+				Insectes.blesser(v, degats, t.effet, nil, coup)
 				if t.perce then
 					local dir = ((ou - bouche) * PLAT).Unit
 					local restant = t.perce
@@ -471,7 +472,7 @@ local function tirer(p: Piece, t: E.Tourelle, cible: Insectes.Vivant)
 						local avance = e:Dot(dir)
 						if x ~= v and Insectes.convient(x, vise) and restant > 0 and avance > 0 and avance < 30 and (e - dir * avance).Magnitude < x.rayon + 1.5 then
 							restant -= 1
-							Insectes.blesser(x, degats * 0.7, t.effet)
+							Insectes.blesser(x, degats * 0.7, t.effet, nil, coup)
 						end
 					end
 				end
@@ -554,7 +555,7 @@ function Construction.tic(nuit: boolean)
 				task.delay(d, function()
 					for _, v in pris do
 						local loin = (v.pos * PLAT)
-						Insectes.blesser(v, degats, piege.effet, if piege.recul then loin.Unit * (piege.recul :: number) else nil)
+						Insectes.blesser(v, degats, piege.effet, if piege.recul then loin.Unit * (piege.recul :: number) else nil, { de = p.pos, objet = p.fiche.objet })
 					end
 					if piege.soin then
 						Arbre.soigner(piege.soin)

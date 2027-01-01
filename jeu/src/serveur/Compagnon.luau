@@ -43,7 +43,7 @@ local function agir(place: string, j: Player, pos: Vector3, loin: BasePart?, dis
 		if v then
 			e.coup = t + s.pause
 			Reseau.effet("Compagnon", j, "attaque", v.pos, place)
-			task.delay(0.4, Insectes.blesser, v, s.griffe)
+			task.delay(0.4, Insectes.blesser, v, s.griffe, nil, nil, { de = pos, objet = "DagueDard" })
 		end
 	end
 end

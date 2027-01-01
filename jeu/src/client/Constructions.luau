@@ -11,7 +11,7 @@ local Modeles = require(script.Parent.Modeles)
 local Sons = require(script.Parent.Sons)
 
 local Constructions = {}
-type Suivi = { bloc: BasePart, vue: Modeles.Vue, famille: string, dort: boolean, attente: number, cible: Vector3?, lacet: number, tangage: number, places: { string } }
+type Suivi = { bloc: BasePart, vue: Modeles.Vue, famille: string, dort: boolean, attente: number, cible: Vector3?, lacet: number, tangage: number, places: { string }, poses: number? }
 local suivis: { [BasePart]: Suivi } = {}
 local dossier = Instance.new("Folder")
 dossier.Name = "VueConstructions"
@@ -82,6 +82,42 @@ local function abimer(s: Suivi)
 	s.vue:teinter(if pv < 0.35 then Color3.fromHex("#ff3a3a") else nil, 0.75)
 end
 
+-- Une tourelle s'assemble bloc par bloc, du socle jusqu'en haut. Ensuite seulement on met son vrai modèle.
+local function assembler(s: Suivi, id: string, pied: CFrame, duree: number)
+	s.vue = Modeles.creer(id, dossier, nil, nil, true)
+	s.vue:placer(pied)
+	s.vue:jouer("Repos")
+	s.vue:monter(duree)
+	s.poses = 0
+end
+
+local dernierBruit = 0
+local function avancerMontage(s: Suivi)
+	local m = s.vue.montage
+	if m then
+		-- chaque groupe qui se cale fait un petit bruit, sans mitrailler
+		if m.poses > (s.poses or 0) then
+			s.poses = m.poses
+			if os.clock() > dernierBruit + 0.09 then
+				dernierBruit = os.clock()
+				Sons.jouer("poser", s.bloc.Position, 0.35)
+			end
+		end
+		return
+	end
+	local vieux = s.vue
+	s.poses = nil
+	s.vue = Modeles.creer(vieux.id, dossier)
+	s.vue:placer(vieux.racine)
+	s.vue:jouer(vieux.nom, vieux.vitesse, vieux.suite)
+	s.vue.t, s.vue.fondu, s.vue.fini, s.vue.force = vieux.t, 1, vieux.fini, vieux.force
+	s.vue:avancer(0)
+	vieux:detruire()
+	abimer(s)
+	Effets.eclats(vieux.racine.Position + Vector3.new(0, 1, 0), Color3.fromHex("#e6c07a"), 10, 24)
+	Sons.jouer("fabriquer", s.bloc.Position, 0.7)
+end
+
 local function suivre(bloc: BasePart)
 	local id = bloc:GetAttribute("Modele") :: string
 	local pied = bloc:GetAttribute("Pied") :: CFrame
@@ -90,7 +126,12 @@ local function suivre(bloc: BasePart)
 	local s: Suivi = { bloc = bloc, vue = Modeles.creer(id, dossier), famille = famille, dort = false, attente = 0, cible = nil, lacet = 0, tangage = 0, places = {} }
 	suivis[bloc] = s
 	s.vue:placer(pied)
-	s.vue:jouer("Construction", 1, boucle)
+	if famille == "tourelles" and bloc:GetAttribute("Etat") == nil then
+		s.vue:detruire()
+		assembler(s, id, pied, 1.15)
+	else
+		s.vue:jouer("Construction", 1, boucle)
+	end
 	s.places = string.split(bloc:GetAttribute("Places") :: string, ";")
 	refaireCoins()
 	Effets.eclats(pied.Position + Vector3.new(0, 1, 0), Color3.fromHex("#e6c07a"), 12, 26)
@@ -132,9 +173,14 @@ local function suivre(bloc: BasePart)
 	bloc:GetAttributeChangedSignal("Modele"):Connect(function()
 		-- améliorée : le nouveau modèle se monte à la place de l'ancien
 		local vieux = s.vue
-		s.vue = Modeles.creer(bloc:GetAttribute("Modele") :: string, dossier)
-		s.vue:placer(pied)
-		s.vue:jouer("Construction", 1, boucle)
+		if famille == "tourelles" then
+			assembler(s, bloc:GetAttribute("Modele") :: string, pied, 1.4)
+			s.vue.force = vieux.force
+		else
+			s.vue = Modeles.creer(bloc:GetAttribute("Modele") :: string, dossier)
+			s.vue:placer(pied)
+			s.vue:jouer("Construction", 1, boucle)
+		end
 		s.dort = false
 		vieux:detruire()
 		abimer(s)
@@ -169,7 +215,7 @@ function Constructions.avancer(dt: number, camera: CFrame)
 		end
 		s.attente += dt
 		local d = (bloc.Position - camera.Position).Magnitude
-		if s.attente < (if s.famille ~= "murs" and s.vue.nom == "Repos" and d > 90 then 0.2 else 0) then
+		if s.attente < (if s.famille ~= "murs" and s.vue.nom == "Repos" and not s.poses and d > 90 then 0.2 else 0) then
 			continue
 		end
 		if s.cible then
@@ -183,6 +229,9 @@ function Constructions.avancer(dt: number, camera: CFrame)
 		end
 		s.vue:avancer(s.attente)
 		s.attente = 0
+		if s.poses then
+			avancerMontage(s)
+		end
 		-- un mur posé ne bouge plus : on arrête de le calculer
 		if s.famille == "murs" and s.vue.fini then
 			s.dort = true

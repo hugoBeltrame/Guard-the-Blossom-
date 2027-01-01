@@ -9,6 +9,7 @@ import especes
 import especes_boss
 import especes_modes
 import especes_renforts
+import morts
 
 ESPECES = especes.ESPECES | especes_renforts.ESPECES | especes_boss.ESPECES | especes_modes.ESPECES | especes_modes.BOSS
 BOSS = (*especes_boss.ESPECES, *especes_modes.BOSS)
@@ -46,6 +47,9 @@ DUREES = {
     "Lucane": dict(Repos=90, Marche=40, Attaque=51, Attaque2=66, Rage=84, Touche=14, Mort=120, Apparition=105),
     "Ryu": dict(Repos=96, Marche=54, Attaque=57, Attaque2=72, Rage=90, Touche=16, Mort=126, Apparition=120),
 }
+# Les coups selon le côté, pour tous ; les morts selon l'arme, sauf pour les boss qui ont chacun la leur (voir morts.py).
+for _nom, _d in DUREES.items():
+    _d.update(morts.TOUCHES if _nom in BOSS else morts.TOUCHES | morts.MORTS)
 # Moment où l'attaque touche, entre 0 et 1.
 IMPACTS = {
     "Fourmi": [.49], "Scarabee": [.58], "Frelon": [.52], "Mante": [.34, .60], "Luciole": [.88], "Phalene": [.6],
@@ -75,17 +79,24 @@ SOUPLES = ("Antenne", "Tete", "Abdomen", "Queue", "Trompe", "Palpe", "Moustache"
 def echantillonner(ins, espece, anim):
     """Renvoie [(image, {os: (décalage, quaternion)})], de l'image 1 à la fin."""
     n = DUREES[espece][anim]
-    f = _FONCTIONS[f"{espece.lower()}_{anim.lower()}"]
+    if anim in morts.FONCTIONS:
+        poses = morts.jouer(ins, anim, n)
+    else:
+        f = _FONCTIONS[f"{espece.lower()}_{anim.lower()}"]
+        poses = []
+        for i in range(n + 1):
+            p = animations.Pose(ins)
+            f(p, i / n)
+            poses.append(p.resoudre())
     avant, res = {}, []
-    for i in range(n + 1):
-        p = animations.Pose(ins)
-        f(p, i / n)
-        r = p.resoudre()
+    for i, r in enumerate(poses):
         for os, (l, q) in r.items():   # évite les demi-tours entre deux images
             if os in avant and avant[os].dot(q) < 0:
                 q = -q
                 r[os] = (l, q)
             avant[os] = Quaternion(q)
         res.append((i + 1, r))
+    if anim in morts.MORTS:
+        return res                     # des morceaux détachés : ils ont déjà leur propre élan
     # antennes, tête, abdomen et queue suivent le corps avec un temps de retard ; les pattes restent exactes
     return animations.elan(ins, res, lambda os: os.startswith(SOUPLES), anim in ("Repos", "Marche"))

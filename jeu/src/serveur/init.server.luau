@@ -366,9 +366,13 @@ if RunService:IsStudio() then
 			local duree = ...
 			o.E.JOUR, o.E.PREMIER_JOUR = duree, duree
 		elseif code == "tuer" then
+			-- (objet, effet) : avec quoi, pour voir chaque façon de mourir
+			local objet, effet = ...
 			for _, x in table.clone(o.Insectes.vivants) do
-				o.Insectes.blesser(x, 1e6)
+				o.Insectes.blesser(x, 1e6, effet, nil, if objet then { de = x.pos - x.dir * 4, objet = objet } else nil)
 			end
+		elseif code == "victoire" then
+			o.finir(true)
 		elseif code == "insecte" then
 			local id, chemin = ...
 			o.Insectes.sortir(id, { chemin or 1 }, 1)

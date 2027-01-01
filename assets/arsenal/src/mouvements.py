@@ -474,6 +474,32 @@ def tir(p, t, nom):
         p.tourner("Tourelle", z=1.6 * sin(t * 9) * cles(t, (.1, 0), (.2, 1), (.8, 1), (.95, 0)))
 
 
+# Recul : (canon en arrière, pied en arrière, nez qui se lève, enfoncement), en blocs et en degrés
+RECULS = {"Baliste": (6, 2, 6, .3), "Catapulte": (0, -2.4, -4, .8), "Tournesol": (5, 1.6, 7, 0), "MortierChampignon": (0, 1.4, 4, 3.6),
+          "CracheGraines": (5, 1.5, 6, .3), "TotemLucioles": (0, 0, 0, 2.6), "CristalSakura": (3, 1.2, 4, 1), "MoulinPetales": (4, 1.6, 7, .4),
+          "PommeDePin": (3.4, .8, 2.4, .2), "Ruche": (0, 1.2, 4, 1)}
+
+
+def reculer(p, t, nom):
+    """Chaque coup repousse la tourelle d'un bloc : le canon d'abord, puis le pied, et tout revient en dépassant un peu."""
+    if nom not in RECULS:
+        return
+    canon, pied, nez, bas = RECULS[nom]
+    coups = IMPACTS[nom]
+    large = min(.34, 1 - coups[-1], *(b - a for a, b in zip(coups, coups[1:]))) if len(coups) > 1 else min(.42, 1 - coups[0])
+    for c in coups:
+        def choc(retard):
+            d = c + retard * large
+            return cles(t, (d - .015, 0), (d + .1 * large, 1), (d + .5 * large, -.16), (d + .72 * large, .05), (min(1, d + .85 * large), 0))
+        k, s = choc(0), choc(.07)
+        p.bouger("Canon", y=-canon * k, z=-bas * .5 * k)
+        p.tourner("Canon", x=nez * k)
+        p.bouger("Tourelle", y=-pied * s, z=-bas * .5 * s)
+        p.tourner("Tourelle", x=nez * .5 * s)
+        p.bouger("Socle", y=-pied * .35 * s)
+        p.tourner("Socle", x=nez * .2 * s)
+
+
 def tourelle_touche(p, t, nom):
     r = cles(t, (0, 0), (.22, 1), (.5, -.35), (.75, .12), (1, 0))
     p.tourner("Tourelle", x=9 * r, y=4 * r)
@@ -600,7 +626,7 @@ def animations_de(nom, fiche, modele):
         d["Tir"] = TIRS[nom]
         if nom == "CristalSakura":
             d["Repos"] = 160
-        a = {"Repos": respirer, "Tir": lambda p, t, n: tir(p, t, n), "Touche": tourelle_touche,
+        a = {"Repos": respirer, "Tir": lambda p, t, n: (tir(p, t, n), reculer(p, t, n)), "Touche": tourelle_touche,
              "Construction": tourelle_construction, "Destruction": tourelle_destruction}
     else:
         a = {"Repos": piege_repos, "Declenche": piege_declenche, "Construction": piege_construction, "Destruction": piege_destruction}

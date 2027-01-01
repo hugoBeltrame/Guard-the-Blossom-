@@ -163,6 +163,19 @@ local function noterRecord(j: Player, nuits: number)
 	end
 end
 
+-- Personne ne peut être blessé pendant quelques secondes
+local function proteger(duree: number)
+	for _, j in Players:GetPlayers() do
+		local c = j.Character
+		if c and c:FindFirstChildOfClass("Humanoid") then
+			local garde = Instance.new("ForceField")
+			garde.Visible = false
+			garde.Parent = c
+			task.delay(duree, garde.Destroy, garde)
+		end
+	end
+end
+
 local function finir(gagne: boolean)
 	numero += 1
 	Partie.finie = true
@@ -342,6 +355,9 @@ local function nuit(moi: number, n: number, imposee: E.Plan?): boolean
 			Reseau.tous("Annonce", "boss", id) -- le bandeau montre exactement ce boss-là
 		end
 		Insectes.sortir(id, terriers, force)
+		if Catalogue[id].boss then
+			proteger(5) -- la caméra de chacun est partie voir le boss (client/Cinema)
+		end
 		task.wait(pause)
 	end
 	-- la nuit ne finit que quand tous les insectes sont morts
@@ -587,7 +603,7 @@ function Partie.essai(): { [string]: any }
 		aller = function(n: number) -- la prochaine partie commence à cette nuit
 			premiere = n
 		end,
-		v = v, Arbre = Arbre, Insectes = Insectes, Inventaire = Inventaire, Construction = Construction, Monde = Monde, E = E }
+		finir = finir, v = v, Arbre = Arbre, Insectes = Insectes, Inventaire = Inventaire, Construction = Construction, Monde = Monde, E = E }
 end
 
 return Partie

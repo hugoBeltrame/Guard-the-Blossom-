@@ -48,7 +48,7 @@ local function devant(r: BasePart): Vector3
 	return if v.Magnitude > 0.05 then v.Unit else -Vector3.zAxis
 end
 
-local function cacher(corps: Model, oui: boolean)
+function Mort.cacher(corps: Model, oui: boolean)
 	corps:SetAttribute("Cache", if oui then true else nil) -- son arme, sa trace et son titre suivent
 	local n = if oui then 1 else 0
 	for _, d in corps:GetDescendants() do
@@ -90,7 +90,7 @@ local function tomber(j: Player, corps: Model)
 	local pied = r.Position.Y - (if h then h.HipHeight else 2) - r.Size.Y / 2
 	local sol = solSous(corps, r)
 	local pantin = Pantin.creer(corps, dossier)
-	cacher(corps, true)
+	Mort.cacher(corps, true)
 	chutes[j] = {
 		joueur = j, pantin = pantin, corps = corps, t = 0, haut = math.max(0, pied - sol.Y), sol = sol,
 		cadre = CFrame.lookAlong(sol, devant(r)), pixels = nil,
@@ -311,7 +311,7 @@ local VISIBLE, FIN = 0.95, 2.6 -- avant, les pétales sont fermés : on ne le ve
 
 local commandes: any = nil
 local bloque = false
-local function bloquer(oui: boolean)
+function Mort.bloquer(oui: boolean)
 	if oui == bloque then
 		return
 	end
@@ -339,9 +339,9 @@ local function finirRetour(corps: Model)
 		if x.pantin then
 			x.pantin:detruire()
 		end
-		cacher(corps, false)
+		Mort.cacher(corps, false)
 		if x.joueur == moi then
-			bloquer(false)
+			Mort.bloquer(false)
 		end
 	end
 end
@@ -351,12 +351,12 @@ local function revenir(j: Player, corps: Model)
 	if not r or not corps:WaitForChild("Humanoid", 10) or j.Character ~= corps then
 		return
 	end
-	cacher(corps, true)
+	Mort.cacher(corps, true)
 	local vue = Modeles.creer("Fleur", dossier, teinte(j))
 	vue:jouer("Eclosion")
 	retours[corps] = { joueur = j, corps = corps, r = r, t = 0, vue = vue, pantin = nil, essaye = false, face = devant(r) }
 	if j == moi then
-		bloquer(true)
+		Mort.bloquer(true)
 	end
 end
 
@@ -389,7 +389,7 @@ local function avancerRetour(x: Retour, dt: number)
 	end
 	if x.t < FIN then
 		if x.t < VISIBLE or x.t % 0.3 < dt then
-			cacher(x.corps, true) -- ses habits arrivent parfois un peu après lui
+			Mort.cacher(x.corps, true) -- ses habits arrivent parfois un peu après lui
 		end
 		if x.t >= VISIBLE and not x.essaye then
 			x.essaye = true
@@ -406,9 +406,9 @@ local function avancerRetour(x: Retour, dt: number)
 			x.pantin:detruire()
 			x.pantin = nil
 		end
-		cacher(x.corps, false)
+		Mort.cacher(x.corps, false)
 		if x.joueur == moi then
-			bloquer(false)
+			Mort.bloquer(false)
 		end
 	end
 end

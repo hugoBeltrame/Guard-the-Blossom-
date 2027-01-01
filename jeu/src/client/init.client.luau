@@ -18,6 +18,7 @@ local Api: any = require(Menus:WaitForChild("Api"))
 local Donnees: any = require(Menus:WaitForChild("Donnees"))
 local Appareil: any = require(Menus:WaitForChild("Appareil"))
 local Armes = require(script.Armes)
+local Cinema = require(script.Cinema)
 local Compagnons = require(script.Compagnons)
 local Constructions = require(script.Constructions)
 local Decor = require(script.Decor)
@@ -144,6 +145,16 @@ task.delay(2, function()
 end)
 Reseau.quand("Annonce", function(genre: string, n: any, special: string?, vedette: string?)
 	apresTuto = apresTuto or genre == "tuto"
+	if genre == "boss" then
+		-- d'abord la caméra sur le boss, ensuite son bandeau
+		task.wait(0.4)
+		while Cinema.encours do
+			task.wait(0.1)
+		end
+		if not enJeu then
+			return
+		end
+	end
 	Api.annoncer(genre, n, special, vedette)
 	Sons.attenuer(if genre == "boss" then 2.5 else 1.5)
 end)
@@ -205,6 +216,7 @@ Reseau.quand("Fermer", function()
 end)
 Reseau.quand("Partie", function()
 	enJeu, fini, retour = true, nil, true
+	Cinema.couper()
 	chauffer({ "Soleil" })
 	Api.changer("choix", 1) -- le serveur repart aussi de la première case
 	Api.partie()
@@ -213,10 +225,23 @@ Reseau.quand("Fin", function(gagne: boolean)
 	enJeu = false
 	fini = if gagne then "victoire" else "defaite"
 	Constructions.mode(false)
-	Api.fin(gagne)
+	Cinema.couper()
+	if gagne then
+		-- toute l'équipe pose devant l'arbre, puis l'écran de fin
+		Api.fermer()
+		Api.mort(nil)
+		Cinema.victoire(function()
+			if fini then
+				Api.fin(true)
+			end
+		end)
+	else
+		Api.fin(false)
+	end
 end)
 Reseau.quand("Lobby", function(prive: boolean, rate: boolean?)
 	enJeu, fini = false, nil
+	Cinema.couper()
 	Constructions.mode(false)
 	-- au retour d'une partie, on range ses menus
 	local cadeaux = apresTuto
@@ -234,6 +259,10 @@ Reseau.quand("Lobby", function(prive: boolean, rate: boolean?)
 	end
 end)
 Reseau.quand("Attente", function(phrase: string)
+	if fini then
+		fini = nil -- on quitte pendant la pose de victoire : pas d'écran de fin par-dessus
+	end
+	Cinema.couper()
 	if enJeu then
 		enJeu = false
 		Constructions.mode(false)
@@ -382,7 +411,7 @@ local function frapper()
 	local id = moi:GetAttribute("Arme") :: string?
 	local corps = moi.Character
 	local h = corps and corps:FindFirstChildOfClass("Humanoid")
-	if not enJeu or not corps or not h or h.Health <= 0 or not id or id == "" or not E.armes[id] or os.clock() < pret or Api.calque() ~= nil then
+	if not enJeu or not corps or not h or h.Health <= 0 or Cinema.encours or not id or id == "" or not E.armes[id] or os.clock() < pret or Api.calque() ~= nil then
 		return
 	end
 	local dir = viser(E.armes[id])
@@ -401,6 +430,12 @@ Api.maintenir = function(oui: boolean)
 	end
 end
 Api.construire = construire
+Insectes.arrive = function(piece: BasePart, fiche: any)
+	-- pas pendant qu'il construit ou lit un menu, ni quand il attend de revenir
+	if enJeu and Api.calque() == nil and not Mort.retour(moi) then
+		Cinema.boss(piece, fiche)
+	end
+end
 Insectes.phase = function(objet: string)
 	Api.annoncer("phase", objet)
 end
@@ -536,6 +571,7 @@ RunService.PreRender:Connect(function(dt)
 		Sons.musique(if not enJeu then "lobby" elseif not nuit then "jour" elseif boss and DERNIERS[boss] then "bossFinal" elseif boss then "boss" else "nuit")
 	end
 	Decor.butin(horloge)
+	Cinema.avancer(dt)
 	Furie.camera(dt)
 end)
 

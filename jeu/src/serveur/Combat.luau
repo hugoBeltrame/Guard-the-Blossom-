@@ -20,8 +20,9 @@ local function rythme(id: string): (number, { number })
 	return a.duree, a.impacts or { a.duree / 2 }
 end
 
-local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, dir: Vector3)
+local function toucher(j: Player, a: E.Arme, id: string, coups: number, origine: Vector3, dir: Vector3)
 	local degats = a.degats * (1 + Progres.bonus(j, "degatsArme")) * (1 + (j:GetAttribute("Courage") :: number? or 0)) -- Courage : le thé du marchand
+	local coup = { de = origine, objet = Catalogue[id].objet }
 	local recul = if a.recul then dir * PLAT * a.recul else nil
 	if a.genre == "coup" or a.genre == "bouclier" or a.genre == "vent" then
 		local cosinus = math.cos(math.rad(a.angle or 60))
@@ -45,7 +46,7 @@ local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, di
 		for i, p in pris do
 			local plein = i <= (a.cibles or math.huge)
 			local k = (if p.v.fiche.vole then a.anti_air or 1 else 1) * (if plein then 1 else E.COUP_LARGE)
-			Insectes.blesser(p.v, degats * k, if plein then a.effet else nil, if plein then recul else nil)
+			Insectes.blesser(p.v, degats * k, if plein then a.effet else nil, if plein then recul else nil, coup)
 		end
 		if #pris == 0 and a.genre == "coup" then
 			-- la pioche ne sert qu'aux rochers, et il n'y a qu'elle pour les casser
@@ -101,13 +102,13 @@ local function toucher(j: Player, a: E.Arme, coups: number, origine: Vector3, di
 	if a.zone then
 		task.delay(vol, function()
 			Reseau.effet("Explosion", bout, a.zone, a.couleur)
-			Insectes.zone(bout, a.zone or 6, degats, a.effet)
+			Insectes.zone(bout, a.zone or 6, degats, a.effet, nil, coup.objet)
 		end)
 		return
 	end
 	for i = 1, math.min(perce, #lignes) do
 		local l = lignes[i]
-		task.delay(l.d / (a.vitesse or 100), Insectes.blesser, l.v, degats, a.effet, recul)
+		task.delay(l.d / (a.vitesse or 100), Insectes.blesser, l.v, degats, a.effet, recul, coup)
 	end
 end
 
@@ -140,7 +141,7 @@ function Combat.frapper(j: Player, dir: any)
 				if a.genre == "bombe" and not Inventaire.retirer(j, id :: string, 1) then
 					return
 				end
-				toucher(j, a, #impacts, r.Position + Vector3.new(0, 1.2, 0), dir)
+				toucher(j, a, id :: string, #impacts, r.Position + Vector3.new(0, 1.2, 0), dir)
 			end
 		end)
 	end

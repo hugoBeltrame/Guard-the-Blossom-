@@ -216,9 +216,19 @@ export type Vue = typeof(setmetatable({} :: {
 	suite: string?,
 	fini: boolean,
 	echelle: number,
+	surplus: { anim: Anim, t: number }?, -- un sursaut joué par-dessus l'animation en cours
+	montage: Montage?,
 }, Vue))
 
-function Modeles.creer(id: string, parent: Instance, teinte: Teinte?, theme: string?): Vue
+-- Un modèle qui s'assemble : ses blocs arrivent par groupes, du bas vers le haut
+type Montage = {
+	t: number, duree: number, poses: number, -- groupes déjà en place
+	groupes: { { centre: Vector3, de: Vector3, tour: Vector3, depart: number, pose: boolean } }?,
+	qui: { number }, -- groupe de chaque bloc
+}
+
+-- `blocs` : toujours fait de Parts, même si le vrai maillage est là
+function Modeles.creer(id: string, parent: Instance, teinte: Teinte?, theme: string?, blocs: boolean?): Vue
 	local f = Catalogue[id]
 	local s = charger(f.objet, f.famille)
 	local dossier = Instance.new("Model")
@@ -227,12 +237,13 @@ function Modeles.creer(id: string, parent: Instance, teinte: Teinte?, theme: str
 		id = id, source = s, dossier = dossier, pieces = {}, os = {}, decale = {}, peau = nil, bones = {}, tours = {}, peauDecale = CFrame.identity,
 		racine = CFrame.identity, locaux = table.create(#s.os, CFrame.identity), monde = table.create(#s.os, CFrame.identity),
 		force = {}, anim = nil, nom = "", t = 0, vitesse = 1, fondu = 1, suite = nil, fini = false, echelle = 1,
+		surplus = nil, montage = nil,
 	}, Vue) :: any
 	local skin = if theme then skinDe(f.objet, theme) else nil
 	local maillages = RS:FindFirstChild("Maillages")
 	local source = maillages and maillages:FindFirstChild(id)
 	-- un maillage a ses couleurs peintes : avec un style ou un skin, on prend toujours les Parts
-	if not teinte and not skin and source and source:IsA("MeshPart") then
+	if not blocs and not teinte and not skin and source and source:IsA("MeshPart") then
 		local peau = source:Clone()
 		peau.Anchored, peau.CanCollide, peau.CanQuery, peau.CanTouch = true, false, false, false
 		for _, b in peau:GetDescendants() do
@@ -308,6 +319,74 @@ function Vue.tourner(self: Vue, os: string, cf: CFrame)
 	end
 end
 
+-- Joue une animation courte par-dessus celle en cours : l'insecte sursaute sans cesser de marcher
+function Vue.sursauter(self: Vue, nom: string)
+	local a = self.source.anims[nom]
+	local avant = self.surplus
+	if a and not (avant and avant.t < 0.14) then
+		self.surplus = { anim = a, t = 0 }
+	end
+end
+
+local ARRIVE = 0.3 -- secondes de vol d'un groupe de blocs
+function Vue.monter(self: Vue, duree: number)
+	self.montage = { t = 0, duree = duree, poses = 0, groupes = nil, qui = {} }
+end
+
+-- Range les blocs en groupes : même os, même étage, même côté
+local function grouper(self: Vue, m: Montage)
+	local cles: { [string]: number } = {}
+	local groupes, nombre, haut = {}, {}, 0.1
+	for i in self.pieces do
+		local p = self.racine:PointToObjectSpace((self.monde[self.os[i]] * self.decale[i]).Position)
+		local tranche = math.max(1, self.pieces[i].Size.Magnitude * 0.6)
+		local cle = `{self.os[i]},{p.Y // 1.5},{p.X // 2.5},{p.Z // 2.5},{if tranche > 3 then i else 0}`
+		local g = cles[cle]
+		if not g then
+			g = #groupes + 1
+			cles[cle] = g
+			groupes[g], nombre[g] = { centre = Vector3.zero, de = Vector3.zero, tour = Vector3.zero, depart = 0, pose = false }, 0
+		end
+		groupes[g].centre += p
+		nombre[g] += 1
+		m.qui[i] = g
+	end
+	local ordre = {}
+	for g, x in groupes do
+		x.centre /= nombre[g]
+		haut = math.max(haut, x.centre.Y)
+		ordre[g] = g
+	end
+	table.sort(ordre, function(a, b)
+		return groupes[a].centre.Y < groupes[b].centre.Y
+	end)
+	for rang, g in ordre do
+		local x = groupes[g]
+		local cote = x.centre * Vector3.new(1, 0, 1)
+		cote = if cote.Magnitude > 0.3 then cote.Unit else Vector3.new(math.sin(rang * 2.4), 0, math.cos(rang * 2.4))
+		x.depart = (m.duree - ARRIVE) * (rang - 1) / math.max(1, #ordre - 1)
+		x.de = cote * (2.5 + 1.5 * (rang % 3)) + Vector3.new(0, 4 + rang % 4, 0)
+		x.tour = Vector3.new(math.sin(rang * 1.7), math.sin(rang * 2.9), math.sin(rang * 0.8)) * 2
+	end
+	m.groupes = groupes
+end
+
+-- Où est le bloc `i` pendant l'assemblage, à la place de `cf`
+local function enVol(self: Vue, m: Montage, i: number, cf: CFrame): CFrame
+	local x = (m.groupes :: any)[m.qui[i]]
+	local u = (m.t - x.depart) / ARRIVE
+	if u <= 0 then
+		return self.racine * CFrame.new(0, -400, 0) -- pas encore sorti du sac
+	elseif u >= 1 then
+		return cf
+	end
+	-- il dépasse un tout petit peu sa place avant de s'y caler
+	local r = 1 - u
+	local reste = r * r * (2.7 * r - 1.7)
+	local l = self.racine:ToObjectSpace(cf)
+	return self.racine * CFrame.new(x.centre + x.de * reste) * CFrame.Angles(x.tour.X * reste, x.tour.Y * reste, x.tour.Z * reste) * CFrame.new(-x.centre) * l
+end
+
 -- Position d'un os dans le monde
 function Vue.ou(self: Vue, os: string): CFrame
 	local i = self.source.noms[os]
@@ -359,10 +438,38 @@ function Vue.avancer(self: Vue, dt: number, lot: { pieces: { BasePart }, cadres:
 			end
 		end
 	end
+	local saut: { [number]: CFrame }? = nil
+	local surplus = self.surplus
+	if surplus then
+		surplus.t += dt
+		local b = surplus.anim
+		if surplus.t >= b.duree then
+			self.surplus = nil
+		else
+			local p, temps = poses(b), b.temps
+			local k = 1
+			while k < #temps - 1 and temps[k + 1] <= surplus.t do
+				k += 1
+			end
+			local f = math.clamp((surplus.t - temps[k]) / (temps[k + 1] - temps[k]), 0, 1)
+			local ajoute = {}
+			for i, piste in b.pistes do
+				-- les pattes et les ailes continuent ce qu'elles faisaient
+				local nom = s.os[piste[1]][1]
+				if string.sub(nom, 1, 5) ~= "Patte" and string.sub(nom, 1, 4) ~= "Aile" then
+					ajoute[piste[1]] = p[k][i]:Lerp(p[k + 1][i], f)
+				end
+			end
+			saut = ajoute
+		end
+	end
 	local peau, k = self.peau, self.echelle
 	local monde, parent, repos, locaux, force = self.monde, s.parent, s.repos, self.locaux, self.force
 	for i = 1, #parent do
 		local l = locaux[i]
+		if saut and saut[i] then
+			l *= saut[i]
+		end
 		if force[i] then
 			l = force[i] * l
 		end
@@ -378,12 +485,31 @@ function Vue.avancer(self: Vue, dt: number, lot: { pieces: { BasePart }, cadres:
 		table.insert(lotCadres, self.racine * (self.peauDecale.Rotation + self.peauDecale.Position * k))
 	else
 		local os, decale = self.os, self.decale
+		local m = self.montage
+		if m then
+			if not m.groupes then
+				grouper(self, m)
+			end
+			m.t += dt
+			for _, x in m.groupes :: any do
+				if not x.pose and m.t >= x.depart + ARRIVE * 0.8 then
+					x.pose = true
+					m.poses += 1
+				end
+			end
+			if m.t >= m.duree then
+				self.montage, m = nil, nil
+			end
+		end
 		for i, piece in self.pieces do
 			table.insert(lotPieces, piece)
 			local cf = monde[os[i]] * decale[i]
 			if k ~= 1 then
 				local l = self.racine:ToObjectSpace(cf)
 				cf = self.racine * (l.Rotation + l.Position * k)
+			end
+			if m then
+				cf = enVol(self, m, i, cf)
 			end
 			table.insert(lotCadres, cf)
 		end

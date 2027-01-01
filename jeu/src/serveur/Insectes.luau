@@ -35,6 +35,8 @@ export type Vivant = {
 	pousse: number, -- dernière fois qu'on l'a repoussé
 	butin: number,
 }
+-- Ce qui frappe : d'où vient le coup, et avec quel objet du catalogue. L'insecte réagit et meurt selon les deux.
+export type Coup = { de: Vector3, objet: string }
 Insectes.vivants = {} :: { Vivant }
 Insectes.special = nil :: string? -- la nuit spéciale en cours (voir Equilibrage.speciales)
 -- branchés par les autres modules, pour éviter qu'ils ne se demandent les uns les autres
@@ -128,20 +130,29 @@ local function enlever(v: Vivant)
 	end
 end
 
-function Insectes.mourir(v: Vivant, seul: boolean?)
+-- `genre` : la façon de mourir (voir E.mort) ; `dir` : vers où le coup pousse
+function Insectes.mourir(v: Vivant, seul: boolean?, genre: string?, dir: Vector3?)
 	if v.mort then
 		return
 	end
 	v.mort = true
 	enlever(v)
-	etat(v, "Mort")
-	task.delay(v.fiche.anims.Mort.duree + 0.6, v.piece.Destroy, v.piece)
+	local nom = "Mort" .. (if v.effets.gel then "Gel" else genre or "")
+	if nom == "MortPerce" and dir and dir:Dot(v.dir) > 0.3 then
+		nom = "MortPerceDos"
+	end
+	if v.fiche.boss or not v.fiche.anims[nom] then
+		nom = "Mort" -- chaque boss a la sienne
+	end
+	v.piece:SetAttribute("Coup", dir)
+	etat(v, nom)
+	task.delay(v.fiche.anims[nom].duree + 0.6, v.piece.Destroy, v.piece)
 	if Insectes.tue then
 		Insectes.tue(v, seul)
 	end
 end
 
-function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
+function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?, coup: Coup?)
 	if v.mort then
 		return
 	end
@@ -152,6 +163,12 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 		n *= E.FURIE.armure
 	end
 	v.pv -= n
+	local dir: Vector3? = nil
+	if coup then
+		local e = (v.pos - coup.de) * PLAT
+		dir = if e.Magnitude > 0.1 then e.Unit else -v.dir
+	end
+	v.piece:SetAttribute("Coup", dir) -- rien quand c'est le feu ou le poison qui continue : il ne sursaute pas
 	v.piece:SetAttribute("Pv", math.max(0, v.pv / v.max))
 	Reseau.effet("Degats", v.pos + Vector3.new(0, v.fiche.taille.Y, 0), math.ceil(n))
 	if recul then
@@ -174,7 +191,7 @@ function Insectes.blesser(v: Vivant, n: number, effet: string?, recul: Vector3?)
 		v.piece:SetAttribute("Effet", effet)
 	end
 	if v.pv <= 0 then
-		Insectes.mourir(v)
+		Insectes.mourir(v, nil, E.mort(if coup then coup.objet else nil, effet), dir)
 	elseif v.fiche.boss and not v.furie and v.pv < v.max / 2 and v.fiche.anims.Rage then
 		-- le boss passe en furie : animation, puis son autre modèle
 		v.furie = true
@@ -199,12 +216,13 @@ local function convient(v: Vivant, vise: string?): boolean
 end
 Insectes.convient = convient
 
-function Insectes.zone(centre: Vector3, rayon: number, degats: number, effet: string?, vise: string?)
+function Insectes.zone(centre: Vector3, rayon: number, degats: number, effet: string?, vise: string?, objet: string?)
+	local coup = if objet then { de = centre, objet = objet } else nil
 	for _, v in table.clone(Insectes.vivants) do
 		if convient(v, vise) then
 			local d = (v.pos - centre).Magnitude - v.rayon
 			if d < rayon then
-				Insectes.blesser(v, degats * (1 - 0.5 * math.clamp(d / rayon, 0, 1)), effet)
+				Insectes.blesser(v, degats * (1 - 0.5 * math.clamp(d / rayon, 0, 1)), effet, nil, coup)
 			end
 		end
 	end
@@ -216,7 +234,7 @@ function Insectes.souffler()
 		if v.fiche.boss then
 			Insectes.blesser(v, v.max * 0.25)
 		else
-			Insectes.mourir(v)
+			Insectes.mourir(v, nil, "Vent", (v.pos * PLAT).Unit)
 		end
 	end
 end
@@ -306,7 +324,7 @@ local function attaquer(v: Vivant, cible: string, quoi: any, ou: Vector3)
 				if h and p then
 					frapperJoueur(v, h, n * 0.6, p)
 				end
-				Insectes.mourir(v, true)
+				Insectes.mourir(v, true, "Explose")
 				return
 			end
 			if v.stats.tir then
@@ -371,7 +389,8 @@ local function effets(v: Vivant, t: number): number
 				lent = 0
 			elseif t >= e.tic then
 				e.tic = t + 0.5
-				Insectes.blesser(v, e.force)
+				local meurt = v.pv <= e.force
+				Insectes.blesser(v, e.force, if meurt then nom else nil)
 				if v.mort then
 					return 0
 				end

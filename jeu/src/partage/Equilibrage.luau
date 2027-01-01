@@ -195,6 +195,27 @@ E.pieges = {
 	FlaqueSeve = { degats = 5, pause = 1, usages = 85, effet = "gel", soin = 6 },
 } :: { [string]: Piege }
 
+-- Comment meurt un insecte selon ce qui le touche (animations Mort... faites dans Blender, assets/insectes/src/morts.py)
+local MORTS = {
+	EpeePetale = "Coupe", HachePierre = "Coupe", FauxMante = "Coupe", DagueDard = "Coupe", FouetLiane = "Coupe",
+	PiochePierre = "Ecrase", MasseTronc = "Ecrase", BouclierScarabee = "Ecrase",
+	LanceBambou = "Perce", ArcBranche = "Perce", ArbaleteBambou = "Perce", FrondeFourche = "Perce",
+	SceptreFleur = "Explose", CanonGraines = "Explose", BombeLuciole = "Explose", EventailPetale = "Vent",
+	Baliste = "Perce", CracheGraines = "Perce", PommeDePin = "Perce", TotemLucioles = "Explose", Ruche = "Poison",
+	Catapulte = "Ecrase", MortierChampignon = "Explose", Tournesol = "Feu", CristalSakura = "Gel", Dionee = "Coupe", MoulinPetales = "Vent",
+	PicsBambou = "Perce", MachoireVerte = "Coupe", Ronces = "Coupe", TroncBalancier = "Ecrase", ChampignonRebond = "Vent", FlaqueMiel = "Poison",
+} :: { [string]: string }
+local PAR_EFFET = { feu = "Feu", gel = "Gel", poison = "Poison" } :: { [string]: string }
+-- `objet` : l'arme, la tourelle ou le piège ; une flèche empoisonnée ou enflammée tue par son effet
+function E.mort(objet: string?, effet: string?): string
+	local m = if objet then MORTS[objet] else nil
+	local e = if effet then PAR_EFFET[effet] else nil
+	if e and (not m or m == "Perce" or e == "Gel") then
+		return e
+	end
+	return m or "Coupe"
+end
+
 ------------------------------------------------------------ insectes
 export type Insecte = {
 	pv: number, -- vie

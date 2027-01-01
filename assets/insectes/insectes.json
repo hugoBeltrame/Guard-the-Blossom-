@@ -1,6 +1,7 @@
 {
   "Fourmi": {
     "variante": "FourmiBraise",
+    "boss": false,
     "vole": false,
     "os": 22,
     "modeles": {
@@ -51,11 +52,60 @@
       "Apparition": {
         "duree_s": 1.4,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Scarabee": {
     "variante": "ScarabeeCristal",
+    "boss": false,
     "vole": false,
     "os": 22,
     "modeles": {
@@ -106,11 +156,60 @@
       "Apparition": {
         "duree_s": 1.9,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Frelon": {
     "variante": "FrelonRoyal",
+    "boss": false,
     "vole": true,
     "os": 20,
     "modeles": {
@@ -160,11 +259,60 @@
       "Apparition": {
         "duree_s": 1.6,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Mante": {
     "variante": "ManteOrchidee",
+    "boss": false,
     "vole": false,
     "os": 25,
     "modeles": {
@@ -216,11 +364,60 @@
       "Apparition": {
         "duree_s": 1.9,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Luciole": {
     "variante": "LucioleToxique",
+    "boss": false,
     "vole": true,
     "os": 20,
     "modeles": {
@@ -270,11 +467,60 @@
       "Apparition": {
         "duree_s": 1.6,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Phalene": {
     "variante": "PhaleneSang",
+    "boss": false,
     "vole": true,
     "os": 21,
     "modeles": {
@@ -324,11 +570,60 @@
       "Apparition": {
         "duree_s": 3.0,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Chenille": {
     "variante": "ChenilleEpineuse",
+    "boss": false,
     "vole": false,
     "os": 12,
     "modeles": {
@@ -379,11 +674,60 @@
       "Apparition": {
         "duree_s": 1.8,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Coccinelle": {
     "variante": "CoccinelleDoree",
+    "boss": false,
     "vole": false,
     "os": 21,
     "modeles": {
@@ -434,11 +778,60 @@
       "Apparition": {
         "duree_s": 1.5,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Araignee": {
     "variante": "AraigneeVeuve",
+    "boss": false,
     "vole": false,
     "os": 23,
     "modeles": {
@@ -489,11 +882,60 @@
       "Apparition": {
         "duree_s": 1.8,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Scorpion": {
     "variante": "ScorpionJade",
+    "boss": false,
     "vole": false,
     "os": 32,
     "modeles": {
@@ -545,11 +987,60 @@
       "Apparition": {
         "duree_s": 1.9,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Sauterelle": {
     "variante": "SauterelleCriquet",
+    "boss": false,
     "vole": false,
     "os": 22,
     "modeles": {
@@ -600,11 +1091,60 @@
       "Apparition": {
         "duree_s": 1.5,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Libellule": {
     "variante": "LibelluleFeu",
+    "boss": false,
     "vole": true,
     "os": 19,
     "modeles": {
@@ -654,11 +1194,60 @@
       "Apparition": {
         "duree_s": 1.6,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Moustique": {
     "variante": "MoustiqueToxique",
+    "boss": false,
     "vole": true,
     "os": 15,
     "modeles": {
@@ -708,11 +1297,60 @@
       "Apparition": {
         "duree_s": 1.5,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Bousier": {
     "variante": "BousierMagma",
+    "boss": false,
     "vole": false,
     "os": 20,
     "modeles": {
@@ -763,11 +1401,60 @@
       "Apparition": {
         "duree_s": 2.0,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "MillePattes": {
     "variante": "MillePattesSpectral",
+    "boss": false,
     "vole": false,
     "os": 36,
     "modeles": {
@@ -818,11 +1505,60 @@
       "Apparition": {
         "duree_s": 2.4,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
   "Bombardier": {
     "variante": "BombardierAcide",
+    "boss": false,
     "vole": false,
     "os": 23,
     "modeles": {
@@ -871,6 +1607,54 @@
         "boucle": false
       },
       "Apparition": {
+        "duree_s": 1.6,
+        "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
         "duree_s": 1.6,
         "boucle": false
       }
@@ -940,6 +1724,18 @@
       "Apparition": {
         "duree_s": 4.0,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
       }
     }
   },
@@ -1007,6 +1803,18 @@
       },
       "Apparition": {
         "duree_s": 4.5,
+        "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
         "boucle": false
       }
     }
@@ -1077,6 +1885,18 @@
       "Apparition": {
         "duree_s": 3.5,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
       }
     }
   },
@@ -1144,6 +1964,18 @@
       },
       "Apparition": {
         "duree_s": 4.0,
+        "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
         "boucle": false
       }
     }
@@ -1216,6 +2048,18 @@
       "Apparition": {
         "duree_s": 4.0,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
       }
     }
   },
@@ -1271,6 +2115,54 @@
       },
       "Apparition": {
         "duree_s": 1.8,
+        "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
         "boucle": false
       }
     }
@@ -1328,6 +2220,54 @@
       "Apparition": {
         "duree_s": 1.7,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
@@ -1381,6 +2321,54 @@
         "boucle": false
       },
       "Apparition": {
+        "duree_s": 1.6,
+        "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
         "duree_s": 1.6,
         "boucle": false
       }
@@ -1440,6 +2428,54 @@
       "Apparition": {
         "duree_s": 1.5,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
@@ -1496,6 +2532,54 @@
       "Apparition": {
         "duree_s": 2.1,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
+        "duree_s": 1.6,
+        "boucle": false
       }
     }
   },
@@ -1550,6 +2634,54 @@
         "boucle": false
       },
       "Apparition": {
+        "duree_s": 1.6,
+        "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "MortCoupe": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortEcrase": {
+        "duree_s": 1.3,
+        "boucle": false
+      },
+      "MortPerce": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortPerceDos": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortExplose": {
+        "duree_s": 1.4,
+        "boucle": false
+      },
+      "MortGel": {
+        "duree_s": 1.5,
+        "boucle": false
+      },
+      "MortFeu": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortPoison": {
+        "duree_s": 1.7,
+        "boucle": false
+      },
+      "MortVent": {
         "duree_s": 1.6,
         "boucle": false
       }
@@ -1620,6 +2752,18 @@
       "Apparition": {
         "duree_s": 3.5,
         "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
+        "boucle": false
       }
     }
   },
@@ -1686,6 +2830,18 @@
       },
       "Apparition": {
         "duree_s": 4.0,
+        "boucle": false
+      },
+      "ToucheDos": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheDroite": {
+        "duree_s": 0.4,
+        "boucle": false
+      },
+      "ToucheGauche": {
+        "duree_s": 0.4,
         "boucle": false
       }
     }

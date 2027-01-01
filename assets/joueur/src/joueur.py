@@ -115,6 +115,68 @@ APPARITION = [
 ]
 
 
+# -- la victoire : toute l'équipe devant le grand sakura, chacun sa pose ------
+PRET = dict(bassin=(0, -1, -3.2), bassin_r=(-12, 0, 0), buste=(-16, 0, 0), tete=(2, 0, 0), main_d=(8.6, -2.6, 11), main_g=(-8.6, -2.6, 11),
+            pied_d=(3.2, .2, 1.6), pied_g=(-3.2, .2, 1.6))
+ECART = dict(pied_d=(3.6, .2, 1.6), pied_g=(-3.6, -.4, 1.6), pied_d_r=(0, 0, -14), pied_g_r=(0, 0, 14))
+
+
+def battements(pose, debut, n, pas, **haut):
+    """La même pose qui rebondit en rythme : `haut` est ce qui change au sommet de chaque temps."""
+    res = []
+    for i in range(n):
+        res += [(debut + i * pas, pose), (debut + (i + .5) * pas, {**pose, **haut})]
+    return res
+
+
+POING = dict(ECART, bassin=(0, 0, -.2), bassin_r=(3, 0, 0), buste=(8, -5, 16), tete=(15, 0, -12), main_d=(9.4, -.4, 27.6), main_g=(-7.4, -1.2, 12.2), coude_d=(1, .2, 0), coude_g=(1, -.6, -.2))
+VICTOIRE1 = [   # il saute le poing en l'air, puis le brandit en rythme
+    (0, {}), (.1, PRET),
+    (.2, dict(bassin=(0, 0, 9), bassin_r=(5, 0, 0), buste=(10, 0, 14), tete=(18, 0, -10), main_d=(9.2, -.4, 27.8), main_g=(-9.4, 0, 13), coude_d=(1, .2, 0),
+              pied_d=(2.8, -2.8, 11.6), pied_g=(-2.8, 1.8, 8.6), pied_d_r=(-40, 0, 0), pied_g_r=(-18, 0, 0))),
+    (.25, dict(bassin=(0, 0, 9.4), bassin_r=(4, 0, 0), buste=(8, 0, 14), tete=(16, 0, -10), main_d=(9.2, -.4, 27.8), main_g=(-9.4, 0, 13), coude_d=(1, .2, 0),
+               pied_d=(2.8, -3, 12), pied_g=(-2.8, 1.8, 9.2), pied_d_r=(-42, 0, 0), pied_g_r=(-18, 0, 0))),
+    (.36, {**PRET, "main_d": (7.6, 3.6, 18), "buste": (-20, 0, 8)}),
+    *battements(POING, .46, 3, .13, main_d=(10.6, 1.4, 22.6), bassin=(0, 0, -1.6), buste=(1, -2, 10), tete=(8, 0, -8)),
+    (.87, POING), (1, {**POING, "buste": (10, -5, 17)}),
+]
+VE = dict(ECART, bassin=(0, 0, 0), bassin_r=(4, 0, 0), buste=(10, 0, 0), tete=(18, 0, 0), main_d=(11.4, -.2, 26.4), main_g=(-11.4, -.2, 26.4), coude_d=(1, -.1, 0), coude_g=(1, -.1, 0))
+VICTOIRE2 = [   # les deux bras au ciel, en sautillant
+    (0, {}), (.1, {**PRET, "main_d": (5, 4.4, 13), "main_g": (-5, 4.4, 13)}), (.2, VE),
+]
+for _i in range(3):
+    _t = .24 + .2 * _i
+    VICTOIRE2 += [(_t, {**VE, "bassin": (0, 0, -2.6), "bassin_r": (-4, 0, 0), "buste": (0, 0, 0), "main_d": (11, 1.6, 21), "main_g": (-11, 1.6, 21)}),
+                  (_t + .09, {**VE, "bassin": (0, 0, 5), "pied_d": (3.8, -1, 6.4), "pied_g": (-3.8, -1, 6.4), "pied_d_r": (-32, 0, -14), "pied_g_r": (-32, 0, 14)})]
+VICTOIRE2 += [(.84, {**VE, "bassin": (0, 0, -2.4), "bassin_r": (-4, 0, 0), "buste": (0, 0, 0)}), (.92, VE), (1, {**VE, "buste": (12, 0, 0)})]
+FIER = dict(ECART, bassin=(.8, 0, -.1), bassin_r=(2, 4, 0), buste=(9, -4, -8), tete=(10, 0, 12), main_d=(5.4, -1, 9.6), main_g=(-5.4, -1, 9.6), coude_d=(1, -.5, .2), coude_g=(1, -.5, .2))
+VICTOIRE3 = [   # les mains sur les hanches, puis le doigt pointé vers le ciel
+    (0, {}), (.12, {**FIER, "bassin": (0, 0, -1), "buste": (-6, 0, 0), "tete": (-10, 0, 0)}), (.26, FIER), (.42, {**FIER, "buste": (11, -4, -8), "tete": (13, 0, 14)}),
+    (.5, {**FIER, "main_d": (4, 5.4, 12), "buste": (-6, 2, -14), "bassin": (-.6, 0, -1.4)}),
+    (.62, {**FIER, "main_d": (10.4, 1, 27.4), "coude_d": (1, 0, 0), "buste": (10, 7, 18), "tete": (18, 0, -14), "bassin": (-.8, 0, 0), "bassin_r": (3, -4, 0)}),
+    (.72, {**FIER, "main_d": (10.6, 1.2, 26.6), "coude_d": (1, 0, 0), "buste": (8, 6, 16), "tete": (15, 0, -12), "bassin": (-.8, 0, -.2), "bassin_r": (3, -4, 0)}),
+    (1, {**FIER, "main_d": (10.4, 1, 27.2), "coude_d": (1, 0, 0), "buste": (10, 7, 18), "tete": (18, 0, -14), "bassin": (-.8, 0, 0), "bassin_r": (3, -4, 0)}),
+]
+
+
+def _tour(z, haut, bras=1.0):
+    """En l'air, à `z` degrés du départ : les pieds tournent avec lui (voir pose_corps)."""
+    return dict(bassin=(0, 0, haut), bassin_r=(3, 0, z), buste=(5, 0, 6), tete=(4, 0, 0), main_d=(12 * bras, 2, 18), main_g=(-12 * bras, 2, 18),
+                pied_d=(2.6, -1, 1.6 + max(0, haut)), pied_g=(-2.6, 1.4, 1.6 + max(0, haut) * 1.2), pied_d_r=(-25, 0, 0), pied_g_r=(-10, 0, 0))
+
+
+OUVERT = dict(ECART, bassin=(0, 0, -.6), bassin_r=(2, 0, 360), buste=(9, 0, 0), tete=(12, 0, 0), main_d=(13.4, 3, 19), main_g=(-13.4, 3, 19), coude_d=(.4, -.4, -1), coude_g=(.4, -.4, -1))
+VICTOIRE4 = [   # une pirouette, puis les bras grands ouverts et un salut
+    (0, {}), (.1, {**PRET, "bassin_r": (-10, 0, -24), "buste": (-10, 0, -24)}), (.19, _tour(120, 7, .6)), (.26, _tour(250, 7.4, .5)), (.33, _tour(345, 2.6, .9)),
+    (.4, {**PRET, "bassin_r": (-10, 0, 360), "main_d": (12, 0, 14), "main_g": (-12, 0, 14)}), (.5, OUVERT), (.6, {**OUVERT, "buste": (11, 0, 0), "tete": (16, 0, 0)}),
+    (.72, {**OUVERT, "bassin": (0, -1.6, -1.2), "bassin_r": (-16, 0, 360), "buste": (-30, 0, 0), "tete": (-16, 0, 0), "main_d": (2, 5.6, 10), "main_g": (-10.4, -3.6, 14)}),
+    (.8, {**OUVERT, "bassin": (0, -1.6, -1.2), "bassin_r": (-16, 0, 360), "buste": (-31, 0, 0), "tete": (-14, 0, 0), "main_d": (2, 5.6, 10), "main_g": (-10.4, -3.6, 14)}),
+    (.91, OUVERT), (1, {**OUVERT, "buste": (11, 0, 0), "tete": (15, 0, 0)}),
+]
+TOURNANTES = (APPARITION, VICTOIRE4)                        # celles où les pieds suivent le tour du corps
+VICTOIRES = (VICTOIRE1, VICTOIRE2, VICTOIRE3, VICTOIRE4)
+
+
 def _jambe(cote, cible, orient, bassin):
     s = 1 if cote == "Right" else -1
     a, b = Vector((0, 0, -4)), Vector((0, 0, -4.4))
@@ -149,7 +211,7 @@ def pose_corps(images, t):
     pose["LowerTorso"] = (Vector(v["bassin"]), rb.to_quaternion())
     pose["UpperTorso"] = (Vector(), rot(*v["buste"]).to_quaternion())
     pose["Head"] = (Vector(), rot(*v["tete"]).to_quaternion())
-    lacet = rot(z=v["bassin_r"][2]) if images is APPARITION else Matrix.Identity(3)   # en vol, les pieds tournent avec lui
+    lacet = rot(z=v["bassin_r"][2]) if any(images is x for x in TOURNANTES) else Matrix.Identity(3)   # en vol, les pieds tournent avec lui
     for c, k in (("Right", "d"), ("Left", "g")):
         for os, q in zip(("UpperArm", "LowerArm", "Hand"), perso.bras(c, Vector(v["main_" + k]), v["coude_" + k], None, Matrix.Identity(4))):
             pose[c + os] = (Vector(), q)
@@ -366,7 +428,7 @@ def fleur_eclosion(p, t):
 def echantillonner(m, n, fn):
     res, avant = [], {}
     for i in range(n + 1):
-        if fn in (MORT, APPARITION):
+        if isinstance(fn, list):
             pose = pose_corps(fn, i / n)
         else:
             p = Pose(m)
@@ -382,7 +444,8 @@ def echantillonner(m, n, fn):
 
 # nom -> (fabrique, {animation: (images, fonction, boucle)})
 CATALOGUE = {
-    "Corps": (perso.mannequin, {"Mort": (78, MORT, False), "Apparition": (78, APPARITION, False)}),
+    "Corps": (perso.mannequin, {"Mort": (78, MORT, False), "Apparition": (78, APPARITION, False),
+                               **{f"Victoire{i + 1}": (114, v, False) for i, v in enumerate(VICTOIRES)}}),
     "Bouton": (bouton, {"Pousse": (36, bouton_pousse, False), "Repos": (60, bouton_repos, True), "Attente": (360, bouton_attente, False), "Eclot": (24, bouton_eclot, False)}),
     "Fleur": (fleur, {"Eclosion": (84, fleur_eclosion, False)}),
 }

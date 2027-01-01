@@ -27,7 +27,7 @@ dossier.Name = "Furie"
 dossier.Parent = workspace
 
 local secousse = 0
-local function secouer(ou: Vector3, force: number)
+function Furie.secouer(ou: Vector3, force: number)
 	local cam = workspace.CurrentCamera
 	local d = (cam.CFrame.Position - ou).Magnitude
 	secousse = math.max(secousse, force * math.clamp(1.3 - d / 190, 0, 1))
@@ -85,7 +85,7 @@ function Furie.avancer(s: Scene, vue: Modeles.Vue, cf: CFrame, dt: number): CFra
 	end
 	workspace:BulkMoveTo(lot, cadres, Enum.BulkMoveMode.FireCFrameChanged)
 	vue:teinter(s.chef.vif:Lerp(Color3.new(1, 1, 1), k), 1 - 0.75 * k * k)
-	secouer(milieu, 0.12 + 0.35 * k)
+	Furie.secouer(milieu, 0.12 + 0.35 * k)
 	local x = 0.35 * k * math.sin(s.t * 60)
 	return CFrame.new(x, 4 * k * k, 0) * CFrame.Angles(0, 0, math.rad(2.5) * k * math.sin(s.t * 47))
 end
@@ -128,7 +128,7 @@ function Furie.eclater(s: Scene, pos: Vector3)
 		TweenService:Create(flash, TweenInfo.new(0.45), { Brightness = 0 }):Play()
 		task.delay(0.5, flash.Destroy, flash)
 	end
-	secouer(milieu, 1.6)
+	Furie.secouer(milieu, 1.6)
 	Sons.jouer("explosion", milieu, 1.3, 600)
 end
 

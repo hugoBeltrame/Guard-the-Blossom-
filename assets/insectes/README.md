@@ -96,3 +96,10 @@ moments d'impact et vitesses.
 
 `build.py` réécrit `blend/`, `fbx/` et `textures/` : une retouche faite à la main dans un
 .blend serait écrasée.
+
+## Coups et morts selon l'arme
+
+`src/morts.py` fabrique, pour chaque espèce, trois réactions (`ToucheDos`, `ToucheDroite`, `ToucheGauche`) et neuf morts :
+`MortCoupe`, `MortEcrase`, `MortPerce`, `MortPerceDos`, `MortExplose`, `MortGel`, `MortFeu`, `MortPoison` et `MortVent`. Les boss gardent leur propre mort.
+Le choix de la mort selon l'arme est dans `jeu/src/partage/Equilibrage.luau` (`E.mort`).
+Pour les voir en planche : `python src/voir.py planche.png Scarabee MortCoupe,MortGel`.
