@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Menus de Guard the Blossom</title>
+<meta name="claude:search" content="Aperçu jouable des menus pixel art du jeu Roblox Guard the Blossom. On clique dans l'écran titre, la création de groupe, l'écran de jeu, le sac, la table d'assemblage, la construction, le carnet des insectes, la victoire et la défaite. Grand sakura rose, ciel violet, pétales animés.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:"Press Start 2P";src:url(police.woff2) format("woff2")}
+:root{color-scheme:dark;--or:#ffd257;--rose:#e052cf;--nuit:#1a0f2e;--violet:#5a3fb0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:#2a1c4e;color:#fff4ff;font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column}
+#jeu{position:relative;background:var(--nuit);border-bottom:4px solid var(--or);line-height:0;display:flex;justify-content:center}
+canvas{display:block;touch-action:none;image-rendering:pixelated;outline:none}
+#attente{position:absolute;inset:0;display:grid;place-items:center;font:14px/1.6 "Press Start 2P",monospace;color:var(--or);text-align:center;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:16px;justify-content:center}
+button{font:12px/1 "Press Start 2P",monospace;color:#fff;background:var(--violet);border:0;border-bottom:4px solid #35217a;padding:0 14px;min-height:44px;cursor:pointer}
+button:hover{background:#6a49d0}button:active{border-bottom-width:0;border-top:4px solid transparent}
+button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+button.fort{background:var(--rose);border-color:#8a2690}
+p{margin:0 auto;padding:0 16px 20px;max-width:70ch;text-align:center;color:#d9c8ff}
+</style>
+</head>
+<body>
+<div id="jeu"><canvas id="ecran" tabindex="0" aria-label="Menus du jeu, à utiliser à la souris ou au doigt"></canvas><div id="attente">Les pétales arrivent...</div></div>
+<nav id="menu" aria-label="Aller à un écran"></nav>
+<p>Clique directement dans le jeu. En partie, les touches E, F, G, B et P marchent aussi. Les joueurs, les quantités et les scores sont inventés pour l'essai.</p>
+<script type="module">
+import { LuauState } from './luau/index.js';
+import { creer } from './moteur.js';
+const $ = i => document.getElementById(i), canvas = $('ecran');
+const boutons = [['Titre', 'titre'], ['Groupe', 'groupe'], ['Partie', 'partie', 1], ['Sac', 'ouvrir sac'], ['Atelier', 'ouvrir atelier'], ['Trou', 'ouvrir trou'],
+  ['Construire', 'ouvrir construction'], ['Insectes', 'ouvrir carnet'], ['Réglages', 'ouvrir reglages'], ['Nuit', 'annonce nuit 3'], ['Boss', 'annonce boss'], ['Victoire', 'fin 1', 1], ['Défaite', 'fin 0', 1]];
+const image = u => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
+const mesure = () => {
+  const l = $('jeu').clientWidth, d = Math.min(devicePixelRatio || 1, 2);
+  const h = Math.max(200, Math.min(l * 9 / 16, innerHeight - (innerHeight > 500 ? 150 : 0)));
+  const L = Math.min(l, h * 21 / 9);
+  // au-delà de 1920 pixels de large, le dessin n'y gagne rien
+  const k = Math.min(d, 1920 / L);
+  return [Math.round(L * k), Math.round(h * k), L, h];
+};
+const poser = () => { const [l, h, cl, ch] = mesure(); canvas.width = l; canvas.height = h; canvas.style.width = cl + 'px'; canvas.style.height = ch + 'px'; return [l, h]; };
+try {
+  poser();
+  const [mock, fichiers, a1, a2, fond] = await Promise.all([fetch('roblox.txt').then(r => r.text()), fetch('scripts.json').then(r => r.json()),
+    image('atlas_1.png'), image('atlas_2.png'), image('fond.jpg'), document.fonts.load('8px "Press Start 2P"')]);
+  const jeu = await creer({ LuauState, mock, fichiers, canvas, atlas: [a1, a2], fond });
+  $('attente').remove();
+  for (const [nom, code, fort] of boutons) {
+    const b = document.createElement('button'); b.textContent = nom; if (fort) b.className = 'fort';
+    b.addEventListener('click', () => file.push(code)); $('menu').append(b);
+  }
+  const file = [];
+  const ou = e => { const r = canvas.getBoundingClientRect(); return `${Math.round((e.clientX - r.left) * canvas.width / r.width)} ${Math.round((e.clientY - r.top) * canvas.height / r.height)}`; };
+  canvas.addEventListener('pointermove', e => jeu.evenement('M ' + ou(e)));
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true }); jeu.evenement('M ' + ou(e)); jeu.evenement('D ' + ou(e)); });
+  canvas.addEventListener('pointerup', e => { jeu.evenement('U ' + ou(e)); if (e.pointerType !== 'mouse') jeu.evenement('M -9 -9'); });
+  canvas.addEventListener('pointerleave', () => jeu.evenement('M -9 -9'));
+  canvas.addEventListener('wheel', e => { e.preventDefault(); jeu.evenement('W ' + Math.round(e.deltaY)); }, { passive: false });
+  const chiffres = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six' };
+  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = chiffres[e.key] || (/^[a-z]$/i.test(e.key) && e.key.toUpperCase()); if (k) jeu.evenement('K ' + k); });
+  let taille = '';
+  new ResizeObserver(() => { const m = mesure().join(); if (m !== taille && taille) { const [l, h] = poser(); jeu.evenement(`S ${l} ${h}`); } taille = m; }).observe($('jeu'));
+  let avant = performance.now();
+  const boucle = async t => {
+    const dt = Math.min(.1, Math.max(0, (t - avant) / 1000)); avant = t;
+    while (file.length) await jeu.commande(file.shift());
+    await jeu.avancer(dt);
+    canvas.style.cursor = jeu.infos.clicable ? 'pointer' : 'default';
+    requestAnimationFrame(boucle);
+  };
+  requestAnimationFrame(boucle);
+} catch (e) {
+  const a = $('attente'); if (a) a.textContent = "L'aperçu n'a pas pu démarrer dans ce navigateur."; console.error(e);
+}
+</script>
+</body>
+</html>

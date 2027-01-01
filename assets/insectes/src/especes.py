@@ -28,7 +28,8 @@ class Insecte(Modele):
         self.ajouter_os(nom + "_Bas", nom + "_Haut", genou)
         self.tige(nom + "_Haut", [hanche, genou], [r, r * 1.15], couleur, ecraser=False)
         self.tige(nom + "_Bas", [genou, pied], [r * 1.1, r * .75],
-                  lambda x, y, z: bout if z < genou[2] * .33 else couleur, ecraser=False)
+                  lambda x, y, z: bout if z < genou[2] * .33 else (
+                      couleur(x, y, z) if callable(couleur) else couleur), ecraser=False)
 
     def aile(self, os, z, contour, couleur, epaisseur=.5):
         """Plaque horizontale d'un bloc d'épaisseur, découpée par un polygone."""
@@ -73,7 +74,7 @@ def _oeil(m, os, centre, rayons, sourcil="noir"):
     """Gros oeil lumineux avec un reflet et un sourcil fâché."""
     cx, cy, cz = centre
     m.bulle(os, centre, rayons, "lueur_oeil", exposant=3)
-    m.peindre(lambda x, y, z: x > cx and z > cz + rayons[2] * .25 and y > cy and x < cx + 1.1, "reflet", None)
+    m.peindre(lambda x, y, z: x > cx and z > cz + rayons[2] * .25 and y > cy and x < cx + 1.1, "reflet", os)
     m.peindre(lambda x, y, z: cx - 1.1 < x < cx and abs(z - cz + .4) < rayons[2] * .62 and y > cy,
               "noir", os)
     m.tige(os, [(cx - rayons[0] - .3, cy + rayons[1] * .55, cz + rayons[2] * .75),

@@ -7,7 +7,7 @@ bouger, les pieds restent plantés.
 """
 import math
 
-from mathutils import Euler, Matrix, Quaternion, Vector
+from mathutils import Euler, Matrix, Vector
 
 TAU = math.tau
 
@@ -146,9 +146,9 @@ def sortir_de_terre(p, t, profondeur):
         p.pied[nom] = (0, cles(t, (.3, 3), (.62 + d, 0)), cles(t, (0, -profondeur), (.18 + d, -profondeur * .7), (.46 + d, 7), (.64 + d, 0)))
 
 
-def se_retourner(p, t, hauteur, cote=1):
+def se_retourner(p, t, hauteur, cote=1, angle=180):
     """Mort au sol : se cabre, bascule sur le dos et replie les pattes."""
-    p.tourner("Corps", x=cles(t, (0, 0), (.16, 18), (.4, 6), (.6, 0)), y=cote * cles(t, (.12, 0), (.5, 178), (.62, 171), (.76, 180)))
+    p.tourner("Corps", x=cles(t, (0, 0), (.16, 18), (.4, 6), (.6, 0)), y=cote * cles(t, (.12, 0), (.5, angle - 2), (.62, angle - 9), (.76, angle)))
     p.bouger("Corps", x=cote * cles(t, (.12, 0), (.5, 5)),
              z=cles(t, (0, 0), (.26, 6), (.5, hauteur), (.6, hauteur + 1.4), (.72, hauteur)))
     p.libre = cles(t, (.08, 0), (.2, 1))
@@ -601,39 +601,52 @@ def phalene_apparition(p, t):
     pattes_vol(p, t, cles(t, (0, 40), (.6, -10), (1, 0)))
 
 
-# -- catalogue -------------------------------------------------------------
-# nom -> (durée en images à 30 i/s, boucle, moment de l'impact entre 0 et 1)
-DUREES = {
-    "Fourmi": dict(Repos=60, Marche=16, Attaque=27, Touche=12, Mort=40, Apparition=42),
-    "Scarabee": dict(Repos=72, Marche=32, Attaque=42, Touche=12, Mort=54, Apparition=57),
-    "Frelon": dict(Repos=60, Marche=20, Attaque=32, Touche=14, Mort=42, Apparition=48),
-    "Mante": dict(Repos=80, Marche=22, Attaque=36, Touche=14, Mort=50, Apparition=57),
-    "Luciole": dict(Repos=60, Marche=20, Attaque=57, Touche=14, Mort=42, Apparition=48),
-    "Phalene": dict(Repos=48, Marche=30, Attaque=60, Touche=16, Mort=96, Apparition=90),
-}
-IMPACTS = {"Fourmi": [.49], "Scarabee": [.58], "Frelon": [.52], "Mante": [.34, .60], "Luciole": [.88], "Phalene": [.6]}
-# pas (en blocs) et part du cycle où le pied touche le sol : donne la vitesse
-# de déplacement pour laquelle les pieds ne glissent pas.
-PAS = {"Fourmi": (9, .6), "Scarabee": (9, .64), "Mante": (12, .6)}
+# -- élan ------------------------------------------------------------------
+def elan(m, poses, suit, boucle, raideur=26.0, amorti=.5, ips=30):
+    """Donne du poids : les pièces choisies par `suit` partent un peu en retard, dépassent, puis se calent.
 
-
-def fonction(espece, anim):
-    return globals()[f"{espece.lower()}_{anim.lower()}"]
-
-
-def echantillonner(ins, espece, anim):
-    """Renvoie [(image, {os: (décalage, quaternion)})], de l'image 1 à la fin."""
-    n = DUREES[espece][anim]
-    f = fonction(espece, anim)
-    avant, res = {}, []
-    for i in range(n + 1):
-        p = Pose(ins)
-        f(p, i / n)
-        r = p.resoudre()
-        for os, (l, q) in r.items():   # évite les demi-tours entre deux images
-            if os in avant and avant[os].dot(q) < 0:
-                q = -q
-                r[os] = (l, q)
-            avant[os] = Quaternion(q)
-        res.append((i + 1, r))
+    Chaque rotation est tirée par un ressort vers la pose écrite. Une boucle est jouée trois fois pour rester une
+    boucle ; une action finit exactement sur sa dernière pose."""
+    from mathutils import Quaternion, Vector
+    n = len(poses) - 1
+    dt = 1 / ips
+    sous = 6
+    res = [(i, dict(r)) for i, r in poses]
+    for os in m.os:
+        if os not in poses[0][1] or not suit(os):
+            continue
+        buts = [r[os][1] for _, r in poses]
+        if all(abs(abs(b.dot(buts[0])) - 1) < 1e-7 for b in buts):
+            continue
+        q, v = Quaternion(buts[0]), Vector((0, 0, 0))
+        tours = 3 if boucle else 1
+        sortie = [Quaternion(buts[0])]
+        for tour in range(tours):
+            for i in range(1, n + 1):
+                a, b = buts[i - 1], buts[i]
+                for k in range(1, sous + 1):
+                    but = a.slerp(b, k / sous)
+                    e = but @ q.inverted()
+                    if e.w < 0:
+                        e.negate()
+                    ecart = e.to_exponential_map()
+                    v += (ecart * raideur * raideur - v * 2 * amorti * raideur) * dt / sous
+                    pas = v * dt / sous
+                    if pas.length > 1e-9:
+                        q = Quaternion(pas.normalized(), pas.length) @ q
+                        q.normalize()
+                if tour == tours - 1:
+                    sortie.append(Quaternion(q))
+        if boucle:
+            sortie[0] = Quaternion(sortie[-1])
+        avant = None
+        for i in range(n + 1):
+            r = sortie[i]
+            if not boucle:                       # retour exact à la fin
+                f = max(0, (i / n - .8) / .2)
+                r = r.slerp(buts[i], f * f * (3 - 2 * f))
+            if avant is not None and avant.dot(r) < 0:
+                r.negate()
+            avant = r
+            res[i][1][os] = (poses[i][1][os][0], r)
     return res
