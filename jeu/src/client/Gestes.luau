@@ -4,8 +4,6 @@
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Demarche = require(script.Parent.Demarche)
-
 local Gestes = {}
 
 type Pose = { [string]: CFrame }
@@ -96,21 +94,16 @@ function Gestes.tenir(corps: Model, nom: string?)
 end
 
 -- Après l'animation de marche, avant la physique : on remplace le haut du corps
-local function frappe(corps: Model): boolean
-	return actifs[corps] ~= nil
-end
 RunService.Stepped:Connect(function(_, dt)
-	Demarche.poser(dt, frappe)
 	for corps, pose in tenues do
 		if not corps.Parent then
 			tenues[corps] = nil
 			continue
 		end
-		local elan = Demarche.elan(corps)
 		for nom, cf in pose do
 			local art = articulation(corps, nom)
 			if art then
-				art.Transform = if nom == "RightUpperArm" or nom == "LeftUpperArm" then elan * cf else cf
+				art.Transform = cf
 			end
 		end
 	end
