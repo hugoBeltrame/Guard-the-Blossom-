@@ -258,7 +258,7 @@ function Demarche.poserJambes(art: (string) -> any, tailles: (string) -> Vector3
 		return
 	end
 	local tronc = b0 * poses.LowerTorso * b1:Inverse()
-	local libre = a.air * a.air
+	local libre = max(0, (a.air - 0.35) / 0.65) ^ 2 -- dès qu'il touche, les pieds retrouvent vite le sol
 	local cap = CFrame.Angles(0, -a.angle * a.marche, 0)
 	local portes = { Demarche.porte(a) }
 	local liste: { any } = {}
@@ -385,7 +385,7 @@ function Demarche.poser(dt: number, frappe: (Model) -> boolean)
 		local sol = touche ~= nil
 		-- le corps descend un peu à l'atterrissage et monte par à-coups dans un escalier : les pieds suivent le vrai sol, en douceur
 		local ecart = if touche then clamp(touche.Position.Y - r.Position.Y + r.Size.Y / 2 + jambe, -0.3, 0.6) else 0
-		s.ecart += (ecart - s.ecart) * (1 - math.exp(-25 * dt))
+		s.ecart += (ecart - s.ecart) * (1 - math.exp(-(if s.allure.air > 0.3 then 60 else 25) * dt))
 		-- une marche d'escalier n'est pas un saut
 		if sol ~= s.sol then
 			s.depuis += dt
