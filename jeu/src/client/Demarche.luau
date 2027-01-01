@@ -40,18 +40,29 @@ for _, os in OS do
 	EN_FACE[os] = if string.find(os, "^Right") then "Left" .. string.sub(os, 6) elseif string.find(os, "^Left") then "Right" .. string.sub(os, 5) else os
 end
 
-local JAMBES: { [string]: number } = { RightUpperLeg = 1, RightLowerLeg = 1, RightFoot = 1, LeftUpperLeg = 2, LeftLowerLeg = 2, LeftFoot = 2 }
+local JAMBES: { [string]: boolean } = { RightUpperLeg = true, RightLowerLeg = true, RightFoot = true, LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true }
 
 -- La part du pas où un pied reste au sol : longue en marchant, courte en courant
 local function appui(course: number): number
 	return Pas.Marche.appui + (Pas.Course.appui - Pas.Marche.appui) * course
 end
 
--- L'instant à lire dans ce mouvement pour la jambe qui a posé le pied à la phase `depart`.
--- Marche et course n'ont pas le même temps au sol : on étire, pour mélanger un pied posé avec un pied posé.
-local function instant(clip: any, phase: number, depart: number, course: number): number
-	local p, a, c = (phase - depart) % 1, appui(course), clip.appui
-	return (if p < a then p / a * c else c + (p - a) / (1 - a) * (1 - c)) + depart
+-- Le chemin du pied qui se pose à la phase `depart` : son avance, sa garde au sol (en longueurs de jambe) et son angle.
+-- Posé, il recule avec le sol. Marche et course se mélangent toujours pied posé avec pied posé.
+function Demarche.pied(a: Allure, depart: number): (number, number, number)
+	local p, long = (a.phase - depart) % 1, appui(a.course)
+	local q = if p < long then p / long / 2 else 0.5 + (p - long) / (1 - long) / 2
+	local function lire(clip: any): (number, number, number)
+		local n: number, t: { number } = clip.images, clip.Pied
+		local k = min(math.floor(q * n), n - 1)
+		local f, i, j = q * n - k, k * 3, (k + 1) % n * 3
+		return t[i + 1] + (t[j + 1] - t[i + 1]) * f, t[i + 2] + (t[j + 2] - t[i + 2]) * f, t[i + 3] + (t[j + 3] - t[i + 3]) * f
+	end
+	local x1, h1, t1 = lire(Pas.Marche)
+	local x2, h2, t2 = lire(Pas.Course)
+	local c, m = a.course, a.marche / 1000
+	-- debout, les deux pieds restent à plat, l'un un peu devant l'autre
+	return (x1 + (x2 - x1) * c) * m + (if depart == 0 then 0.06 else -0.05) * (1 - a.marche), (h1 + (h2 - h1) * c) * m, (t1 + (t2 - t1) * c) * m
 end
 
 -- Ce que chaque pied porte du corps, droite puis gauche : de 0 (en l'air) à 1. En marchant, l'un passe le relais à l'autre.
@@ -66,30 +77,25 @@ function Demarche.porte(a: Allure): (number, number)
 end
 
 -- Ajoute à `r` la pose du mouvement à l'instant `u`, avec ce poids. `boucle` : la dernière image rejoint la première.
--- `droite` et `gauche` : l'instant de chaque jambe, s'il n'est pas le même.
-local function ajouter(r: Angles, clip: any, u: number, poids: number, boucle: boolean, miroir: boolean?, droite: number?, gauche: number?)
-	if poids <= 0.001 then
+-- `jambes` : le poids des jambes ; au sol elles n'en ont pas, elles suivent le chemin des pieds (voir poserJambes).
+local function ajouter(r: Angles, clip: any, u: number, poids: number, boucle: boolean, miroir: boolean?, jambes: number?)
+	if poids <= 0.001 and (jambes or 0) <= 0.001 then
 		return
 	end
 	local n: number = clip.images
-	local function image(t: number): (number, number, number)
-		local x = if boucle then t % 1 * n else clamp(t, 0, 1) * (n - 1)
-		local k = min(math.floor(x), n - 1)
-		return k * 3, (if boucle then (k + 1) % n else min(k + 1, n - 1)) * 3, x - k
-	end
-	local a0, b0, f0 = image(u)
+	local x = if boucle then u % 1 * n else clamp(u, 0, 1) * (n - 1)
+	local k = min(math.floor(x), n - 1)
+	local f = x - k
+	local a, b = k * 3, (if boucle then (k + 1) % n else min(k + 1, n - 1)) * 3
 	for _, os in OS do
-		local a, b, f = a0, b0, f0
-		if JAMBES[os] then
-			local t = if JAMBES[os] == 1 then droite else gauche
-			if t then
-				a, b, f = image(t)
-			end
+		local force = if JAMBES[os] then jambes or 0 else poids
+		if force <= 0 then
+			continue
 		end
 		local t: { number } = clip[if miroir then EN_FACE[os] else os]
 		local q = r[os]
 		local cote = if miroir then -1 else 1 -- dans un miroir, seul le balancement d'avant en arrière garde son sens
-		local p = poids / 1000
+		local p = force / 1000
 		q[1] += (t[a + 1] + (t[b + 1] - t[a + 1]) * f) * p * (if os == "Bassin" then cote else 1)
 		q[2] += (t[a + 2] + (t[b + 2] - t[a + 2]) * f) * p * (if os == "Bassin" then 1 else cote)
 		q[3] += (t[a + 3] + (t[b + 3] - t[a + 3]) * f) * p * cote
@@ -105,11 +111,11 @@ function Demarche.angles(a: Allure): Angles
 	local sol = 1 - a.air
 	local marche = a.marche * sol
 	ajouter(r, Pas.Repos, a.temps / 8, (1 - a.marche) * sol, true)
-	ajouter(r, Pas.Marche, a.phase, marche * (1 - a.course), true, false, instant(Pas.Marche, a.phase, 0, a.course), instant(Pas.Marche, a.phase, 0.5, a.course))
-	ajouter(r, Pas.Course, a.phase, marche * a.course, true, false, instant(Pas.Course, a.phase, 0, a.course), instant(Pas.Course, a.phase, 0.5, a.course))
+	ajouter(r, Pas.Marche, a.phase, marche * (1 - a.course), true)
+	ajouter(r, Pas.Course, a.phase, marche * a.course, true)
 	local u = (1 - a.monte) / 2
-	ajouter(r, Pas.Saut, u, a.air * (1 - a.elance), false, a.miroir)
-	ajouter(r, Pas.SautCourse, u, a.air * a.elance, false, a.miroir)
+	ajouter(r, Pas.Saut, u, a.air * (1 - a.elance), false, a.miroir, 1 - a.elance)
+	ajouter(r, Pas.SautCourse, u, a.air * a.elance, false, a.miroir, a.elance)
 
 	-- il va de côté : les hanches et les jambes tournent vers là, le buste et la tête regardent devant
 	local tour = -a.angle * a.marche
@@ -162,8 +168,7 @@ end
 -- Combien de pas complets par seconde : le pied d'appui recule aussi vite que le sol, il ne patine pas.
 -- En courant, le pas s'allonge (on vole d'un pied à l'autre) au lieu de mouliner.
 local function cadence(v: number, course: number): number
-	local m, c = Pas.Marche, Pas.Course
-	local pas = (m.pas * m.appui + (c.pas * c.appui - m.pas * m.appui) * course) / appui(course) * 2
+	local pas = (Pas.Marche.foulee + (Pas.Course.foulee - Pas.Marche.foulee) * course) / appui(course) * 2
 	return min(3, v / pas)
 end
 
@@ -226,56 +231,95 @@ local function articulation(corps: Model, piece: string): any
 	return if p then p:FindFirstChildOfClass("Motor6D") or p:FindFirstChildOfClass("AnimationConstraint") else nil
 end
 
--- Où mène une articulation, une fois son angle posé
-local function suite(cf: CFrame, art: any, pose: CFrame): CFrame
+-- Les deux bouts d'une articulation : sur la pièce du dessus, et sur celle du dessous
+local function bouts(art: any): (CFrame?, CFrame?)
 	if art:IsA("Motor6D") then
-		return cf * art.C0 * pose * art.C1:Inverse()
+		return art.C0, art.C1
 	end
 	local a, b = art.Attachment0, art.Attachment1
-	return if a and b then cf * a.CFrame * pose * b.CFrame:Inverse() else cf
+	return if a then a.CFrame else nil, if b then b.CFrame else nil
 end
 
--- Pose les pieds au sol avec les vraies jambes de ce corps : le pied qui porte règle la hauteur du bassin,
--- et la cheville de l'autre se redresse juste assez pour que sa pointe ne passe pas dessous.
-local function ajuster(corps: Model, poses: { [string]: CFrame }, sol: number, a: Allure)
-	local bassin = articulation(corps, "LowerTorso")
+-- Un os de la jambe vu de côté : sa longueur, et l'angle qu'il fait avec sa pièce
+local function os2(haut: CFrame, bas: CFrame): (number, number)
+	local d = bas.Position - haut.Position
+	return math.sqrt(d.Y * d.Y + d.Z * d.Z), math.atan2(-d.Z, -d.Y)
+end
+
+-- Plie les vraies jambes de ce corps pour que ses pieds suivent leur chemin sur le sol (à la hauteur `sol` sous la racine).
+-- Le bassin descend s'il le faut pour qu'un pied posé reste posé. En l'air, les jambes reprennent la pose du saut.
+function Demarche.poserJambes(art: (string) -> any, tailles: (string) -> Vector3, poses: { [string]: CFrame }, sol: number, jambe: number, a: Allure)
+	local bassin = art("LowerTorso")
 	if not bassin then
 		return
 	end
-	local jambes: { { tibia: CFrame, art: any, demi: Vector3, bas: number } } = {}
-	local tronc = suite(CFrame.identity, bassin, poses.LowerTorso)
-	local function plusBas(pied: CFrame, t: Vector3): number
-		return pied.Y - abs(pied.RightVector.Y) * t.X - abs(pied.UpVector.Y) * t.Y - abs(pied.LookVector.Y) * t.Z
+	local b0, b1 = bouts(bassin)
+	if not b0 or not b1 then
+		return
 	end
+	local tronc = b0 * poses.LowerTorso * b1:Inverse()
+	local libre = a.air * a.air
+	local cap = CFrame.Angles(0, -a.angle * a.marche, 0)
+	local portes = { Demarche.porte(a) }
+	local liste: { any } = {}
+	local descend = 0
 	for i, cote in { "Right", "Left" } do
-		local haut, tibia, pied = articulation(corps, cote .. "UpperLeg"), articulation(corps, cote .. "LowerLeg"), articulation(corps, cote .. "Foot")
-		if not haut or not tibia or not pied then
+		local ah, ag, ac = art(cote .. "UpperLeg"), art(cote .. "LowerLeg"), art(cote .. "Foot")
+		if not ah or not ag or not ac then
 			return
 		end
-		local cf = suite(suite(tronc, haut, poses[cote .. "UpperLeg"]), tibia, poses[cote .. "LowerLeg"])
-		local demi = (corps:FindFirstChild(cote .. "Foot") :: BasePart).Size / 2
-		jambes[i] = { tibia = cf, art = pied, demi = demi, bas = plusBas(suite(cf, pied, poses[cote .. "Foot"]), demi) }
-	end
-	local pd, pg = Demarche.porte(a)
-	local md, mg = sol - jambes[1].bas, sol - jambes[2].bas
-	local marche = md * pd + mg * pg
-	local debout = max(md, mg)
-	local monte = clamp(debout + (marche - debout) * a.marche, -0.5, 0.7) * (1 - a.air)
-	poses.LowerTorso = CFrame.new(0, monte, 0) * poses.LowerTorso
-	for i, cote in { "Right", "Left" } do
-		local l = jambes[i]
-		local nom = cote .. "Foot"
-		local tibia = l.tibia + Vector3.new(0, monte, 0)
-		for _ = 1, 3 do
-			local pied = suite(tibia, l.art, poses[nom])
-			local sous = (sol - plusBas(pied, l.demi)) * (1 - a.air)
-			if sous < 0.005 then
-				break
-			end
-			-- la pointe touche : elle se lève ; le talon touche : il se lève
-			local pointe = pied.LookVector.Y < 0
-			poses[nom] *= CFrame.Angles((if pointe then 1 else -1) * min(0.5, sous / max(0.25, l.demi.Z * math.sqrt(1 - pied.LookVector.Y ^ 2))), 0, 0)
+		local h0, h1 = bouts(ah)
+		local g0, g1 = bouts(ag)
+		local c0, c1 = bouts(ac)
+		if not h0 or not h1 or not g0 or not g1 or not c0 or not c1 then
+			return
 		end
+		local cuisse, biaisCuisse = os2(h1, g0)
+		local tibia, biaisTibia = os2(g1, c0)
+		local demi = tailles(cote .. "Foot") / 2
+		local talon, pointe, haut = max(0.05, demi.Z - c1.Z), max(0.05, demi.Z + c1.Z), demi.Y + c1.Y
+		local x, h, angle = Demarche.pied(a, if i == 1 then 0 else 0.5)
+		x, h = x * jambe, h * jambe
+		-- le pied roule sur son talon, puis sur sa pointe, sans glisser
+		local t = abs(angle)
+		local s, c = sin(t), math.cos(t)
+		local avance, monte
+		if angle >= 0 then
+			avance, monte = x - talon + talon * c - haut * s, h + talon * s + haut * c
+		else
+			avance, monte = x + pointe - pointe * c + haut * s, h + pointe * s + haut * c
+		end
+		local hanche = (tronc * h0).Position
+		local cheville = cap * Vector3.new(h0.X * (0.95 - 0.35 * a.course * a.marche), 0, -avance) + Vector3.new(0, sol + monte, 0)
+		local long = (cuisse + tibia) * 0.995
+		local e = (cheville - hanche) * Vector3.new(1, 0, 1)
+		local porte = portes[i] * a.marche + 1 - a.marche
+		descend = max(descend, (hanche.Y - cheville.Y - math.sqrt(max(0.04, long * long - e:Dot(e)))) * porte)
+		liste[i] = { cote = cote, h0 = h0, h1 = h1, g0 = g0, g1 = g1, c0 = c0, c1 = c1, cuisse = cuisse, tibia = tibia, bc = biaisCuisse, bt = biaisTibia,
+			cheville = cheville, angle = angle, long = long }
+	end
+	local baisse = CFrame.new(0, -min(descend, 0.5 * jambe) * (1 - a.air), 0)
+	poses.LowerTorso = baisse * poses.LowerTorso
+	tronc = baisse * tronc
+	for i, l in liste do
+		local depart = tronc * l.h0
+		local d = l.cheville - depart.Position
+		local long = clamp(d.Magnitude, abs(l.cuisse - l.tibia) + 0.05, l.long)
+		local vers = d.Unit
+		local droite = vers:Cross(cap.LookVector).Unit
+		-- le triangle hanche, genou, cheville : le genou part devant
+		local ouvre = math.acos(clamp((l.cuisse ^ 2 + long ^ 2 - l.tibia ^ 2) / (2 * l.cuisse * long), -1, 1))
+		local plie = math.pi - math.acos(clamp((l.cuisse ^ 2 + l.tibia ^ 2 - long ^ 2) / (2 * l.cuisse * l.tibia), -1, 1))
+		local plan = CFrame.fromMatrix(Vector3.zero, droite, -vers)
+		local cuisse = plan * CFrame.Angles(ouvre - l.bc, 0, 0)
+		local tibia = plan * CFrame.Angles(ouvre - plie - l.bt, 0, 0)
+		local pied = cap * CFrame.Angles(0, (if i == 1 then -1 else 1) * 0.07 * (1 - a.course), 0) * CFrame.Angles(l.angle, 0, 0)
+		local function poser(nom: string, haut: CFrame, monde: CFrame, bas: CFrame)
+			poses[nom] = (haut.Rotation:Inverse() * monde * bas.Rotation):Lerp(poses[nom], libre)
+		end
+		poser(l.cote .. "UpperLeg", depart, cuisse, l.h1)
+		poser(l.cote .. "LowerLeg", cuisse * l.g0, tibia, l.g1)
+		poser(l.cote .. "Foot", tibia * l.c0, pied, l.c1)
 	end
 end
 
@@ -361,7 +405,12 @@ function Demarche.poser(dt: number, frappe: (Model) -> boolean)
 			end
 		end
 		poses.LowerTorso = CFrame.new(pose.Bassin[1] * jambe, pose.Bassin[2] * jambe, 0) * poses.LowerTorso
-		ajuster(corps, poses, -r.Size.Y / 2 - jambe + s.ecart, s.allure)
+		Demarche.poserJambes(function(nom)
+			return articulation(corps, nom)
+		end, function(nom)
+			local p = corps:FindFirstChild(nom) :: BasePart?
+			return if p then p.Size else Vector3.one
+		end, poses, -r.Size.Y / 2 - jambe + s.ecart, jambe, s.allure)
 		for nom, cf in poses do
 			local art = articulation(corps, nom)
 			if art then

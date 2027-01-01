@@ -1,7 +1,7 @@
 """Les déplacements du personnage : marche, course, repos et saut, posés comme un animateur le ferait.
 
-Les courbes de la jambe viennent de la vraie démarche humaine (hanche, genou, cheville au fil du pas).
-La hauteur du bassin n'est pas inventée : on la mesure pour que le pied d'appui touche exactement le sol.
+On dessine le chemin des pieds : posé, le pied recule avec le sol et roule du talon à la pointe ; en l'air, il passe au-dessus.
+Hanche et genou s'en déduisent, ici pour le personnage de Blender et dans le jeu pour les vraies jambes de chaque joueur.
 
     python3 deplacements.py          écrit jeu/src/client/Pas.luau
     python3 deplacements.py blend    écrit aussi assets/joueur/blend/Deplacements.blend, une action par déplacement
@@ -55,18 +55,44 @@ def decale(v, f):
     return [v[(k + d) % N] for k in range(N)]
 
 
-def pied_bas(hanche, genou, pied, bassin):
-    """Point le plus bas de la jambe sous la hanche, et où il est devant ou derrière. Angles du monde, en degrés."""
-    a = math.radians(hanche + bassin)
-    b = a + math.radians(genou)
-    c = b + math.radians(pied)
-    # l'axe avant est positif devant ; une jambe à l'angle a pointe vers (sin a, -cos a)
-    x = CUISSE * math.sin(a) + TIBIA * math.sin(b)
-    y = -CUISSE * math.cos(a) - TIBIA * math.cos(b)
-    bas = []
-    for av in (-TALON, POINTE):
-        bas.append((y - CHEVILLE * math.cos(c) + av * math.sin(c), x + CHEVILLE * math.sin(c) + av * math.cos(c)))
-    return min(bas) + (bas[0][1], bas[1][1])
+def cheville(x, h, a, talon=TALON, pointe=POINTE, haut=CHEVILLE):
+    """Où est la cheville quand le pied, posé à plat, serait en `x` : il roule sur son talon (a > 0) ou sur sa pointe (a < 0)."""
+    a = math.radians(a)
+    if a >= 0:
+        return x - talon + talon * math.cos(a) - haut * math.sin(a), h + talon * math.sin(a) + haut * math.cos(a)
+    a = -a
+    return x + pointe - pointe * math.cos(a) + haut * math.sin(a), h + pointe * math.sin(a) + haut * math.cos(a)
+
+
+def jambe(x, y):
+    """Hanche et genou, en degrés, pour amener la cheville à `x` devant la hanche et `y` dessous."""
+    d = min(math.hypot(x, y), (CUISSE + TIBIA) * .998)
+    devant = math.atan2(x, y)
+    a = math.acos(max(-1, min(1, (CUISSE ** 2 + d * d - TIBIA ** 2) / (2 * CUISSE * d))))
+    g = math.pi - math.acos(max(-1, min(1, (CUISSE ** 2 + TIBIA ** 2 - d * d) / (2 * CUISSE * TIBIA))))
+    return math.degrees(devant + a), -math.degrees(g)
+
+
+def trajet(c):
+    """Le chemin d'un pied : première moitié posé au sol, deuxième moitié en l'air. x en jambes, h en jambes, angle en degrés."""
+    x = []
+    av, ar = c["pose"], c["pose"] - c["foulee"]
+    for k in range(N):
+        q = k / N * 2
+        if q <= 1:
+            x.append(av + (ar - av) * q)            # le pied recule aussi vite que le sol : il ne glisse pas
+        else:
+            t, m = q - 1, -c["foulee"] * c["suite"]
+            x.append((2 * t ** 3 - 3 * t * t + 1) * ar + (t ** 3 - 2 * t * t + t) * m + (3 * t * t - 2 * t ** 3) * av + (t ** 3 - t * t) * m)
+    h = [0 if k <= N // 2 else max(0, v) for k, v in enumerate(courbe([(.25, 0), (.5, 0)] + [(.5 + t / 2, v) for t, v in c["garde"]], .3))]
+    a = courbe([(t / 2, v) for t, v in c["roule"]] + [(.5 + t / 2, v) for t, v in c["vole"]], .5)
+    return x, h, a
+
+
+def lire(v, q):
+    q = q % 1 * N
+    k = int(q)
+    return v[k % N] + (v[(k + 1) % N] - v[k % N]) * (q - k)
 
 
 def cycle(c):
@@ -78,55 +104,35 @@ def cycle(c):
         r["UpperTorso"][k] = [c["buste_x"][k], c["buste_y"][k], c["buste_z"][k]]
         # la tête reste stable : elle annule ce que fait le corps
         r["Head"][k] = [-(c["bassin_x"][k] + c["buste_x"][k]) * .92, -(c["bassin_y"][k] + c["buste_y"][k]) * .95, -(c["bassin_z"][k] + c["buste_z"][k]) * .9]
+    x, h, a = trajet(c)
+    for k in range(N):
+        bassin[k] = [c["glisse"][k], c["haut"][k], 0]
     for cote, s, f in (("Right", 1, 0), ("Left", -1, .5)):
-        hanche, genou, pied = decale(c["hanche"], f), decale(c["genou"], f), decale(c["pied"], f)
         epaule, coude, ecart, rentre = (decale(c[n], f) for n in ("epaule", "coude", "ecart", "rentre"))
         for k in range(N):
+            p, t = (k / N + f) % 1, c["appui"]
+            q = p / t / 2 if p < t else .5 + (p - t) / (1 - t) / 2
+            pa = lire(a, q)
+            cx, cy = cheville(lire(x, q) * JAMBE, lire(h, q) * JAMBE, pa)
+            hanche, genou = jambe(cx, (1 + c["haut"][k]) * JAMBE - cy)
             # la hanche part du bassin : on enlève ce qu'il penche, et la jambe ne suit pas son roulis
-            r[cote + "UpperLeg"][k] = [hanche[k] - c["bassin_x"][k], -c["bassin_y"][k] * .6, -c["bassin_z"][k] + s * c["pieds"]]
-            r[cote + "LowerLeg"][k] = [genou[k], 0, 0]
-            r[cote + "Foot"][k] = [pied[k], 0, -s * c["pieds"]]
+            r[cote + "UpperLeg"][k] = [hanche - c["bassin_x"][k], -c["bassin_y"][k], -c["bassin_z"][k] + s * c["pieds"]]
+            r[cote + "LowerLeg"][k] = [genou, 0, 0]
+            r[cote + "Foot"][k] = [pa - hanche - genou, 0, -s * c["pieds"]]
             r[cote + "UpperArm"][k] = [epaule[k], s * rentre[k], s * ecart[k]]
             r[cote + "LowerArm"][k] = [coude[k], 0, 0]
             r[cote + "Hand"][k] = [c["main"], 0, 0]
-    # le pied d'appui touche le sol ; pendant le vol, le corps suit une courbe de saut
-    appui = c["appui"]
-    bas = {s: [pied_bas(decale(c["hanche"], f)[k], decale(c["genou"], f)[k], decale(c["pied"], f)[k], 0) for k in range(N)] for s, f in ((0, 0), (1, .5))}
-    haut = [None] * N
-    for k in range(N):
-        p = k / N
-        poses = [-bas[s][k][0] for s, f in ((0, 0), (1, .5)) if (p + f) % 1 <= appui + 1e-6]
-        if poses:
-            haut[k] = max(poses)
-    for k in range(N):
-        if haut[k] is None:
-            i, j = k, k
-            while haut[i % N] is None:
-                i -= 1
-            while haut[j % N] is None:
-                j += 1
-            u = (k - i) / (j - i)
-            bassin[k][1] = haut[i % N] * (1 - u) + haut[j % N] * u + 4 * c["vol"] * u * (1 - u)
-        else:
-            bassin[k][1] = haut[k]
-    y = [b[1] for b in bassin]
-    for k in range(N):
-        bassin[k] = [c["glisse"][k], ((y[k - 1] + 2 * y[k] + y[(k + 1) % N]) / 4 - JAMBE) / JAMBE, 0]
-    # ce que parcourt le pied au sol, et donc la longueur d'un pas complet
-    # (on suit le talon ou la pointe, celui des deux qui touche : rouler sur le pied n'est pas glisser)
-    fin, d = int(appui * N), 0
-    for k in range(fin):
-        x = 2 if bas[0][k][1] == bas[0][k][2] else 3
-        d += bas[0][k][x] - bas[0][k + 1][x]
-    return r, bassin, d / (fin / N)
+    return r, bassin
 
 
 # Phase 0 : le talon droit touche le sol. Hanche : + devant. Genou : - plié. Pied : + pointe levée.
 MARCHE = dict(
-    appui=.6, vol=0, pieds=2.5, main=6,
-    hanche=courbe([(0, 28), (.12, 21), (.3, 2), (.5, -19), (.59, -10), (.7, 18), (.84, 34), (.94, 31)]),
-    genou=courbe([(0, -5), (.13, -17), (.34, -7), (.48, -14), (.59, -42), (.7, -70), (.84, -42), (.95, -7)]),
-    pied=courbe([(0, 8), (.08, -4), (.3, 7), (.47, 12), (.6, -20), (.71, 2), (.86, 12)]),
+    appui=.6, pieds=2.5, main=6,
+    # posé `pose` devant la hanche, il recule de `foulee` ; `suite` : il continue un peu derrière avant de revenir
+    pose=.5, foulee=1.1, suite=.35, haut=onde(-.062, .022, .3, 2),
+    roule=[(0, 17), (.17, 0), (.45, 0), (.72, -2), (.86, -14), (1, -36)],
+    vole=[(.14, -46), (.45, -18), (.72, 8), (.9, 18)],
+    garde=[(.2, .05), (.5, .07), (.8, .045), (1, 0)],
     bassin_x=onde(-2, .8, .1, 2), bassin_y=onde(0, 6, .95), bassin_z=onde(0, 2.6, .15),
     buste_x=onde(-2, 1, .2, 2), buste_y=onde(0, -11, .97), buste_z=onde(0, -3.4, .17),
     glisse=onde(0, .045, .25),
@@ -135,10 +141,11 @@ MARCHE = dict(
     ecart=onde(6, 1, .25), rentre=onde(5, 4, .5),
 )
 COURSE = dict(
-    appui=.24, vol=.24, pieds=1.5, main=10,
-    hanche=courbe([(0, 46), (.08, 24), (.16, -6), (.24, -35), (.32, -40), (.45, -12), (.6, 42), (.74, 68), (.87, 64)]),
-    genou=courbe([(0, -18), (.08, -32), (.17, -24), (.25, -12), (.37, -66), (.5, -112), (.63, -108), (.76, -74), (.9, -22)]),
-    pied=courbe([(0, 2), (.08, 13), (.16, 8), (.26, -38), (.4, -26), (.6, -4), (.8, 8), (.92, 5)]),
+    appui=.22, pieds=1.5, main=10,
+    pose=.45, foulee=1.25, suite=.9, haut=onde(-.085, .04, .36, 2),
+    roule=[(0, 5), (.2, 0), (.5, 0), (.75, -14), (1, -48)],
+    vole=[(.14, -66), (.36, -84), (.6, -44), (.82, -4), (.94, 6)],
+    garde=[(.16, .1), (.38, .24), (.62, .24), (.84, .09), (1, 0)],
     bassin_x=onde(-7, 2, .1, 2), bassin_y=onde(0, 9, .88), bassin_z=onde(0, 3, .14),
     buste_x=onde(-9, 2.2, .2, 2), buste_y=onde(0, -19, .9), buste_z=onde(0, -4.5, .16),
     glisse=onde(0, .03, .16),
@@ -208,31 +215,29 @@ def en_l_air(course):
 
 
 def tous():
-    m, bm, lm = cycle(MARCHE)
-    c, bc, lc = cycle(COURSE)
-    return {"Marche": (m, bm), "Course": (c, bc), "Repos": repos(), "Saut": en_l_air(False), "SautCourse": en_l_air(True)}, {"Marche": lm, "Course": lc}
-
-
-APPUIS = {"Marche": MARCHE["appui"], "Course": COURSE["appui"]}
+    return {"Marche": cycle(MARCHE), "Course": cycle(COURSE), "Repos": repos(), "Saut": en_l_air(False), "SautCourse": en_l_air(True)}
 
 
 def ecrire():
-    clips, longueurs = tous()
+    """Au sol, le jeu reçoit le chemin des pieds et plie les jambes de chaque corps pour le suivre ; en l'air, les angles des jambes."""
     t = ["--!strict", "-- Généré par assets/joueur/src/deplacements.py : ne pas modifier à la main.",
          "-- Par articulation, les angles x, y, z de chaque image, en millièmes de radian. « Bassin » : son décalage, en millièmes de jambe.",
-         "-- `pas` : ce que parcourt un pas complet, en jambes.",
-         "-- `appui` : la part du pas où le pied reste au sol.",
+         "-- « Pied » : avance, garde au sol (millièmes de jambe) et angle (millièmes de radian) ; première moitié posé, deuxième moitié en l'air.",
+         "-- `foulee` : ce que recule un pied posé, en jambes ; `appui` : la part du pas où il reste au sol.",
          "return {"]
-    for nom, (r, b) in clips.items():
+    for nom, (r, b) in tous().items():
+        c = {"Marche": MARCHE, "Course": COURSE}.get(nom)
         t.append(f"\t{nom} = {{")
-        t.append(f"\t\timages = {len(b)}, pas = {longueurs.get(nom, 0) / JAMBE:.3f}, appui = {APPUIS.get(nom, 1)},")
+        t.append(f"\t\timages = {len(b)}," + (f" foulee = {c['foulee']}, appui = {c['appui']}," if c else ""))
         t.append("\t\tBassin = { " + ", ".join(str(round(v * 1000)) for p in b for v in p) + " },")
+        if c:
+            t.append("\t\tPied = { " + ", ".join(f"{round(x * 1000)}, {round(h * 1000)}, {round(math.radians(a) * 1000)}" for x, h, a in zip(*trajet(c))) + " },")
         for os in OS:
-            t.append(f"\t\t{os} = {{ " + ", ".join(str(round(math.radians(v) * 1000)) for p in r[os] for v in p) + " },")
+            if nom.startswith("Saut") or not os.endswith("Leg") and not os.endswith("Foot"):
+                t.append(f"\t\t{os} = {{ " + ", ".join(str(round(math.radians(v) * 1000)) for p in r[os] for v in p) + " },")
         t.append("\t},")
     t.append("} :: { [string]: any }")
     (RACINE / "jeu/src/client/Pas.luau").write_text("\n".join(t) + "\n")
-    print({k: round(v, 2) for k, v in longueurs.items()}, {k: (round(min(p[1] for p in b) * JAMBE, 2), round(max(p[1] for p in b) * JAMBE, 2)) for k, (r, b) in clips.items()})
 
 
 def fichier_blender():
@@ -249,7 +254,7 @@ def fichier_blender():
     bpy.context.scene.render.fps = 30
     rig.animation_data_create()
     duree = {"Marche": 15, "Course": 13, "Repos": 240, "Saut": 24, "SautCourse": 24}
-    for nom, (r, b) in tous()[0].items():
+    for nom, (r, b) in tous().items():
         act = bpy.data.actions.new(nom)
         act.use_fake_user = True
         rig.animation_data.action = act
