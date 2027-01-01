@@ -5,6 +5,7 @@ Les deux moments où la caméra quitte le joueur :
 	Cinema.victoire(apres)         -- toute l'équipe pose devant le grand sakura, puis `apres` ouvre l'écran de fin
 L'interface se cache pendant ce temps. PASSER coupe la scène. Le serveur protège les joueurs pendant l'arrivée d'un boss.
 ]]
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RS = game:GetService("ReplicatedStorage")
@@ -198,6 +199,58 @@ local function libre(de: Vector3, vers: Vector3): number
 	return if r then r.Distance / math.max(0.1, vers.Magnitude) else 1
 end
 
+-- Les feuillages ne barrent pas les rayons : tout arbre entre la caméra et ce qu'elle filme disparaît le temps de la scène.
+-- Renvoie ce qu'il faut appeler à chaque image, et de quoi tout remettre à la fin.
+local function feuillages(centre: Vector3, loin: number): ((Vector3, Vector3) -> (), () -> ())
+	type Arbre = { m: Instance, pied: Vector3, rayon: number, cache: boolean }
+	local arbres: { Arbre } = {}
+	for _, tag in { "Bois", "Feuille", "Plante" } do
+		for _, m in CollectionService:GetTagged(tag) do
+			local pied = m:GetAttribute("Pied") :: Vector3?
+			if pied and not m:GetAttribute("Epuise") and ((pied - centre) * PLAT).Magnitude < loin then
+				local r = 0
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and p.Name ~= "Hitbox" then
+						local e = (p.Position - pied) * PLAT
+						r = math.max(r, e.Magnitude + math.max(p.Size.X, p.Size.Z) / 2)
+					end
+				end
+				if r > 3 then -- une fleur ne gêne pas
+					table.insert(arbres, { m = m, pied = pied, rayon = math.min(r, 22), cache = false })
+				end
+			end
+		end
+	end
+	local function voile(a: Arbre, oui: boolean)
+		a.cache = oui
+		for _, p in a.m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = if oui then 1 else 0
+			end
+		end
+	end
+	return function(oeil: Vector3, cible: Vector3)
+		local de, vers = oeil * PLAT, (cible - oeil) * PLAT
+		local long = math.max(0.1, vers:Dot(vers))
+		for _, a in arbres do
+			if not a.cache then
+				local p = a.pied * PLAT
+				-- pas l'arbre juste derrière lui : il fait partie du décor
+				local k = math.clamp((p - de):Dot(vers) / long, 0, 0.9)
+				if (p - (de + vers * k)).Magnitude < a.rayon + 1 then
+					voile(a, true)
+				end
+			end
+		end
+	end, function()
+		for _, a in arbres do
+			if a.cache and not a.m:GetAttribute("Epuise") then
+				voile(a, false)
+			end
+		end
+	end
+end
+
 ------------------------------------------------------------ l'arrivée d'un boss
 local vus: { [string]: number } = {}
 
@@ -251,6 +304,7 @@ function Cinema.boss(piece: BasePart, fiche: Catalogue.Fiche): boolean
 	local duree = math.clamp(sortie + 0.5, 3.4, 4.6)
 	local coups = { { sortie * 0.3, 0.7 }, { sortie * 0.66, 1.5 } }
 	local vise = coeur()
+	local degager, remettre = feuillages(piece.Position, loin + 30)
 	lancer(duree, true, function(temps: number, dt: number): CFrame
 		-- au ras du sol pendant qu'il sort de terre, puis on monte et on s'approche de sa tête
 		local k = doux((temps - 0.4) / (duree - 1))
@@ -267,8 +321,9 @@ function Cinema.boss(piece: BasePart, fiche: Catalogue.Fiche): boolean
 				c[1] = -1
 			end
 		end
+		degager(p, vise)
 		return CFrame.lookAt(p, vise)
-	end, function() end)
+	end, remettre)
 	return true
 end
 
@@ -352,6 +407,7 @@ function Cinema.victoire(apres: () -> ())
 		return
 	end
 	local petales = 0
+	local degager, remettre = feuillages(sol.Position, recul + 30)
 	lancer(4.5, false, function(temps: number): CFrame
 		for _, a in acteurs do
 			a.pantin:poser(a.place, a.anim, math.max(0, temps - 0.35 - a.retard))
@@ -365,8 +421,10 @@ function Cinema.victoire(apres: () -> ())
 		-- au ras du sol, on avance doucement vers l'équipe ; le sakura remplit le fond
 		local k = doux(temps / 4)
 		local oeil = sol * Vector3.new((1 - k) * 5 - 1, 1.7 + 1.1 * k, -recul * (1.12 - 0.3 * k))
+		degager(oeil, sol.Position)
 		return CFrame.lookAt(oeil, sol * Vector3.new(0, 4.4 - 0.5 * k, 0))
 	end, function()
+		remettre()
 		ranger()
 		apres()
 	end)
