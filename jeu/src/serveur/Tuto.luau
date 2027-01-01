@@ -203,15 +203,25 @@ local function vague(moi: number): boolean
 	Partie.dire("nuit", true)
 	workspace:SetAttribute("Nuit", true)
 	Reseau.tous("Annonce", "nuit", 1)
-	montrer({ n = #ETAPES + 1, total = #ETAPES + 1, titre = "DÉFENDS L'ARBRE", texte = "FRAPPE LES INSECTES", icone = "ic_insecte", guide = { "outil", "EpeePetale" } })
+	local battus = -1
+	local function consigne(n: number)
+		if n ~= battus then
+			battus = n
+			montrer({ n = #ETAPES + 1, total = #ETAPES + 1, titre = "DÉFENDS L'ARBRE", texte = "FRAPPE LES INSECTES", icone = "ic_insecte",
+				guide = if n < #VAGUE then { "outil", "EpeePetale" } else nil, compte = `{n}/{#VAGUE}` })
+		end
+	end
+	consigne(0)
 	-- ils partent de la moitié du chemin : c'est une nuit en accéléré
 	local long = Monde.chemins[1]
 	local chemin = table.move(long, math.ceil(#long * 0.6), #long, 1, {})
 	Partie.dire("terriers", { long })
 	task.wait(3)
-	for _, id in VAGUE do
-		Insectes.creer(id, chemin, 0.7)
+	for i, id in VAGUE do
+		-- les derniers sont plus solides : la tourelle ne fait pas tout, le joueur donne des coups d'épée
+		Insectes.creer(id, chemin, if i > 3 then 1.5 else 0.7)
 		task.wait(1.2)
+		consigne(i - #Insectes.vivants)
 	end
 	local debut = os.clock()
 	while #Insectes.vivants > 0 and os.clock() - debut < VAGUE_MAX and sautee ~= #ETAPES + 1 do
@@ -219,6 +229,7 @@ local function vague(moi: number): boolean
 		if not Partie.encore(moi) then
 			return false
 		end
+		consigne(#VAGUE - #Insectes.vivants)
 	end
 	Insectes.vider()
 	return true
@@ -249,10 +260,14 @@ function Tuto.derouler(moi: number)
 			mieux = math.max(mieux, math.min(fait, total))
 			fait = mieux
 			local but = if e.but then e.but(j) else nil
-			local cle = `{fait} {but}`
+			-- encore loin de ce qu'il faut frapper : on dit de suivre le chemin de pétales
+			local c = j.Character
+			local loin = e.texte == "@frapper" and but ~= nil and c ~= nil and ((c:GetPivot().Position - but) * Vector3.new(1, 0, 1)).Magnitude > 16
+			local texte = if loin then "SUIS LES PÉTALES" else e.texte
+			local cle = `{fait} {but} {texte}`
 			if cle ~= vu then
 				vu = cle
-				montrer({ n = i, total = #ETAPES + 1, titre = e.titre, texte = e.texte, icone = e.icone, guide = e.guide, compte = `{fait}/{total}`, but = but, nuit = e.nuit })
+				montrer({ n = i, total = #ETAPES + 1, titre = e.titre, texte = texte, icone = e.icone, guide = e.guide, compte = `{fait}/{total}`, but = but, nuit = e.nuit })
 			end
 			if fait >= total then
 				Reseau.tous("Bravo")
