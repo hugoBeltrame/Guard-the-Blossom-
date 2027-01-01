@@ -1,118 +1,178 @@
 --!strict
--- La démarche des personnages, calculée à chaque image : respirer, marcher, courir, sauter, retomber.
--- Elle remplace celle de Roblox sans publier d'animation. Gestes pose ensuite l'arme et les coups par-dessus.
+-- La démarche des personnages : se tenir debout, marcher, courir, sauter, retomber.
+-- Les mouvements sont posés dans Blender (assets/joueur/src/deplacements.py) et rangés dans Pas ; ici, on les mélange selon la vitesse.
+-- Rien à publier sur Roblox. Gestes pose ensuite l'arme et les coups par-dessus.
 local Players = game:GetService("Players")
+local Pas = require(script.Parent.Pas)
 
 local Demarche = {}
 
 export type Allure = {
-	phase: number, -- avancée du pas, en radians
+	phase: number, -- avancée du pas, de 0 à 1 ; 0 : le talon droit touche le sol
 	temps: number,
-	course: number, -- 0 : arrêté ; 1 : pleine course
-	avant: number, -- part du déplacement vers l'avant (-1 : il recule) et vers la droite
-	cote: number,
+	vitesse: number, -- lissée, pour une jambe de 2 studs
+	marche: number, -- 0 : debout ; 1 : il avance
+	course: number, -- 0 : il marche ; 1 : il court
+	angle: number, -- où il va par rapport à son regard : 0 devant ; les hanches tournent vers là
+	sens: number, -- -1 : il recule, le pas se joue à l'envers
 	air: number, -- 0 : au sol ; 1 : en l'air
 	monte: number, -- 1 : il monte ; -1 : il tombe
-	choc: number, -- genoux qui plient à l'atterrissage
+	elance: number, -- 1 : saut en courant ; 0 : saut sur place
+	miroir: boolean, -- quelle jambe mène le saut
+	choc: number, -- ce que les jambes plient à l'atterrissage, en part de leur longueur
 	vchoc: number,
 	vire: number, -- il se penche dans les virages
+	pousse: number, -- il se penche quand il démarre, et se redresse quand il freine
 	coup: number, -- 1 pendant une attaque : le bas du corps s'ancre
 }
-export type Angles = { [string]: { number } } -- x, y, z en radians ; « Bassin » : la hauteur, en longueurs de jambe
+export type Angles = { [string]: { number } } -- x, y, z en radians ; « Bassin » : son décalage, en longueurs de jambe
 
 function Demarche.neuve(): Allure
-	return { phase = 0, temps = math.random() * 10, course = 0, avant = 1, cote = 0, air = 0, monte = 0, choc = 0, vchoc = 0, vire = 0, coup = 0 }
+	return { phase = 0, temps = math.random() * 8, vitesse = 0, marche = 0, course = 0, angle = 0, sens = 1, air = 0, monte = 0, elance = 0, miroir = false,
+		choc = 0, vchoc = 0, vire = 0, pousse = 0, coup = 0 }
 end
 
-local sin, cos, max, min = math.sin, math.cos, math.max, math.min
+local sin, max, min, abs, clamp = math.sin, math.max, math.min, math.abs, math.clamp
+local OS = { "Bassin", "LowerTorso", "UpperTorso", "Head", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand" }
+local EN_FACE: { [string]: string } = {}
+for _, os in OS do
+	EN_FACE[os] = if string.find(os, "^Right") then "Left" .. string.sub(os, 6) elseif string.find(os, "^Left") then "Right" .. string.sub(os, 5) else os
+end
+
+-- Ajoute à `r` la pose du mouvement à l'instant `u`, avec ce poids. `boucle` : la dernière image rejoint la première.
+local function ajouter(r: Angles, clip: any, u: number, poids: number, boucle: boolean, miroir: boolean?)
+	if poids <= 0.001 then
+		return
+	end
+	local n: number = clip.images
+	local x = if boucle then u % 1 * n else clamp(u, 0, 1) * (n - 1)
+	local k = min(math.floor(x), n - 1)
+	local f = x - k
+	local a, b = k * 3, (if boucle then (k + 1) % n else min(k + 1, n - 1)) * 3
+	for _, os in OS do
+		local t: { number } = clip[if miroir then EN_FACE[os] else os]
+		local q = r[os]
+		local cote = if miroir then -1 else 1 -- dans un miroir, seul le balancement d'avant en arrière garde son sens
+		local p = poids / 1000
+		q[1] += (t[a + 1] + (t[b + 1] - t[a + 1]) * f) * p * (if os == "Bassin" then cote else 1)
+		q[2] += (t[a + 2] + (t[b + 2] - t[a + 2]) * f) * p * (if os == "Bassin" then 1 else cote)
+		q[3] += (t[a + 3] + (t[b + 3] - t[a + 3]) * f) * p * cote
+	end
+end
 
 -- Les angles de chaque articulation. X positif : la jambe ou le bras part devant, le buste part en arrière.
 function Demarche.angles(a: Allure): Angles
-	local p, t, c, air = a.phase, a.temps, a.course, a.air
-	local sol = 1 - air
-	local pas = min(1, c * 2.2) * sol -- la marche s'installe vite, puis grandit
-	local grand = pas * (0.42 + 0.42 * c)
-	local s, k = sin(p), cos(p)
-	local repos = (1 - pas) * sol
-	local souffle = sin(t * 1.9)
-	local balance = sin(t * 0.7)
-
-	-- au repos les genoux restent souples ; à l'atterrissage ils plient
-	local plie = 0.1 * repos + min(1.1, max(0, a.choc)) + 0.22 * a.coup * repos
 	local r: Angles = {}
-
-	local function jambe(cote: string, signe: number)
-		local ss, kk = s * signe, k * signe
-		local hanche = grand * ss * a.avant + 0.12 * c * pas + plie
-		local travers = grand * 0.8 * ss * a.cote
-		-- le genou se lève quand la jambe revient devant
-		local genou = -(0.12 + 0.18 * c) * pas - (0.5 + 1.15 * c) * pas * max(0, cos((if signe > 0 then p else p + math.pi) + 0.45)) ^ 1.2 - 2 * plie
-		local pied = plie + 0.32 * pas * max(0, -kk) * max(0, -ss) + 0.18 * pas * max(0, ss)
-		-- en l'air : une jambe repliée en montant, les deux qui cherchent le sol en tombant
-		local haut, bas = max(0, a.monte), max(0, -a.monte)
-		local ah = if signe > 0 then 0.95 * haut + 0.42 * bas else -0.25 * haut + 0.05 * bas
-		local ag = if signe > 0 then -1.35 * haut - 0.6 * bas else -0.55 * haut - 0.85 * bas
-		local bat = 0.12 * sin(t * 11 + signe) * bas
-		r[cote .. "UpperLeg"] = { hanche + (ah + bat) * air, 0, travers + signe * (0.05 * repos + 0.1 * air) }
-		r[cote .. "LowerLeg"] = { genou + (ag - bat) * air, 0, 0 }
-		r[cote .. "Foot"] = { pied - 0.35 * air, 0, -signe * 0.05 * repos }
+	for _, os in OS do
+		r[os] = { 0, 0, 0 }
 	end
-	jambe("Right", 1)
-	jambe("Left", -1)
+	local sol = 1 - a.air
+	local marche = a.marche * sol
+	ajouter(r, Pas.Repos, a.temps / 8, (1 - a.marche) * sol, true)
+	ajouter(r, Pas.Marche, a.phase, marche * (1 - a.course), true)
+	ajouter(r, Pas.Course, a.phase, marche * a.course, true)
+	local u = (1 - a.monte) / 2
+	ajouter(r, Pas.Saut, u, a.air * (1 - a.elance), false, a.miroir)
+	ajouter(r, Pas.SautCourse, u, a.air * a.elance, false, a.miroir)
 
-	-- le bassin monte entre deux pas et tourne avec la jambe qui avance ; le buste tourne à l'inverse
-	local rebond = -0.05 * cos(2 * p) * pas * (0.45 + 0.75 * c)
-	local penche = -(0.05 + 0.16 * c) * pas * a.avant
-	r.Bassin = { rebond - 0.02 * c * pas - (1 - cos(plie)), 0, 0 }
-	r.LowerTorso = { penche * 0.45 - 0.25 * min(1, a.choc) + 0.08 * air * a.monte, 0.13 * s * pas * a.avant, 0.035 * k * pas + a.vire * 0.55 + 0.012 * balance * repos }
-	r.UpperTorso = {
-		penche * 0.7 + 0.022 * souffle * repos - 0.3 * min(1, a.choc) + 0.03 * cos(2 * p + 0.6) * pas - 0.1 * max(0, -a.monte) * air,
-		-0.27 * s * pas * a.avant + 0.02 * balance * repos,
-		-0.05 * k * pas + a.vire * 0.45 - 0.012 * balance * repos,
-	}
-	-- la tête reste droite et regarde devant elle
-	r.Head = {
-		-penche * 0.95 + 0.02 * sin(t * 1.9 - 0.7) * repos + 0.35 * min(1, a.choc) - 0.03 * cos(2 * p + 0.2) * pas + 0.1 * a.monte * air,
-		0.12 * s * pas * a.avant + 0.09 * sin(t * 0.43) * repos,
-		0.02 * k * pas - a.vire * 0.7,
-	}
-	local function bras(cote: string, signe: number)
-		-- le bras suit la jambe d'en face, un peu en retard
-		local va = -sin(p - 0.25) * signe
-		local haut, bas = max(0, a.monte), max(0, -a.monte)
-		local epaule = (0.35 + 0.6 * c) * va * pas * a.avant + 0.1 * c * pas + 0.03 * sin(t * 1.9 - 0.5) * repos - 0.35 * min(1, a.choc)
-		local ecart = signe * (0.1 * repos + 0.015 * souffle * repos + (0.1 + 0.08 * c) * pas + 0.5 * min(1, a.choc))
-		local moulin = 0.18 * sin(t * 13 + signe * 1.4) * bas
-		r[cote .. "UpperArm"] = { epaule + (0.5 * haut - 0.15 * bas + moulin) * air, 0, ecart + signe * (0.55 * haut + 1.15 * bas) * air }
-		r[cote .. "LowerArm"] = { 0.16 * repos + pas * (0.3 + 1.05 * c + 0.28 * va) + (0.5 * haut + 0.35 * bas) * air + 0.4 * min(1, a.choc), 0, 0 }
-		r[cote .. "Hand"] = { 0.08 * repos + 0.12 * pas * va, 0, 0 }
+	-- il va de côté : les hanches et les jambes tournent vers là, le buste et la tête regardent devant
+	local tour = -a.angle * a.marche
+	r.LowerTorso[2] += tour
+	r.UpperTorso[2] -= tour * 0.72
+	r.Head[2] -= tour * 0.28
+	if a.sens < 0 then
+		-- à reculons, on ne se penche pas en avant
+		r.UpperTorso[1] += 0.16 * marche
+		r.Head[1] -= 0.1 * marche
 	end
-	bras("Right", 1)
-	bras("Left", -1)
+
+	-- démarrer, freiner, tourner : tout le corps se penche depuis les pieds, la tête reste droite
+	local penche, vire = a.pousse * sol, a.vire * sol
+	r.LowerTorso[1] -= penche * 0.5
+	r.UpperTorso[1] -= penche * 0.6
+	r.Head[1] += penche * 0.8
+	r.LowerTorso[3] += vire * 0.7
+	r.UpperTorso[3] += vire * 0.5
+	r.Head[3] -= vire * 0.9
+	for _, cote in { "Right", "Left" } do
+		r[cote .. "UpperLeg"][1] += penche * 0.5
+	end
+
+	-- plier les jambes sans que les pieds quittent le sol
+	local plie = clamp(a.choc + 0.05 * a.coup * (1 - a.marche), 0, 0.42) * (0.35 + 0.65 * sol)
+	if plie > 0.001 then
+		local h = math.acos(1 - plie)
+		r.Bassin[2] -= plie
+		r.LowerTorso[1] -= h * 0.22
+		r.UpperTorso[1] -= h * 0.3
+		r.Head[1] += h * 0.35
+		for i, cote in { "Right", "Left" } do
+			local s = if i == 1 then 1 else -1
+			r[cote .. "UpperLeg"][1] += h * 1.22
+			r[cote .. "LowerLeg"][1] -= h * 2
+			r[cote .. "Foot"][1] += h
+			r[cote .. "UpperArm"][1] -= h * 0.35
+			r[cote .. "UpperArm"][3] += s * h * 0.45
+			r[cote .. "LowerArm"][1] += h * 0.3
+		end
+	end
+	-- pendant la chute, les bras cherchent l'équilibre
+	local chute = max(0, -a.monte - 0.3) * a.air
+	r.RightUpperArm[1] += 0.25 * sin(a.temps * 12) * chute
+	r.LeftUpperArm[1] += 0.25 * sin(a.temps * 12 + 2.2) * chute
 	return r
 end
 
--- Fait avancer l'allure. `v` : la vitesse dans le repère du corps (x à droite, z derrière) ; `taille` : longueur des jambes en studs.
+-- Combien de pas complets par seconde : le pied d'appui recule aussi vite que le sol, il ne patine pas.
+-- En courant, le pas s'allonge (on vole d'un pied à l'autre) au lieu de mouliner.
+local function cadence(v: number, course: number): number
+	local pas = (Pas.Marche.pas + (Pas.Course.pas - Pas.Marche.pas) * course) * 2
+	return min(3, v / pas * (1 - 0.06 * course))
+end
+
+-- Fait avancer l'allure. `v` : la vitesse dans le repère du corps (x à droite, z derrière) ; `taille` : 1 pour une jambe de 2 studs.
 function Demarche.avancer(a: Allure, dt: number, v: Vector3, auSol: boolean, tourne: number, taille: number, coup: boolean)
 	local function vers(x: number, but: number, vite: number): number
 		return x + (but - x) * (1 - math.exp(-vite * dt))
 	end
 	local plat = math.sqrt(v.X * v.X + v.Z * v.Z)
 	a.temps += dt
-	a.course = vers(a.course, math.clamp(plat / (9 * taille), 0, 1.15), 12)
+	local avant = a.vitesse
+	a.vitesse = vers(a.vitesse, plat / taille, 14)
+	a.marche = vers(a.marche, clamp(plat / taille / 4, 0, 1), if plat > 1 then 14 else 9)
+	a.course = vers(a.course, clamp((plat / taille - 8) / 7, 0, 1), 9)
 	if plat > 1 then
-		a.avant, a.cote = vers(a.avant, -v.Z / plat, 12), vers(a.cote, v.X / plat, 12)
+		local but = math.atan2(v.X, -v.Z)
+		-- plus d'un quart de tour : il recule, et les hanches tournent de l'autre côté
+		if abs(but) > (if a.sens < 0 then 1.7 else 2) then
+			a.sens = -1
+			but -= math.sign(but) * math.pi
+		else
+			a.sens = 1
+		end
+		a.angle = vers(a.angle, clamp(but, -1.25, 1.25), 12)
+	else
+		a.angle = vers(a.angle, 0, 8)
 	end
-	-- un pas complet couvre plus de terrain quand on court
-	a.phase = (a.phase + plat * dt / (taille * (2.2 + 2.1 * min(1, a.course))) * math.pi * 2 * 0.86) % (math.pi * 2)
+	if auSol then
+		a.phase = (a.phase + cadence(a.vitesse, a.course) * a.sens * dt) % 1
+	end
+	a.pousse = vers(a.pousse, if auSol then clamp((a.vitesse - avant) / max(dt, 1 / 240) * 0.0035, -0.2, 0.22) * (if a.sens < 0 then -1 else 1) else 0, 7)
+
+	if not auSol and a.air < 0.15 then
+		a.elance = clamp((a.vitesse - 5) / 9, 0, 1)
+		a.miroir = a.phase > 0.25 and a.phase < 0.75 -- la jambe qui passait devant mène le saut
+	end
 	if auSol and a.air > 0.6 and v.Y <= 1 then
-		a.vchoc += math.clamp(-a.monte, 0.25, 1) * 7 -- le choc plie les genoux, un ressort les redresse
+		a.vchoc += clamp(-a.monte, 0.3, 1) * (if a.vitesse > 8 then 2.4 else 4.2) -- le choc plie les jambes, un ressort les redresse
+		a.phase = if a.miroir then 0.5 else 0 -- il repart sur le pied qui touche
 	end
-	a.air = vers(a.air, if auSol then 0 else 1, if auSol then 22 else 14)
-	a.monte = vers(a.monte, if auSol then a.monte * 0.9 else math.clamp(v.Y / 28, -1, 1), 12)
-	a.vchoc += (-a.choc * 190 - a.vchoc * 19) * dt
-	a.choc = math.clamp(a.choc + a.vchoc * dt, -0.05, 0.9)
-	a.vire = vers(a.vire, math.clamp(tourne * 0.045, -0.2, 0.2) * min(1, a.course), 8)
+	a.air = vers(a.air, if auSol then 0 else 1, if auSol then 20 else 16)
+	a.monte = if auSol then vers(a.monte, a.monte * 0.9, 12) else vers(a.monte, clamp(v.Y / 42, -1, 1), 16)
+	a.vchoc += (-a.choc * 170 - a.vchoc * 17) * dt
+	a.choc = clamp(a.choc + a.vchoc * dt, -0.02, 0.42)
+	a.vire = vers(a.vire, clamp(tourne * 0.035, -0.2, 0.2) * min(1, a.vitesse / 14), 8)
 	a.coup = vers(a.coup, if coup then 1 else 0, 14)
 end
 
@@ -130,15 +190,21 @@ local function articulation(corps: Model, piece: string): any
 	return if p then p:FindFirstChildOfClass("Motor6D") or p:FindFirstChildOfClass("AnimationConstraint") else nil
 end
 
--- Le balancement de l'arme tenue : elle vit avec le pas au lieu de rester figée
+-- Le balancement de l'arme tenue : le bras suit le pas, en plus calme, au lieu de rester figé
 function Demarche.elan(corps: Model): CFrame
 	local s = suivis[corps]
 	if not s then
 		return CFrame.identity
 	end
 	local a = s.allure
-	local pas = min(1, a.course * 2.2) * (1 - a.air)
-	return CFrame.Angles(0.13 * sin(a.phase - 0.4) * pas + 0.035 * sin(a.temps * 1.9 - 0.4) + 0.3 * a.air * a.monte - 0.3 * a.choc, 0.05 * cos(a.phase) * pas, 0.05 * cos(2 * a.phase) * pas)
+	local pas = a.marche * (1 - a.air)
+	local tau = math.pi * 2
+	local k = 0.1 + 0.12 * a.course
+	return CFrame.Angles(
+		-k * math.cos(tau * (a.phase - 0.88)) * pas + 0.03 * sin(a.temps * 2.36 - 0.8) * (1 - pas) + 0.25 * a.air * a.monte - 0.5 * a.choc,
+		0.06 * math.cos(tau * (a.phase - 0.35)) * pas,
+		0.045 * math.cos(2 * tau * (a.phase - 0.1)) * pas * (0.4 + 0.6 * a.course)
+	)
 end
 
 -- À appeler juste après les animations de Roblox. `frappe` : ce corps est en train de donner un coup.
@@ -200,7 +266,7 @@ function Demarche.poser(dt: number, frappe: (Model) -> boolean)
 				local art = articulation(corps, nom)
 				if art then
 					local cf = CFrame.Angles(x[1], x[2], x[3])
-					art.Transform = if nom == "LowerTorso" then CFrame.new(0, pose.Bassin[1] * jambe, 0) * cf else cf
+					art.Transform = if nom == "LowerTorso" then CFrame.new(pose.Bassin[1] * jambe, pose.Bassin[2] * jambe, 0) * cf else cf
 				end
 			end
 		end

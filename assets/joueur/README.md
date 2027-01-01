@@ -8,3 +8,7 @@ Faites dans Blender avec Python (`src/joueur.py`), avec le même moteur de blocs
 
 `python src/voir.py planche.png mort` montre une planche ; `python src/build.py` refait les fichiers de `blend/` ;
 `python jeu/outils/modeles.py Corps Bouton Fleur` les prépare pour le jeu. Rien à envoyer sur Roblox.
+
+## Déplacements
+
+`src/deplacements.py` décrit la marche, la course, le repos et le saut du personnage. `python3 deplacements.py blend` écrit `jeu/src/client/Pas.luau` (lu par `Demarche.luau`) et `blend/Deplacements.blend`, avec une action par mouvement.
