@@ -145,7 +145,7 @@ return function(parent: Frame, menus: any)
 				Api.actions.Recycler:emettre(o.id, combien)
 				Particules.eclat(fiche, bx + l / 2, y, 14, "petale", 40)
 				b.actif(false)
-			end, { style = "orange", taille = UI.SERRE, petales = false })
+			end, { style = "orange", taille = UI.tient(quoi, l - 4), petales = false })
 		end
 		if n > 1 then
 			recycler(`RECYCLER +{valeur}`, 6, 84, 1)

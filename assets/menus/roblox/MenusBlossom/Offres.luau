@@ -26,13 +26,13 @@ O.PACK = { pieces = 500, objets = { "skin_Givre_EpeePetale", "comp_Renard" } }
 
 export type Article = { id: string, nom: string, unique: boolean?, pieces: number?, lignes: { string }, couleur: string }
 O.articles = {
-	{ id = "VIP", nom = "VIP", unique = true, couleur = "#f2bd3c", lignes = { "Tag doré, skins", "+20 % de pièces" } },
+	{ id = "VIP", nom = "VIP", unique = true, couleur = "#f2bd3c", lignes = { "Tag et skins", "+20 % pièces" } },
 	{ id = "PackDepart", nom = "PACK DE DÉPART", unique = true, couleur = "#8fdc5a", lignes = { "Épée + Renard", "+ 500 pièces" } },
-	{ id = "PiecesDouble", nom = "PIÈCES X2", unique = true, couleur = "#ff9d3c", lignes = { "À chaque partie", "pour toujours" } },
+	{ id = "PiecesDouble", nom = "PIÈCES X2", unique = true, couleur = "#ff9d3c", lignes = { "Chaque partie", "pour toujours" } },
 	{ id = "Compagnon2", nom = "2e COMPAGNON", unique = true, couleur = "#ff7ab8", lignes = { "Deux animaux", "pour toujours" } },
 	{ id = "Pieces500", nom = "500 PIÈCES", pieces = 500, couleur = "#6ad0ff", lignes = { "Une poignée" } },
 	{ id = "Pieces1500", nom = "1 500 PIÈCES", pieces = 1500, couleur = "#6ad0ff", lignes = { "Un bon sac" } },
-	{ id = "Pieces4000", nom = "4 000 PIÈCES", pieces = 4000, couleur = "#6ad0ff", lignes = { "Tout un coffre" } },
+	{ id = "Pieces4000", nom = "4 000 PIÈCES", pieces = 4000, couleur = "#6ad0ff", lignes = { "Un coffre" } },
 	{ id = "Boost", nom = "BOOST X2", couleur = "#ff9d3c", lignes = { "30 min de jeu" } },
 } :: { Article }
 O.article = {} :: { [string]: Article }

@@ -35,7 +35,7 @@ return function(parent: Frame, menus: any)
 	local chiffre = UI.texte(rond, "", 17, 6, C.or_, 8, "milieu", 5)
 	UI.cadre(c, 50, 36, 202, 9, C.encre, 3)
 	local jauge = UI.cadre(c, 51, 37, 0, 7, hex("#f78fbf"), 4)
-	local reste = UI.texte(c, "", 151, 38, C.blanc, UI.SERRE, "milieu", 6)
+	local reste = UI.texte(c, "", 151, 37, C.blanc, 6, "milieu", 6)
 
 	local page = UI.cadre(c, 0, 54, 436, 138, nil, 3)
 	local numero = math.clamp(math.ceil((niveau + 1) / PAR), 1, math.ceil(total / PAR))
@@ -66,11 +66,12 @@ return function(parent: Frame, menus: any)
 			Vignette.lot(place, ou, l, LC - 4, HC - 15)
 		end)
 		UI.cadre(fen, 0, HC - 15, LC - 4, 11, C.encre, 6)
-		UI.texte(fen, if o then (if o.genre == "skin" then Skins.arme[o.arme :: string] else o.nom) elseif l.box then string.sub(Skins.parBox[l.box].nom, 5) else "Pièces", (LC - 4) / 2, HC - 12, C.blanc, UI.SERRE, "milieu", 7)
+		local nom = if o then (if o.genre == "skin" then Skins.arme[o.arme :: string] else o.nom) elseif l.box then string.sub(Skins.parBox[l.box].nom, 5) else "Pièces"
+		UI.texte(fen, nom, (LC - 4) / 2, HC - 12, C.blanc, UI.tient(nom, LC - 4), "milieu", 7)
 		local voile = UI.cadre(b, 2, 2, LC - 4, HC - 4, nil, 12)
 		local noir = UI.cadre(voile, 0, 0, LC - 4, HC - 4, C.noir, 1)
 		local coche = UI.objet(voile, "ic_coche", (LC - 4) / 2, (HC - 15) / 2, 18, 2)
-		local mot = UI.texte(b, "", LC / 2, 4, C.or_, 8, "milieu", 14)
+		local mot = UI.texte(b, "", LC / 2, 2, C.or_, 8, "milieu", 14)
 		b.Activated:Connect(function()
 			if Etat.v.styles[Offres.marque(prime, n)] then
 				return
@@ -141,7 +142,7 @@ return function(parent: Frame, menus: any)
 		tourner(d)
 		return fleches[if d > 0 then 2 else 1].cadre
 	end
-	UI.texte(c, "En haut, pour tous. En bas, avec la passe. Joue pour monter !", 218, 201, C.rosePale, UI.SERRE, "milieu")
+	UI.texte(c, "En haut, pour tous. En bas, avec la passe.", 218, 201, C.rosePale, 6, "milieu")
 
 	local function actualiser()
 		local pts = points()

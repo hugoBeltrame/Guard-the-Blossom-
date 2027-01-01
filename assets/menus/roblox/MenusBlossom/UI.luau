@@ -94,10 +94,15 @@ end
 
 -- (x, y) est le bord gauche, le milieu ou le bord droit du texte selon `aligne`
 -- Sur un téléphone, les plus petites lettres grossissent un peu ; UI.SERRE reste petit, pour les noms longs
-UI.SERRE = 5.99
+UI.SERRE = 6.01 -- Roblox arrondit vers le bas
 local function lisible(taille: number?): number
 	local t = taille or 8
 	return if t == 6 and Appareil.mode == "tactile" then 7 else t
+end
+
+-- La plus grande des petites tailles qui tient dans cette largeur
+function UI.tient(s: string, largeur: number): number
+	return if (utf8.len(s) or 0) * lisible(6) <= largeur then 6 else UI.SERRE
 end
 
 function UI.texte(parent: Instance, s: string, x: number, y: number, couleur: Color3?, taille: number?, aligne: string?, z: number?): Texte

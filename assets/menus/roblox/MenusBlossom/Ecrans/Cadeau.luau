@@ -65,7 +65,7 @@ return function(parent: Frame, menus: any)
 		UI.texte(f, (if gros then "JOUR " else "J") .. i, l / 2, 5, if gros then C.blanc else C.mauve, 8, "milieu", 6)
 		if gros then
 			Api.modele3d(UI.cadre(f, 4, 16, l - 8, 44, nil, 6), lot.box :: string, { anim = "Repos" })
-			UI.texte(f, Skins.parBox[lot.box :: string].nom, l / 2, 64, C.blanc, UI.SERRE, "milieu", 6)
+			UI.texte(f, Skins.parBox[lot.box :: string].nom, l / 2, 64, C.blanc, UI.tient(Skins.parBox[lot.box :: string].nom, l - 4), "milieu", 6)
 			local mot = UI.texte(f, "GROS LOT !", l / 2, 80, C.or_, 8, "milieu", 6)
 			Anim.boucle(mot.cadre, function(t)
 				mot.cadre.Position = UDim2.fromOffset(l / 2, 80 - math.abs(math.sin(t * 3 + i)) * 3)

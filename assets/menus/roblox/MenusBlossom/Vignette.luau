@@ -62,7 +62,7 @@ function V.lot(place: Frame, page: Instance, lot: Offres.Lot, l: number, h: numb
 		for k = 1, n do
 			UI.piece(place, l / 2 - (n - 1) * 3.5 + (k - 1) * 7, h / 2 - 4 - (k % 2) * 4, 5 + k)
 		end
-		UI.texte(place, "+" .. (lot.pieces or 0), l / 2, h / 2 + 5, C.or_, UI.SERRE, "milieu", 9)
+		UI.texte(place, "+" .. (lot.pieces or 0), l / 2, h / 2 + 5, C.or_, 6, "milieu", 9)
 	end
 end
 

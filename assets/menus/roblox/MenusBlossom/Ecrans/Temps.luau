@@ -33,14 +33,15 @@ return function(parent: Frame, menus: any)
 		UI.imageC(fen, "halo", (LC - 4) / 2, 32, 2, 0.9)
 		Vignette.lot(UI.cadre(fen, 0, 4, LC - 4, 50, nil, 4), c, t.lot, LC - 4, 50)
 		UI.cadre(fen, 0, 57, LC - 4, 13, C.encre, 6)
-		UI.texte(fen, if t.lot.box then string.sub(Skins.parBox[t.lot.box].nom, 5) else "PIÈCES", (LC - 4) / 2, 61, C.blanc, UI.SERRE, "milieu", 7)
+		local quoi = if t.lot.box then string.sub(Skins.parBox[t.lot.box].nom, 5) else "PIÈCES"
+		UI.texte(fen, quoi, (LC - 4) / 2, 61, C.blanc, UI.tient(quoi, LC - 4), "milieu", 7)
 		local voile = UI.cadre(f, 0, 0, LC, 74, nil, 12)
 		local noir = UI.cadre(voile, 2, 2, LC - 4, 70, C.noir, 1)
 		noir.BackgroundTransparency = 0.4
 		UI.objet(voile, "ic_coche", LC / 2, 35, 22, 2)
 		local noeud = UI.cadre(c, x + LC / 2 - 6, 119, 12, 12, C.encre, 5)
 		UI.cadre(noeud, 2, 2, 8, 8, C.violet, 1).Name = "Coeur"
-		UI.texte(c, t.minutes .. " MIN", x + LC / 2, 135, C.rosePale, UI.SERRE, "milieu")
+		UI.texte(c, t.minutes .. " MIN", x + LC / 2, 135, C.rosePale, 6, "milieu")
 		cases[i] = { cadre = f, voile = voile, noeud = noeud, bord = bord }
 		Anim.surgir(f, 0.05 * i)
 	end
